@@ -36,6 +36,8 @@ Product-owner decisions that apply across layers. Spec-level decisions live in e
 | 2026-12-09 | Branch ruleset on `main` is set by the maintainer by hand after Layer 9; agents provide exact steps.                                      |
 | 2026-12-13 | The bootstrap prompt is a maintained document: each retro updates it with lessons that apply to any repo. Git history keeps the original. |
 | 2026-12-13 | Human setup lives in one ledger, `docs/setup.md`, with a verify command per step. A `setup-check` script is proposed to verify it.        |
+| 2026-12-25 | `travel-map` copied from `sam-bush-projects/ai-bootstrap` (template PR 91). Public repo in `sam-bush-projects`; TypeScript, Node, pnpm.   |
+| 2026-12-25 | Agent sessions run in claude.ai project threads and on the `claude` VM.                                                                   |
 
 ## Repository facts
 
