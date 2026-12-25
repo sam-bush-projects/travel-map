@@ -213,10 +213,8 @@ describe("review-verdicts", () => {
     }
   });
 
-  it("AC-4: the README copy steps and add-package name the list", () => {
-    const readme = read("README.md");
-    const copySteps = readme.slice(readme.indexOf("### A."), readme.indexOf("### B."));
-    expect(copySteps).toContain(LIST);
+  it("AC-4: the README work steps and add-package name the list", () => {
+    expect(sectionText(read("README.md"), "Work on it")).toContain(LIST);
     expect(sectionText(read(".claude/skills/add-package/SKILL.md"), "Steps")).toContain(LIST);
   });
 });

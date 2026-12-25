@@ -1,10 +1,12 @@
 ---
-status: implemented # draft | approved | implemented | superseded
+status: superseded # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 ---
 
 # agent-setup: one public URL any coding agent can fetch to bootstrap an AI repo
+
+> Template-only. `bootstrap.md` and its checker live in `sam-bush-projects/ai-bootstrap`; this copy removed them on 2026-12-25.
 
 ## Problem
 

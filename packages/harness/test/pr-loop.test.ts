@@ -299,7 +299,7 @@ describe("pr-loop", () => {
       expect(detail, `Pull requests or pr.md names ${text}`).toContain(text);
     }
     expect(read("docs/setup.md"), "docs/setup.md has the ruleset command").toContain(
-      "gh api -X POST repos/sbush92/ai-bootstrap/rulesets --input docs/github/ruleset-main.json",
+      "gh api -X POST repos/sam-bush-projects/travel-map/rulesets --input docs/github/ruleset-main.json",
     );
 
     const row = ciReviewerLimit(agentsMd);
