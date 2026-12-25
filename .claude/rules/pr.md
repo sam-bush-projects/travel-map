@@ -1,0 +1,48 @@
+---
+paths:
+  - ".github/**"
+  - "docs/github/**"
+  - "docs/setup.md"
+  - ".claude/skills/open-pr/SKILL.md"
+  - "scripts/{pr-conflicts,pr-queue,pr-spec-path,conflict-autofix}.mjs"
+  - "packages/harness/test/pr-*.test.ts"
+---
+
+# Pull requests
+
+Detail behind the Pull requests section of `AGENTS.md`, which keeps what every PR needs. Spec: `docs/specs/pr-loop.md`.
+
+Review:
+
+- **Review in session (default):** `open-pr` runs the `reviewer` subagent in session before the commit, with only the spec path and the base ref, and puts its verdict in the PR body under Commands run. It costs no CI run.
+- **Security review:** before every push, `open-pr` runs `pnpm review:verdicts`, and /security-review if a path in `.github/security-paths.txt` changed. Its verdict goes under Commands run. Spec: `docs/specs/review-verdicts.md`.
+- **AI reviewer (opt-in example):** `.github/workflows/ai-review.yml` runs the `reviewer` agent only when a non-draft PR from this repository gets the `ai-review` label, and keeps one comment per PR. To review again, remove the label and add it back. It is advisory, not a required check. A missing or invalid `Spec:` line fails it with a `pr-spec-path:` message.
+- The AI reviewer loads `.claude/` and `AGENTS.md` from the **base branch**: a change to the reviewer reaches CI only after it merges. Check its comments against the committed diff.
+- It needs the `CLAUDE_CODE_OAUTH_TOKEN` secret (`claude setup-token`, the maintainer's subscription) and the `ai-review` label: human steps in `docs/setup.md`.
+- It runs the reviewer with the sandbox off: hosted runners can't start it. The `--settings` JSON in `claude_args` denies `pnpm`, `npm`, `npx` and `node`, so PR code does not run. The reviewer keeps its `--allowedTools`; credential hiding is off in CI (see Known gaps in `.claude/rules/guardrails.md`).
+
+Writing, fixing and merging:
+
+- **Template:** the `open-pr` skill writes the same headings as `.github/pull_request_template.md`.
+- A draft PR can't be merged half-fixed, so an agent marks the PR draft while it fixes it (`open-pr` step 11).
+- Should-fix findings go under **Risks** so the human sees them before merging (`open-pr` step 2). Unlisted, they were merged and needed a follow-up PR (job-alerts #41).
+
+Conflicts:
+
+- **Cross-PR conflicts:** `.github/workflows/pr-conflicts.yml` runs `scripts/pr-conflicts.mjs --all --json` on PR events and keeps one `<!-- pr-conflicts -->` comment on each open PR that conflicts with another open PR. Advisory, never a required check, skipped for fork PRs.
+- **Conflict autofix:** after each merge, `conflict-autofix.yml` has Claude push a merge commit to same-repo PRs that conflict with `main`, never to forks. If it can't: label `conflict-autofix-failed`. Opt out: label `no-conflict-autofix`.
+
+Repository settings:
+
+- **CODEOWNERS:** `.github/CODEOWNERS` requests the maintainer's review. Requested, not required.
+- **Ruleset:** `docs/github/ruleset-main.json` blocks deletion and force-push on `main`, requires a PR and requires `check` to pass on an up-to-date branch. The maintainer applies it once, by hand, with the command in `docs/setup.md`; agents never do.
+- Every repository setting (ruleset, secret scanning, secrets, labels, workflow state, template flag) is a human step. Give the exact command and keep its row in `docs/setup.md` current. Apply the ruleset from the file, not the GitHub UI; to replace a UI-made one, `PUT` the file to `rulesets/<id>` (not while the queue is on: `docs/setup.md`, Merge queue notes).
+- A PR that adds or removes a language lists the CodeQL default-setup change under Risks, if code scanning is on: it is a repository setting, so a human makes it.
+- A project that copies the template follows `README.md` (Use it for a new project): it replaces the maintainer and repo names in the files listed there, then does `docs/setup.md`.
+
+Merge queue:
+
+- On in `sam-bush-projects/ai-bootstrap`, inside the `main` ruleset. An agent queues a PR only with `pnpm pr:queue <n>` (`scripts/pr-queue.mjs`), and only when the human asked for that PR (`open-pr` step 13).
+- A copied project turns it on with `docs/github/ruleset-merge-queue.json` (see `docs/setup.md`); only org-owned repos can use it.
+- The queue re-runs required checks on a `merge_group` event. Every workflow behind a required check must also trigger on `merge_group`, or queued PRs wait forever. `ci.yml` has the trigger; for any other required workflow, merge the trigger in its own PR before the check is required.
+- Queue a stacked PR only after its base has merged and GitHub has retargeted it to `main`.

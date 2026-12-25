@@ -1,0 +1,5 @@
+{"type":"user","message":{"role":"user","content":"Review docs/specs/pre-push-review.md against main."}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"text","text":"Reading the diff."}]}}
+not json, a damaged line the hook must skip
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_01","name":"SubagentHandback","input":{"message":"## Review\n\n### Blocking\n\n- src/a.ts:1 an earlier draft finding\n\n### Status\n\ncomplete\n"}}]}}
+{"type":"assistant","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_02","name":"SubagentHandback","input":{"message":"## Review\n\n### Blocking\n\n- None\n\n### Should-fix\n\n- None\n\n### Status\n\ncomplete\n"}}]}}

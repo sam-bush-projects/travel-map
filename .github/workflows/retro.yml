@@ -1,0 +1,37 @@
+name: retro
+
+# Weekly retro data. Spec: docs/specs/learning-loop.md.
+# Runs scripts/retro-collect.mjs over the PRs merged in the last 7 days and
+# opens a "Retro: week of <date>" issue labelled `retro`. No AI model runs here.
+# Human setup, once: gh label create retro
+
+on:
+  schedule:
+    # Mondays at 15:00 UTC: 8 AM in Denver in winter, 9 AM in summer.
+    - cron: "0 15 * * 1"
+  workflow_dispatch:
+
+jobs:
+  retro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: read
+      actions: read
+      checks: read
+    steps:
+      # v7 or later: this repository uses SHA-256 object IDs.
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Collect and open the retro issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          SINCE=$(date -u -d '7 days ago' +%F)
+          node scripts/retro-collect.mjs --since "$SINCE" > retro.md
+          gh issue create --title "Retro: week of $SINCE" --label retro --body-file retro.md

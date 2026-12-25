@@ -1,0 +1,6 @@
+packages:
+  - packages/*
+
+# simple-git-hooks installs the hook through the root `prepare` script instead.
+ignoredBuiltDependencies:
+  - simple-git-hooks

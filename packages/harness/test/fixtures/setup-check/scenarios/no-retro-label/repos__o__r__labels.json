@@ -1,0 +1,16 @@
+[
+  {
+    "id": 100,
+    "name": "bug",
+    "color": "ededed",
+    "default": false,
+    "description": ""
+  },
+  {
+    "id": 101,
+    "name": "ai-review",
+    "color": "ededed",
+    "default": false,
+    "description": ""
+  }
+]

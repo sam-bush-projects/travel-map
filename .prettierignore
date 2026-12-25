@@ -1,0 +1,30 @@
+pnpm-lock.yaml
+node_modules/
+dist/
+coverage/
+.claude/worktrees/
+
+# The bootstrap prompt: hand-formatted, kept out of Prettier.
+docs/harness-bootstrap-prompt.md
+
+# Local Claude Code settings, never committed.
+/.claude/settings.local.json
+
+# Placeholders the Claude Code sandbox shows in the repo root and .claude/. They can't be read.
+/.bash_profile
+/.bashrc
+/.gitconfig
+/.gitmodules
+/.idea
+/.profile
+/.ripgreprc
+/.vscode
+/.zprofile
+/.zshrc
+/.claude/commands
+/.claude/launch.json
+/.claude/loop.md
+/.claude/output-styles
+/.claude/routines
+/.claude/scheduled_tasks.json
+/.claude/workflows

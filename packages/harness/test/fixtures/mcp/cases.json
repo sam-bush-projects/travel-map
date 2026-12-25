@@ -1,0 +1,113 @@
+[
+  {
+    "file": "readonly-missing.json",
+    "server": "github",
+    "ruleWord": "X-MCP-Readonly",
+    "note": "X-MCP-Readonly header removed."
+  },
+  {
+    "file": "readonly-false.json",
+    "server": "github",
+    "ruleWord": "X-MCP-Readonly",
+    "note": "X-MCP-Readonly set to \"false\"."
+  },
+  {
+    "file": "lockdown-missing.json",
+    "server": "github",
+    "ruleWord": "X-MCP-Lockdown",
+    "note": "X-MCP-Lockdown header removed."
+  },
+  {
+    "file": "toolsets-missing.json",
+    "server": "github",
+    "ruleWord": "X-MCP-Toolsets",
+    "note": "X-MCP-Toolsets header removed."
+  },
+  {
+    "file": "toolsets-empty.json",
+    "server": "github",
+    "ruleWord": "X-MCP-Toolsets",
+    "note": "X-MCP-Toolsets is an empty string."
+  },
+  {
+    "file": "toolsets-extra.json",
+    "server": "github",
+    "ruleWord": "code_security",
+    "note": "X-MCP-Toolsets adds code_security, which is not on the list."
+  },
+  {
+    "file": "url-host.json",
+    "server": "github",
+    "ruleWord": "url",
+    "note": "url points at a different host."
+  },
+  {
+    "file": "type-stdio.json",
+    "server": "github",
+    "ruleWord": "type",
+    "note": "type is stdio, not http."
+  },
+  {
+    "file": "token-authorization.json",
+    "server": "github",
+    "ruleWord": "token",
+    "note": "Authorization holds a literal (fake) github_pat_ token."
+  },
+  {
+    "file": "token-other-header.json",
+    "server": "github",
+    "ruleWord": "token",
+    "note": "An extra header holds a literal (fake) ghp_ token."
+  },
+  {
+    "file": "token-embedded.json",
+    "server": "github",
+    "ruleWord": "token",
+    "note": "An extra header embeds a literal (fake) ghp_ token after \"token=\", not after whitespace."
+  },
+  {
+    "file": "unknown-server.json",
+    "server": "gitlab",
+    "ruleWord": "rule set",
+    "note": "A second server with no rule set."
+  },
+  {
+    "file": "malformed.json.txt",
+    "server": ".mcp.json",
+    "ruleWord": "JSON",
+    "note": "Truncated JSON. Named .json.txt so Prettier skips it."
+  },
+  {
+    "file": "no-mcp-servers.json",
+    "server": ".mcp.json",
+    "ruleWord": "mcpServers",
+    "note": "Servers under \"servers\", not \"mcpServers\"."
+  },
+  {
+    "file": "env-default.json",
+    "server": "github",
+    "ruleWord": "variable",
+    "note": "${GITHUB_MCP_PAT:-x} carries a default value, not a bare variable name."
+  },
+  {
+    "file": "header-duplicate-readonly.json",
+    "server": "github",
+    "ruleWord": "duplicates",
+    "criterion": "AC-7",
+    "note": "A lowercase duplicate \"x-mcp-readonly\": \"false\" next to \"X-MCP-Readonly\": \"true\"."
+  },
+  {
+    "file": "header-duplicate-toolsets.json",
+    "server": "github",
+    "ruleWord": "duplicates",
+    "criterion": "AC-7",
+    "note": "A lowercase duplicate \"x-mcp-toolsets\" that adds code_security next to the valid X-MCP-Toolsets."
+  },
+  {
+    "file": "header-extra-tools.json",
+    "server": "github",
+    "ruleWord": "not allowed",
+    "criterion": "AC-7",
+    "note": "An extra \"X-MCP-Tools\": \"get_me\" header, which is not allowed."
+  }
+]

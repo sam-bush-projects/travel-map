@@ -1,0 +1,72 @@
+[
+  {
+    "name": "valid line for an existing spec",
+    "body": "## What changed and why\n\n- Adds the PR loop.\n\n## Spec\n\nSpec: docs/specs/pr-loop.md\n\n## Commands run\n\n- `pnpm check` passed\n",
+    "exit": 0,
+    "stdout": "docs/specs/pr-loop.md",
+    "note": "The template body with one valid Spec: line."
+  },
+  {
+    "name": "valid line with CRLF line endings",
+    "body": "## What changed and why\r\n\r\n- Adds the PR loop.\r\n\r\n## Spec\r\n\r\nSpec: docs/specs/pr-loop.md\r\n\r\n## Commands run\r\n\r\n- `pnpm check` passed\r\n",
+    "exit": 0,
+    "stdout": "docs/specs/pr-loop.md",
+    "note": "The same body as sent by a browser: \\r\\n line endings."
+  },
+  {
+    "name": "no Spec line",
+    "body": "## What changed and why\n\n- Adds the PR loop.\n\n## Spec\n\nSee docs/specs/pr-loop.md for the spec.\n\n## Commands run\n\n- `pnpm check` passed\n",
+    "exit": 1,
+    "reason": "line in the PR body",
+    "note": "Names a spec, but not on a Spec: line."
+  },
+  {
+    "name": "two Spec lines",
+    "body": "## What changed and why\n\n- Adds the PR loop.\n\n## Spec\n\nSpec: docs/specs/pr-loop.md\nSpec: docs/specs/mcp.md\n\n## Commands run\n\n- `pnpm check` passed\n",
+    "exit": 1,
+    "reason": "more than one",
+    "note": "Two valid lines for existing specs: fails only on the count."
+  },
+  {
+    "name": "path traversal",
+    "body": "## What changed and why\n\n- Adds the PR loop.\n\n## Spec\n\nSpec: docs/specs/../../etc/passwd.md\n\n## Commands run\n\n- `pnpm check` passed\n",
+    "exit": 1,
+    "reason": "pattern",
+    "note": "Climbs out of docs/specs/."
+  },
+  {
+    "name": "absolute path",
+    "body": "## What changed and why\n\n- Adds the PR loop.\n\n## Spec\n\nSpec: /abs/docs/specs/x.md\n\n## Commands run\n\n- `pnpm check` passed\n",
+    "exit": 1,
+    "reason": "pattern",
+    "note": "Absolute path."
+  },
+  {
+    "name": "shell injection",
+    "body": "## What changed and why\n\n- Adds the PR loop.\n\n## Spec\n\nSpec: docs/specs/x.md; rm -rf /\n\n## Commands run\n\n- `pnpm check` passed\n",
+    "exit": 1,
+    "reason": "pattern",
+    "note": "Shell metacharacters after the path."
+  },
+  {
+    "name": "template file",
+    "body": "## What changed and why\n\n- Adds the PR loop.\n\n## Spec\n\nSpec: docs/specs/_template.md\n\n## Commands run\n\n- `pnpm check` passed\n",
+    "exit": 1,
+    "reason": "pattern",
+    "note": "The spec template exists but is not a spec."
+  },
+  {
+    "name": "uppercase slug",
+    "body": "## What changed and why\n\n- Adds the PR loop.\n\n## Spec\n\nSpec: docs/specs/X.md\n\n## Commands run\n\n- `pnpm check` passed\n",
+    "exit": 1,
+    "reason": "pattern",
+    "note": "Slugs are lowercase."
+  },
+  {
+    "name": "well-formed path to a missing spec",
+    "body": "## What changed and why\n\n- Adds the PR loop.\n\n## Spec\n\nSpec: docs/specs/no-such-spec.md\n\n## Commands run\n\n- `pnpm check` passed\n",
+    "exit": 1,
+    "reason": "missing",
+    "note": "Matches the pattern; the file does not exist."
+  }
+]

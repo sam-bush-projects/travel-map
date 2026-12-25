@@ -1,0 +1,1 @@
+This file is not JSON. retro-collect must reject it.

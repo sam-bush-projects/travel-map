@@ -1,0 +1,78 @@
+{
+  "pulls": [
+    {
+      "number": 111,
+      "title": "Second PR on the shared branch",
+      "body": "## What changed and why\n\n- Fixture PR.\n\n## Commands run\n\n- `pnpm check` → `check: passed (4.1 s)`\n- Reviewer (in session): no blocking findings, round 1 of 2\n",
+      "merged_at": "2026-12-09T10:00:00Z",
+      "head": {
+        "ref": "claude/project-thread-alfdcq"
+      }
+    },
+    {
+      "number": 110,
+      "title": "First PR on the shared branch",
+      "body": "## What changed and why\n\n- Fixture PR.\n\n## Commands run\n\n- `pnpm check` → `check: passed (4.1 s)`\n- Reviewer (in session): no blocking findings, round 1 of 2\n",
+      "merged_at": "2026-12-08T10:00:00Z",
+      "head": {
+        "ref": "claude/project-thread-alfdcq"
+      }
+    }
+  ],
+  "commits": {
+    "110": [
+      {
+        "sha": "8b53639f152c8fc6ef30802fde462ba0be9cf085f7580dc69efd72e002abbb35",
+        "commit": {
+          "message": "First change\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_fixture01"
+        }
+      }
+    ],
+    "111": [
+      {
+        "sha": "8b5cc4df7eec7d32a7814eca4af047ae33b2d52342667715682e19c25b0b9faa",
+        "commit": {
+          "message": "Second change\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_fixture01"
+        }
+      },
+      {
+        "sha": "ac0f09c0f8bf5e7a4b063d863255f16d8ce9abe600e288d934cf313bcbff63eb",
+        "commit": {
+          "message": "Second change, follow-up\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_fixture01"
+        }
+      }
+    ]
+  },
+  "checkRuns": {
+    "8b53639f152c8fc6ef30802fde462ba0be9cf085f7580dc69efd72e002abbb35": [
+      {
+        "name": "check",
+        "conclusion": "failure"
+      },
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ],
+    "8b5cc4df7eec7d32a7814eca4af047ae33b2d52342667715682e19c25b0b9faa": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      },
+      {
+        "name": "ai-review",
+        "conclusion": "success"
+      }
+    ],
+    "ac0f09c0f8bf5e7a4b063d863255f16d8ce9abe600e288d934cf313bcbff63eb": [
+      {
+        "name": "check",
+        "conclusion": "timed_out"
+      }
+    ]
+  },
+  "comments": {
+    "110": [],
+    "111": []
+  }
+}

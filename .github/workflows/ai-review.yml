@@ -1,0 +1,62 @@
+name: ai-review
+
+# Advisory AI review of a PR against its spec. Not a required check.
+# Opt-in: runs only when a PR gets the `ai-review` label. The default review
+# runs in session (open-pr skill). Uses a Claude subscription token from
+# `claude setup-token`, stored as the CLAUDE_CODE_OAUTH_TOKEN secret.
+# The action loads .claude/ and AGENTS.md from the base branch: a change to the
+# reviewer reaches CI only after it merges.
+
+on:
+  pull_request:
+    types: [labeled]
+
+jobs:
+  ai-review:
+    # Only for the `ai-review` label. Skip drafts, and PRs from forks: a fork's PR gets no secret.
+    if: ${{ github.event.label.name == 'ai-review' && !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pull-requests: write
+    concurrency:
+      group: ai-review-${{ github.event.pull_request.number }}
+      cancel-in-progress: true
+    steps:
+      # v7 or later: this repository uses SHA-256 object IDs.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Find the spec
+        id: spec
+        # The PR body is untrusted text: it reaches the script only through env.
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          path=$(node scripts/pr-spec-path.mjs)
+          echo "path=$path" >> "$GITHUB_OUTPUT"
+      - name: Review
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          use_sticky_comment: true
+          prompt: |
+            Follow the instructions in .claude/agents/reviewer.md, including its In CI section.
+            Spec path: ${{ steps.spec.outputs.path }}
+            Base ref: origin/${{ github.event.pull_request.base.ref }}
+            Post your report as one PR comment with `gh pr comment ${{ github.event.pull_request.number }} --edit-last --create-if-none --body-file -`, so later runs update the same comment, and post nothing else.
+          # The sandbox is off in CI only: hosted runners lack CAP_SYS_ADMIN for the
+          # nested sandbox. pnpm, npm, npx and node are denied, so PR code (for
+          # example scripts/check.mjs behind `pnpm check`) cannot run. The reviewer
+          # keeps its read-only tools; credential hiding is off here
+          # (docs/specs/guardrails.md).
+          claude_args: >-
+            --settings '{"sandbox":{"enabled":false},"permissions":{"deny":["Bash(pnpm)","Bash(pnpm *)","Bash(npm *)","Bash(npx *)","Bash(node *)"]}}'
+            --model opus
+            --effort high
+            --max-turns 30
+            --permission-mode default
+            --allowedTools "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr diff:*),Bash(gh pr comment:*)"

@@ -1,0 +1,16 @@
+{
+  "id": 1001,
+  "name": "r",
+  "full_name": "o/r",
+  "private": false,
+  "default_branch": "main",
+  "is_template": false,
+  "security_and_analysis": {
+    "secret_scanning": {
+      "status": "disabled"
+    },
+    "secret_scanning_push_protection": {
+      "status": "enabled"
+    }
+  }
+}

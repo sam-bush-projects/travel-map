@@ -1,0 +1,12 @@
+node_modules/
+dist/
+coverage/
+.claude/worktrees/
+.claude/reviews/
+*.log
+.env
+.env.*
+!.env.example
+
+# Per-person Claude Code settings, never committed.
+.claude/settings.local.json

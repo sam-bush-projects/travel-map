@@ -1,0 +1,45 @@
+{
+  "pulls": [
+    {
+      "number": 37,
+      "title": "Before the ledger",
+      "merged_at": "2026-12-12T20:00:00Z"
+    },
+    {
+      "number": 38,
+      "title": "Ported already",
+      "merged_at": "2026-12-14T10:00:00Z"
+    },
+    {
+      "number": 39,
+      "title": "Closed without merging",
+      "merged_at": null
+    },
+    {
+      "number": 40,
+      "title": "Skipped already",
+      "merged_at": "2026-12-14T11:00:00Z"
+    },
+    {
+      "number": 41,
+      "title": "Add the slice-size cap",
+      "merged_at": "2026-12-15T09:30:00Z"
+    },
+    {
+      "number": 43,
+      "title": "Add the port-template skill",
+      "merged_at": "2026-12-16T08:00:00Z"
+    }
+  ],
+  "issues": [
+    {
+      "number": 141,
+      "state": "closed",
+      "title": "Template sync: Add the slice-size cap (sam-bush-projects/ai-bootstrap#41)"
+    }
+  ],
+  "files": {
+    "41": ["scripts/slice-size.mjs", "docs/specs/slice-sizing.md"],
+    "43": ["scripts/x.mjs", "docs/specs/x.md"]
+  }
+}

@@ -1,0 +1,190 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { parse } from "yaml";
+import { headings, parseFrontmatter, sectionText, tableUnder } from "../src/markdown.js";
+import { repoRoot } from "../src/repo.js";
+
+/** Reads a repo file. Called inside each test, so a missing file fails only its criterion. */
+const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
+
+const WORKFLOW = ".github/workflows/retro.yml";
+const SKILL = ".claude/skills/retro/SKILL.md";
+const SECTIONS = ["Read first", "Steps", "Never", "Stop and report if", "Report"];
+const TEMPLATE_HEADINGS = ["Data", "Hand fixes", "Root causes", "Changes made", "Follow-up specs"];
+
+interface Step {
+  name?: string;
+  uses?: string;
+  run?: string;
+  with?: Record<string, unknown>;
+  env?: Record<string, unknown>;
+}
+interface Job {
+  permissions?: unknown;
+  "timeout-minutes"?: number;
+  steps: Step[];
+}
+interface Workflow {
+  on: Record<string, unknown>;
+  permissions?: unknown;
+  jobs: Record<string, Job>;
+}
+
+/** Major version of a `uses: owner/repo@vN` reference, or NaN. */
+function majorVersion(uses: string): number {
+  const match = /@v(\d+)/.exec(uses);
+  return match?.[1] ? Number(match[1]) : Number.NaN;
+}
+
+/** Header cells of the first table under the `##` heading, even when it has no rows. */
+function tableHeader(markdown: string, heading: string): string[] {
+  const line = sectionText(markdown, heading)
+    .split("\n")
+    .find((l) => l.trim().startsWith("|"));
+  if (!line) return [];
+  return line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split("|")
+    .map((c) => c.trim());
+}
+
+describe("learning-loop", () => {
+  it("AC-7: retro.yml triggers, permissions, timeout, checkout, collector step, issue title, no anthropics/ action and only GITHUB_TOKEN", () => {
+    const raw = read(WORKFLOW);
+    const workflow = parse(raw) as Workflow;
+
+    expect(Object.keys(workflow.on).sort(), "triggers").toEqual(
+      ["schedule", "workflow_dispatch"].sort(),
+    );
+    const schedule = workflow.on.schedule as Array<{ cron?: string }>;
+    expect(
+      schedule.map((s) => s.cron),
+      "Mondays at 15:00 UTC",
+    ).toEqual(["0 15 * * 1"]);
+
+    const jobs = Object.values(workflow.jobs);
+    expect(jobs, "one job").toHaveLength(1);
+    const job = jobs[0] as Job;
+    const permissions = job.permissions ?? workflow.permissions;
+    expect(permissions, "permissions exactly").toEqual({
+      contents: "read",
+      issues: "write",
+      "pull-requests": "read",
+      actions: "read",
+      checks: "read",
+    });
+    if (job.permissions !== undefined && workflow.permissions !== undefined) {
+      expect(workflow.permissions, "top-level permissions grant no more").toEqual(job.permissions);
+    }
+    expect(job["timeout-minutes"], "job timeout").toBe(10);
+
+    const checkout = job.steps.find((s) => s.uses?.startsWith("actions/checkout@"));
+    expect(checkout, "an actions/checkout step").toBeDefined();
+    expect(majorVersion(checkout?.uses ?? ""), "checkout v7 or later").toBeGreaterThanOrEqual(7);
+
+    const runs = job.steps.map((s) => s.run ?? "");
+    expect(
+      runs.some((r) => r.includes("scripts/retro-collect.mjs") && r.includes("--since")),
+      "a step runs scripts/retro-collect.mjs with --since",
+    ).toBe(true);
+    expect(
+      runs.some((r) => /--title\s+["']Retro: week of/.test(r)),
+      'a step opens the issue with --title "Retro: week of …"',
+    ).toBe(true);
+
+    for (const step of job.steps) {
+      expect(step.uses ?? "", "no anthropics/ action").not.toMatch(/^anthropics\//);
+    }
+    const secrets = [...raw.matchAll(/secrets\.([A-Za-z0-9_]+)/g)].map((m) => m[1]);
+    expect(
+      secrets.every((s) => s === "GITHUB_TOKEN"),
+      `only GITHUB_TOKEN: ${secrets.join(", ")}`,
+    ).toBe(true);
+  });
+
+  it("AC-8: the retro skill has the five sections, its Steps in order and the three Never rules", () => {
+    const text = read(SKILL);
+    const { data, body } = parseFrontmatter(text);
+    expect(data.name, "frontmatter name").toBe("retro");
+    expect(String(data.description ?? ""), "description").toContain("Use when");
+    const found = headings(body, 2);
+    for (const section of SECTIONS) expect(found, `## ${section}`).toContain(section);
+
+    const steps = sectionText(text, "Steps");
+    const order: Array<[string, RegExp]> = [
+      ["collect the data (Retro: issue or pnpm retro:collect)", /pnpm retro:collect/],
+      ["ask the human which tasks they fixed or steered by hand", /fixed or steered by hand/i],
+      ["find the root cause", /root cause/i],
+      ["write docs/retros/<YYYY>-W<ww>.md", /docs\/retros\/<YYYY>-W<ww>\.md/],
+      ["from the template", /docs\/retros\/_template\.md/],
+      ["small fixes in the retro's PR through open-pr", /`open-pr`/],
+      ["behaviour changes through write-spec", /`write-spec`/],
+      ["add to the lessons log", /lessons log/i],
+    ];
+    let from = 0;
+    for (const [what, pattern] of order) {
+      const match = pattern.exec(steps.slice(from));
+      expect(match, `Steps ${what}, after the previous step`).not.toBeNull();
+      from += (match?.index ?? 0) + (match?.[0].length ?? 0);
+    }
+    expect(steps, "Steps read the weekly issue").toContain("Retro:");
+
+    const never = sectionText(text, "Never")
+      .split("\n")
+      .filter((l) => l.trim() !== "");
+    expect(
+      never.some((l) => /edit/i.test(l) && /\btests?\b/i.test(l) && /pass/i.test(l)),
+      "Never: edit a test to make it pass",
+    ).toBe(true);
+    expect(
+      never.some((l) => /weaken/i.test(l) && /guardrail/i.test(l) && /human/i.test(l)),
+      "Never: weaken a guardrail without the human agreeing",
+    ).toBe(true);
+    expect(
+      never.some((l) => /edit/i.test(l) && /acceptance criteria/i.test(l) && /spec/i.test(l)),
+      "Never: edit an approved spec's acceptance criteria",
+    ).toBe(true);
+  });
+
+  it("AC-9: docs/retros/README.md has the lessons log table; _template.md has the five ## headings in order", () => {
+    const readme = read("docs/retros/README.md");
+    expect(tableHeader(readme, "Lessons log"), "lessons log columns").toEqual([
+      "Date",
+      "Lesson",
+      "Encoded in",
+      "Link",
+    ]);
+    // tableUnder parses the same table; every row it finds has the four columns.
+    for (const r of tableUnder(readme, "Lessons log")) {
+      expect(Object.keys(r)).toEqual(["Date", "Lesson", "Encoded in", "Link"]);
+    }
+
+    const template = read("docs/retros/_template.md");
+    expect(headings(template, 2), "template ## headings").toEqual(TEMPLATE_HEADINGS);
+  });
+
+  it("AC-10: AGENTS.md documents the learning loop, the retro skill row and the pnpm retro:collect command", () => {
+    const agentsMd = read("AGENTS.md");
+
+    const loop = sectionText(agentsMd, "Learning loop");
+    for (const name of ["pnpm retro:collect", "retro.yml", "`retro`", "docs/retros/"]) {
+      expect(loop, `Learning loop names ${name}`).toContain(name);
+    }
+
+    const skillRows = tableUnder(agentsMd, "Skills");
+    expect(
+      skillRows.some((r) => r.Skill === "`retro`"),
+      "Skills table has a `retro` row",
+    ).toBe(true);
+
+    const commands = sectionText(agentsMd, "Commands");
+    const block = /```sh\n([\s\S]*?)```/.exec(commands)?.[1] ?? "";
+    expect(
+      block.split("\n").some((l) => l.trim().startsWith("pnpm retro:collect")),
+      "Commands block lists pnpm retro:collect",
+    ).toBe(true);
+  });
+});

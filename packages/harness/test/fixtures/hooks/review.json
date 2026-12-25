@@ -1,0 +1,202 @@
+{
+  "deny": [
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push -u origin x"
+      },
+      "reason": "no passing in-session review"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push origin x"
+      },
+      "reason": "no passing in-session review"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push origin feature x"
+      },
+      "reason": "no passing in-session review",
+      "note": "one unreviewed source of two"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pnpm check && git push origin x"
+      },
+      "reason": "no passing in-session review"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git -C repo push origin x"
+      },
+      "from": "parent",
+      "reason": "no passing in-session review"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push --all origin"
+      },
+      "reason": "push one branch"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push --mirror origin"
+      },
+      "reason": "push one branch"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push --tags origin"
+      },
+      "reason": "push one branch"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push origin nosuch"
+      },
+      "reason": "could not check",
+      "note": "a source that does not exist is a git error"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git --git-dir=.git push origin feature"
+      },
+      "reason": "is not supported",
+      "note": "--git-dir and --work-tree are refused, not followed"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cd - && git push origin feature"
+      },
+      "reason": "cannot follow",
+      "note": "cd - goes to an unknown directory"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push --branches origin"
+      },
+      "reason": "push one branch"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push -n origin x"
+      },
+      "reason": "no passing in-session review",
+      "note": "a short flag without d is not a deletion"
+    }
+  ],
+  "allow": [
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push"
+      },
+      "note": "no refspec pushes HEAD (feature, reviewed)"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push origin"
+      },
+      "note": "no refspec pushes HEAD"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push origin HEAD:x"
+      },
+      "note": "source HEAD is reviewed; the destination does not matter"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push origin feature:x"
+      },
+      "note": "source feature is reviewed"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push -u origin feature"
+      }
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "pnpm check && git push origin feature"
+      },
+      "note": "a push after &&"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git -C repo push origin feature"
+      },
+      "from": "parent",
+      "note": "-C resolves the repo from the parent directory"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "cd repo && git push origin feature"
+      },
+      "from": "parent",
+      "note": "cd changes the directory for the later push"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "echo \"git push origin x\""
+      },
+      "note": "quoted text is not a command"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push origin :x"
+      },
+      "note": "deletes a remote branch: no content"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push origin --delete x"
+      },
+      "note": "deletes a remote branch: no content"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push -d origin x"
+      },
+      "note": "deletes a remote branch: no content"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push origin --delete gone"
+      },
+      "note": "a deletion needs no local ref"
+    },
+    {
+      "tool_name": "Bash",
+      "tool_input": {
+        "command": "git push origin feature :old"
+      },
+      "note": "reviewed source plus a deletion"
+    }
+  ]
+}

@@ -1,0 +1,164 @@
+{
+  "pulls": [
+    {
+      "number": 201,
+      "title": "Agent author only",
+      "body": "## What changed and why\n\n- Fixture PR.\n",
+      "merged_at": "2026-12-12T10:00:00Z",
+      "head": {
+        "ref": "claude/agent-author-201"
+      }
+    },
+    {
+      "number": 202,
+      "title": "Trailer and plain commit",
+      "body": "## What changed and why\n\n- Fixture PR.\n",
+      "merged_at": "2026-12-12T12:00:00Z",
+      "head": {
+        "ref": "claude/agent-author-202"
+      }
+    },
+    {
+      "number": 203,
+      "title": "Mixed-case author then human fix",
+      "body": "## What changed and why\n\n- Fixture PR.\n",
+      "merged_at": "2026-12-13T09:00:00Z",
+      "head": {
+        "ref": "claude/agent-author-203"
+      }
+    },
+    {
+      "number": 204,
+      "title": "Only agent authors",
+      "body": "## What changed and why\n\n- Fixture PR.\n",
+      "merged_at": "2026-12-14T09:00:00Z",
+      "head": {
+        "ref": "claude/agent-author-204"
+      }
+    }
+  ],
+  "commits": {
+    "201": [
+      {
+        "sha": "e693509b7cd4f2ffa9e70b4aa55ce21687bef2dd762a12c36f7d2de069b81695",
+        "commit": {
+          "message": "Add alert dedupe",
+          "author": {
+            "email": "noreply@anthropic.com"
+          }
+        }
+      }
+    ],
+    "202": [
+      {
+        "sha": "51a56a68948a3add32353445fb8c7df1eb2337c86ef60111e3967575a888d69a",
+        "commit": {
+          "message": "Add digest\n\nCo-Authored-By: Claude <noreply@example.com>",
+          "author": {
+            "email": "dev@example.com"
+          }
+        }
+      },
+      {
+        "sha": "e8207e1cb913d7ae8e4279cc56e53885ebbadb2daa29f7a3b730f6b28be8b81b",
+        "commit": {
+          "message": "Tidy digest wording",
+          "author": {
+            "email": "dev@example.com"
+          }
+        }
+      }
+    ],
+    "203": [
+      {
+        "sha": "0ad51fe2943b948af2ce592f28f258ecf4442aea92203387e32f29e43e5a6501",
+        "commit": {
+          "message": "Add retry",
+          "author": {
+            "email": "NoReply@Anthropic.com"
+          }
+        }
+      },
+      {
+        "sha": "f4c7e31693f0bf70fc291394aec8d0cba5f4b649dda72c04bf4f679814cd6f85",
+        "commit": {
+          "message": "Fix retry by hand",
+          "author": {
+            "email": "dev@example.com"
+          }
+        }
+      }
+    ],
+    "204": [
+      {
+        "sha": "94f47314c434e58f22f752529f11529d67600faf682bee8082ff935c7e54416b",
+        "commit": {
+          "message": "Add queue",
+          "author": {
+            "email": "noreply@anthropic.com"
+          }
+        }
+      },
+      {
+        "sha": "8ddb9678c52d69a73e8a339a3a997275416fc4f23011a9b5d58fb2db8a030ff3",
+        "commit": {
+          "message": "Rename queue",
+          "author": {
+            "email": "noreply@anthropic.com"
+          }
+        }
+      }
+    ]
+  },
+  "checkRuns": {
+    "e693509b7cd4f2ffa9e70b4aa55ce21687bef2dd762a12c36f7d2de069b81695": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ],
+    "51a56a68948a3add32353445fb8c7df1eb2337c86ef60111e3967575a888d69a": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ],
+    "e8207e1cb913d7ae8e4279cc56e53885ebbadb2daa29f7a3b730f6b28be8b81b": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ],
+    "0ad51fe2943b948af2ce592f28f258ecf4442aea92203387e32f29e43e5a6501": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ],
+    "f4c7e31693f0bf70fc291394aec8d0cba5f4b649dda72c04bf4f679814cd6f85": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ],
+    "94f47314c434e58f22f752529f11529d67600faf682bee8082ff935c7e54416b": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ],
+    "8ddb9678c52d69a73e8a339a3a997275416fc4f23011a9b5d58fb2db8a030ff3": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "comments": {
+    "201": [],
+    "202": [],
+    "203": [],
+    "204": []
+  },
+  "files": {}
+}

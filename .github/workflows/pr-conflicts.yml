@@ -1,0 +1,78 @@
+name: pr-conflicts
+
+# Advisory: comments on each open PR that conflicts with another open PR.
+# Spec: docs/specs/cross-pr-conflicts.md. Never a required check, and never red
+# because of a conflict: it fails only on a script or API error.
+# It runs the default branch's copy of scripts/pr-conflicts.mjs.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review, closed]
+    branches: [main]
+
+concurrency:
+  group: pr-conflicts
+  cancel-in-progress: true
+
+jobs:
+  pr-conflicts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # v7 or later: this repository uses SHA-256 object IDs.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Find conflicts between open PRs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&per_page=100" \
+            --jq '.[].number' > open.txt
+          refs=()
+          if [ -s open.txt ]; then
+            specs=()
+            while read -r n; do
+              specs+=("+refs/pull/$n/head:refs/remotes/origin/pr/$n")
+              refs+=("origin/pr/$n")
+            done < open.txt
+            git fetch --no-tags origin "${specs[@]}"
+          fi
+          node scripts/pr-conflicts.mjs --all --json "${refs[@]}" > result.json
+          {
+            echo "### pr-conflicts"
+            echo "Open PRs checked: ${#refs[@]}"
+            echo "Conflict with main: $(jq -r '.mainConflicts | join(", ") | if . == "" then "none" else . end' result.json)"
+            echo "PRs with a conflict: $(jq -r '.comments | keys | join(", ") | if . == "" then "none" else . end' result.json)"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Write the conflict comments
+        if: github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          # Marker: <!-- pr-conflicts -->
+          NONE='<!-- pr-conflicts -->
+
+          No conflicts with other open PRs.'
+          while read -r n; do
+            body=$(jq -r --arg n "$n" '.comments[$n] // empty' result.json)
+            id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$n/comments?per_page=100" \
+              --jq '.[] | select(.body | startswith("<!-- pr-conflicts -->")) | .id' | head -n 1)
+            if [ -z "$body" ]; then
+              [ -n "$id" ] || continue
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$NONE" > /dev/null
+            elif [ -n "$id" ]; then
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" > /dev/null
+            else
+              gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$n/comments" -f body="$body" > /dev/null
+            fi
+          done < open.txt

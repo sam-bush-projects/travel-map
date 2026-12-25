@@ -1,0 +1,127 @@
+[
+  {
+    "file": "sandbox-disabled.json",
+    "ruleWord": "enabled",
+    "note": "sandbox.enabled is false."
+  },
+  {
+    "file": "fail-if-unavailable-missing.json",
+    "ruleWord": "failIfUnavailable",
+    "note": "sandbox.failIfUnavailable is missing."
+  },
+  {
+    "file": "unsandboxed-allowed.json",
+    "ruleWord": "allowUnsandboxedCommands",
+    "note": "sandbox.allowUnsandboxedCommands is true."
+  },
+  {
+    "file": "domains-extra-star.json",
+    "ruleWord": "allowedDomains",
+    "note": "An extra allowed domain: *."
+  },
+  {
+    "file": "domains-extra-example.json",
+    "ruleWord": "allowedDomains",
+    "note": "An extra allowed domain: example.com."
+  },
+  {
+    "file": "domains-missing.json",
+    "ruleWord": "allowedDomains",
+    "note": "github.com is missing from the allowed domains."
+  },
+  {
+    "file": "excluded-extra-bash.json",
+    "ruleWord": "excludedCommands",
+    "entry": "bash *",
+    "note": "An extra excluded command: bash *."
+  },
+  {
+    "file": "excluded-missing.json",
+    "ruleWord": "excludedCommands",
+    "entry": "docker *",
+    "note": "docker * is missing from the excluded commands."
+  },
+  {
+    "file": "allow-write.json",
+    "ruleWord": "allowWrite",
+    "note": "A sandbox.filesystem.allowWrite entry for the home directory."
+  },
+  {
+    "file": "credential-missing.json",
+    "ruleWord": "GITHUB_MCP_PAT",
+    "note": "GITHUB_MCP_PAT is missing from sandbox.credentials.envVars."
+  },
+  {
+    "file": "bypass-not-disabled.json",
+    "ruleWord": "disableBypassPermissionsMode",
+    "note": "permissions.disableBypassPermissionsMode is missing."
+  },
+  {
+    "file": "allow-bash-star.json",
+    "ruleWord": "permissions.allow",
+    "entry": "Bash(*)",
+    "note": "An allow rule for Bash(*)."
+  },
+  {
+    "file": "allow-edit.json",
+    "ruleWord": "permissions.allow",
+    "entry": "Edit(/src/**)",
+    "note": "An allow rule for an edit: Edit(/src/**)."
+  },
+  {
+    "file": "allow-missing.json",
+    "ruleWord": "permissions.allow",
+    "entry": "Bash(pnpm format)",
+    "note": "Bash(pnpm format) is missing from allow."
+  },
+  {
+    "file": "allow-extra.json",
+    "ruleWord": "permissions.allow",
+    "entry": "Bash(git stash*)",
+    "note": "An extra allow rule: Bash(git stash*)."
+  },
+  {
+    "file": "allow-git-branch-wildcard.json",
+    "ruleWord": "permissions.allow",
+    "entry": "Bash(git branch*)",
+    "note": "Bash(git branch*) in allow instead of the four exact git branch rules; it would auto-allow git branch -D."
+  },
+  {
+    "file": "allow-env-example.json",
+    "ruleWord": "permissions.allow",
+    "entry": "Read(**/.env.example)",
+    "note": "An extra allow rule: Read(**/.env.example). The deny rule wins, so it does nothing."
+  },
+  {
+    "file": "ask-missing-workflows.json",
+    "ruleWord": ".github/workflows/**",
+    "note": "Edit(/.github/workflows/**) is missing from ask."
+  },
+  {
+    "file": "ask-extra.json",
+    "ruleWord": "permissions.ask",
+    "entry": "Edit(/README.md)",
+    "note": "An extra ask rule: Edit(/README.md)."
+  },
+  {
+    "file": "deny-missing-merge.json",
+    "ruleWord": "gh pr merge",
+    "note": "Bash(gh pr merge*) is missing from deny."
+  },
+  {
+    "file": "deny-extra.json",
+    "ruleWord": "permissions.deny",
+    "entry": "Bash(rm -rf *)",
+    "note": "An extra deny rule: Bash(rm -rf *)."
+  },
+  {
+    "file": "deny-broad-push.json",
+    "ruleWord": "claude/domain-fix",
+    "note": "A broad push rule, Bash(git push*main*), that also denies a push of claude/domain-fix."
+  },
+  {
+    "file": "malformed.json.txt",
+    "ruleWord": "JSON",
+    "note": "Not valid JSON: an unclosed object."
+  }
+]

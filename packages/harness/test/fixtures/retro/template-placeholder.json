@@ -1,0 +1,34 @@
+{
+  "pulls": [
+    {
+      "number": 120,
+      "title": "Template placeholder left in the body",
+      "body": "## Commands run\n\n- `pnpm check` → `check: passed (…)`\n- Reviewer (in session): <!-- verdict and round, for example \"no blocking findings, round 2 of 2\" -->\n- <!-- any other command run to verify, with its result -->\n",
+      "merged_at": "2026-12-08T09:00:00Z",
+      "head": {
+        "ref": "claude/placeholder"
+      }
+    }
+  ],
+  "commits": {
+    "120": [
+      {
+        "sha": "f64551fcd6f07823cb87971cfb91446425da18286b3ab1ef935e0cbd7a69f68a",
+        "commit": {
+          "message": "Placeholder PR\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_fixture01"
+        }
+      }
+    ]
+  },
+  "checkRuns": {
+    "f64551fcd6f07823cb87971cfb91446425da18286b3ab1ef935e0cbd7a69f68a": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "comments": {
+    "120": []
+  }
+}

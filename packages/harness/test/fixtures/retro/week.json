@@ -1,0 +1,278 @@
+{
+  "pulls": [
+    {
+      "number": 104,
+      "title": "Record vertical-slices AC-12 results",
+      "body": "## What changed and why\n\n- Fixture PR.\n\n## Commands run\n\n- `pnpm check` → `check: passed (4.1 s)`\n",
+      "merged_at": "2026-12-11T10:00:00Z",
+      "head": {
+        "ref": "claude/record-ac-12"
+      }
+    },
+    {
+      "number": 103,
+      "title": "Docs: clarify hook unlock",
+      "body": "## What changed and why\n\n- Fixture PR.\n\n## Commands run\n\n- `pnpm check` → `check: passed (4.1 s)`\n",
+      "merged_at": "2026-12-10T18:30:00Z",
+      "head": {
+        "ref": "docs/hook-unlock"
+      }
+    },
+    {
+      "number": 102,
+      "title": "Fix spec index parser",
+      "body": "## What changed and why\n\n- Fixture PR.\n\n## Commands run\n\n- `pnpm check` → `check: passed (4.1 s)`\n- Reviewer (in session): blocking findings fixed, round 1 of 2\n",
+      "merged_at": "2026-12-09T12:00:00Z",
+      "head": {
+        "ref": "claude/fix-index-parser"
+      }
+    },
+    {
+      "number": 101,
+      "title": "Add widget check",
+      "body": "## What changed and why\n\n- Fixture PR.\n\n## Commands run\n\n- `pnpm check` → `check: passed (4.1 s)`\n- Reviewer (in session): no blocking findings, round 2 of 2\n",
+      "merged_at": "2026-12-07T16:00:00Z",
+      "head": {
+        "ref": "claude/widget-check"
+      }
+    },
+    {
+      "number": 100,
+      "title": "Closed without merging",
+      "body": "## What changed and why\n\n- Fixture PR.\n\n## Commands run\n\n- `pnpm check` → `check: passed (4.1 s)`\n",
+      "merged_at": null,
+      "head": {
+        "ref": "claude/abandoned"
+      }
+    },
+    {
+      "number": 99,
+      "title": "Merged before the window",
+      "body": "## What changed and why\n\n- Fixture PR.\n\n## Commands run\n\n- `pnpm check` → `check: passed (4.1 s)`\n",
+      "merged_at": "2026-12-04T09:00:00Z",
+      "head": {
+        "ref": "claude/old-work"
+      }
+    }
+  ],
+  "commits": {
+    "99": [
+      {
+        "sha": "03e0769b10886aef0ff2170851dd67d41755c87037c4319d9901e7fdf518c485",
+        "commit": {
+          "message": "Old work"
+        }
+      },
+      {
+        "sha": "ad4063bd788deb6e33c38277838197a09aea6c4c94ead7fb948da1f6bac447ee",
+        "commit": {
+          "message": "Old fix"
+        }
+      }
+    ],
+    "100": [
+      {
+        "sha": "ec31682fde561917952ff78a7a8adeffd0febc372dd26871916c46c630381b45",
+        "commit": {
+          "message": "Abandoned work\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+        }
+      }
+    ],
+    "101": [
+      {
+        "sha": "f55ff16f66f43360266b95db6f8fec01d76031054306ae4a4b380598f6cfd114",
+        "commit": {
+          "message": "Add widget check\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+        }
+      },
+      {
+        "sha": "2c3a4249d77070058649dbd822dcaf7957586fce428cfb2ca88b94741eda8b07",
+        "commit": {
+          "message": "Tidy widget check\n\nClaude-Session: https://claude.ai/code/session_fixture01"
+        }
+      }
+    ],
+    "102": [
+      {
+        "sha": "7dc96f776c8423e57a2785489a3f9c43fb6e756876d6ad9a9cac4aa4e72ec193",
+        "commit": {
+          "message": "Fix spec index parser\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_fixture01"
+        }
+      },
+      {
+        "sha": "4814d92093ac8a0f4a2163ab87dee509ba306a58f5888be0edcb2fcd0712028b",
+        "commit": {
+          "message": "Fix parser edge case by hand\n\nThe agent missed a blank line before the table."
+        }
+      }
+    ],
+    "103": [
+      {
+        "sha": "d0f631ca1ddba8db3bcfcb9e057cdc98d0379f1bee00e75a545147a27dadd982",
+        "commit": {
+          "message": "Clarify hook unlock for Claude Code users"
+        }
+      },
+      {
+        "sha": "9c0abe51c6e6655d81de2d044d4fb194931f058c0426c67c7285d8f5657ed64a",
+        "commit": {
+          "message": "Reword the unlock steps\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_fixture01"
+        }
+      }
+    ],
+    "104": [
+      {
+        "sha": "5b1e7c0d2a94f3866e0c1d7a8b2f4e93a60d15c7e8f2b49a3d6c05e1f7a8b9c2",
+        "commit": {
+          "message": "Record AC-12 results\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
+        }
+      }
+    ]
+  },
+  "checkRuns": {
+    "f55ff16f66f43360266b95db6f8fec01d76031054306ae4a4b380598f6cfd114": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ],
+    "2c3a4249d77070058649dbd822dcaf7957586fce428cfb2ca88b94741eda8b07": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      },
+      {
+        "name": "ai-review",
+        "conclusion": "skipped"
+      }
+    ],
+    "7dc96f776c8423e57a2785489a3f9c43fb6e756876d6ad9a9cac4aa4e72ec193": [
+      {
+        "name": "check",
+        "conclusion": "failure"
+      },
+      {
+        "name": "ai-review",
+        "conclusion": "cancelled"
+      }
+    ],
+    "4814d92093ac8a0f4a2163ab87dee509ba306a58f5888be0edcb2fcd0712028b": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ],
+    "d0f631ca1ddba8db3bcfcb9e057cdc98d0379f1bee00e75a545147a27dadd982": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ],
+    "9c0abe51c6e6655d81de2d044d4fb194931f058c0426c67c7285d8f5657ed64a": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ],
+    "ec31682fde561917952ff78a7a8adeffd0febc372dd26871916c46c630381b45": [
+      {
+        "name": "check",
+        "conclusion": "failure"
+      }
+    ],
+    "03e0769b10886aef0ff2170851dd67d41755c87037c4319d9901e7fdf518c485": [
+      {
+        "name": "check",
+        "conclusion": "failure"
+      }
+    ],
+    "ad4063bd788deb6e33c38277838197a09aea6c4c94ead7fb948da1f6bac447ee": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ],
+    "5b1e7c0d2a94f3866e0c1d7a8b2f4e93a60d15c7e8f2b49a3d6c05e1f7a8b9c2": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "comments": {
+    "99": [
+      {
+        "user": {
+          "login": "claude[bot]"
+        }
+      }
+    ],
+    "100": [
+      {
+        "user": {
+          "login": "claude[bot]"
+        }
+      }
+    ],
+    "101": [],
+    "102": [],
+    "103": [
+      {
+        "user": {
+          "login": "github-actions[bot]"
+        }
+      },
+      {
+        "user": {
+          "login": "maintainer-example"
+        }
+      }
+    ],
+    "104": []
+  },
+  "files": {
+    "99": [
+      {
+        "filename": "packages/x/src/old.ts",
+        "additions": 700,
+        "deletions": 0
+      }
+    ],
+    "101": [
+      {
+        "filename": "packages/x/src/widget.ts",
+        "additions": 30,
+        "deletions": 10
+      },
+      {
+        "filename": "pnpm-lock.yaml",
+        "additions": 400,
+        "deletions": 100
+      },
+      {
+        "filename": "packages/x/test/fixtures/widget.json",
+        "additions": 200,
+        "deletions": 0
+      }
+    ],
+    "102": [
+      {
+        "filename": "packages/x/src/parser.ts",
+        "additions": 12,
+        "deletions": 3
+      },
+      {
+        "filename": "packages/x/test/parser.test.ts",
+        "additions": 5,
+        "deletions": 0
+      }
+    ],
+    "104": [
+      {
+        "filename": "docs/specs/vertical-slices.md",
+        "additions": 8,
+        "deletions": 2
+      }
+    ]
+  }
+}

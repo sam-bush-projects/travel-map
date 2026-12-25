@@ -1,0 +1,34 @@
+{
+  "pulls": [
+    {
+      "number": 90,
+      "title": "Merged before the window",
+      "body": "## What changed and why\n\n- Fixture PR.\n\n## Commands run\n\n- `pnpm check` → `check: passed (4.1 s)`\n- Reviewer (in session): no blocking findings, round 1 of 2\n",
+      "merged_at": "2026-12-05T11:00:00Z",
+      "head": {
+        "ref": "claude/earlier"
+      }
+    }
+  ],
+  "commits": {
+    "90": [
+      {
+        "sha": "44ba554e17977b31413d531e0aa4e02e87a7a38115d3be3b33c95f85fac2a4f7",
+        "commit": {
+          "message": "Earlier work\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_fixture01"
+        }
+      }
+    ]
+  },
+  "checkRuns": {
+    "44ba554e17977b31413d531e0aa4e02e87a7a38115d3be3b33c95f85fac2a4f7": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "comments": {
+    "90": []
+  }
+}

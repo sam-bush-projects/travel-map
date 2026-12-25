@@ -1,0 +1,35 @@
+name: template-sync
+
+# Daily template sync. Spec: docs/specs/template-sync.md.
+# Runs scripts/template-sync.mjs --open: opens one `template-sync` issue for each
+# upstream template PR merged since the ledger date that has no ledger row and no
+# issue. In the template itself there is no ledger, so it exits 0 with a notice.
+# Human setup, once: gh label create template-sync
+
+on:
+  schedule:
+    # Every day at 14:00 UTC: 7 AM in Denver in winter.
+    - cron: "0 14 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: template-sync
+  cancel-in-progress: false
+
+jobs:
+  template-sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      # v7 or later: this repository uses SHA-256 object IDs.
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - name: Open issues for new template PRs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/template-sync.mjs --open
