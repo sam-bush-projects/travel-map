@@ -15,3 +15,4 @@ Since: 2026-12-25
 | #103        | ported  | #13  | Slice 4 of `review-verdicts`, its own PR: with #94 and #102 it passes the 600-line cap.            |
 | #96         | adapted | #15  | Slice 3 of `review-verdicts`. `pr-verdicts.mjs` unchanged: it already counts every second line.    |
 | #98         | skipped |      | Records the template's own AC-13 live check. Ours is pending in `docs/setup.md`.                   |
+| #99         | adapted | #16  | Bootstrap prompt, README and the template's own `pr-loop` AC-8 result left out.                    |

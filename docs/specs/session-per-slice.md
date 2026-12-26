@@ -86,6 +86,7 @@ Product-owner decisions, dated.
 
 - 2026-12-17: approved by the maintainer with every default: handoffs in `docs/handoffs/<slug>.md`; no CI watching in the building session, a fresh session per red check; no hook yet; the handoff stays after the spec is implemented; the plan is approved once.
 - 2026-12-17: the maintainer asked for sessions spun up only for specific tasks, not long-running, with this template's harness updated to match.
+- 2026-12-26 (`approval-rules`): "the plan is approved once" now means the main session reviews it once; no human approval is needed. A slice that needs something the plan doesn't cover updates the plan, and stops to ask only if that changes the approved spec or breaks a rule. See `docs/specs/approval-rules.md`.
 
 ## Dependencies
 

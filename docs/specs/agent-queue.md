@@ -86,6 +86,7 @@ Product-owner decisions, dated.
 - 2026-12-23: `require_extra_approval_for_unattributed_changes` has no effect when 0 approvals are required (GitHub docs), as on `main`. Above 0, the script adds one approval for a PR opened by a bot, counts only reviews by an owner, member or collaborator, and refuses a PR with changes requested.
 
 - 2026-12-26: Two changes to condition 4 from `review-verdicts`. A finished red run no longer blocks when a newer run with the same name and app ended in `success` (its AC-9). This replaces "an older failure blocks" above; cancelled runs keep the 2026-12-23 rule. A PR not opened by Dependabot whose `review-verdicts` runs include no `success` is refused (its AC-14, approved by Sam 2026-12-26).
+- 2026-12-26 (`approval-rules`): the maintainer asks to be asked about specs only. "An agent queues only a PR the human asked to queue" is replaced: an agent queues its own PR once every check is green, and any other only when the human asked. See `docs/specs/approval-rules.md`, which also adds two stops.
 
 ## Dependencies
 

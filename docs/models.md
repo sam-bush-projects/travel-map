@@ -14,7 +14,7 @@ Models are aliases (`opus`, `sonnet`, `haiku`), never full IDs.
 | ---------------------------------------- | ------ | ------ | --------------------------------------------------------------------------------------------------------- |
 | `planner`                                | opus   | medium | Turns a spec into decisions every later step follows. A wrong plan costs the whole slice.                 |
 | `test-writer`                            | sonnet | medium | Well-scoped: the criteria and the AC → test map are given, and the tests must fail first.                 |
-| `implementer`                            | sonnet | medium | Well-scoped: an approved plan, failing tests and `pnpm check` say when it is done.                        |
+| `implementer`                            | sonnet | medium | Well-scoped: a reviewed plan, failing tests and `pnpm check` say when it is done.                         |
 | `refactorer`                             | sonnet | medium | Well-scoped: the files are fixed, the tests catch broken behaviour and the `reviewer` reads the result.   |
 | `reviewer`                               | opus   | high   | Last check before a push. It must find what the author missed.                                            |
 | `.github/workflows/ai-review.yml`        | opus   | high   | The same job as `reviewer`. Must be explicit: the default for a `claude setup-token` token is Sonnet 5.6. |

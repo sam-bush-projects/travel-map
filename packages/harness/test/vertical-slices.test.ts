@@ -227,7 +227,7 @@ describe("vertical-slices", () => {
       "Stop and report if lists a slice over budget",
     ).toBe(true);
   });
-  it("AC-6: the planner plans per slice in red, green, docs order; the test-writer and implementer take the slice; implement-spec loops, commits on the human's yes and stops before the next slice", () => {
+  it("AC-6: the planner plans per slice in red, green, docs order; the test-writer and implementer take the slice; implement-spec loops, commits without asking and ends the session before the next slice", () => {
     const planner = read(".claude/agents/planner.md");
     const plannerSteps = numberedItems(sectionText(planner, "Steps"));
     expect(plannerSteps.length, "planner has numbered Steps").toBeGreaterThan(0);
@@ -266,15 +266,18 @@ describe("vertical-slices", () => {
         (s) =>
           /\bslice\b/i.test(s) &&
           /\bcommit/i.test(s) &&
-          /\bask/i.test(s) &&
+          /without asking|no separate ask/i.test(s) &&
           s.includes("`open-pr`"),
       ),
-      "an implement-spec step asks the human, then commits the slice through `open-pr`",
+      "an implement-spec step commits the slice through `open-pr` without asking",
     ).toBe(true);
     expect(
-      steps.some((s) => /\bstop/i.test(s) && /\bask/i.test(s) && /next slice/i.test(s)),
-      "an implement-spec step stops and asks before the next slice",
+      steps.some((s) => /\b(stop|end)\b/i.test(s) && /session/i.test(s) && /next slice/i.test(s)),
+      "an implement-spec step ends the session before the next slice",
     ).toBe(true);
+    expect(steps.join("\n"), "no step asks before a commit or a PR").not.toMatch(
+      /ask the human whether to (commit|open|push)/i,
+    );
   });
 
   it("AC-6: implement-spec still runs the four agents in order, gives the reviewer only the spec path and the base ref, and caps review at 2 rounds (skills AC-7)", () => {

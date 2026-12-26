@@ -77,6 +77,7 @@ Each skill:
   - the PR body sections live in `open-pr` until Layer 9.
 - 2026-12-11: AC-1 and AC-8 amended from four skills to five, adding `retro`, as approved in `docs/specs/learning-loop.md`. AC numbers are unchanged.
 - 2026-12-25: AC-1 and AC-8 amended from five skills to seven, adding `port-template` (approved in `docs/specs/template-sync.md`) and `grill-me` (approved in `docs/specs/grill-me.md`). AC numbers are unchanged.
+- 2026-12-26 (`approval-rules`): `implement-spec` no longer waits for a human to approve the plan, and an approved spec covers the commit, push and PR of its slices. "`open-pr` asks before watching a PR" was already replaced by `session-per-slice`. See `docs/specs/approval-rules.md`.
 
 ## Dependencies
 

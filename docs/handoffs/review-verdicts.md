@@ -64,16 +64,16 @@ Starts from template PR 96. Nothing changes the approved spec.
 
 ## Slices
 
-| #   | State     | Branch                         | PR  |
-| --- | --------- | ------------------------------ | --- |
-| 1   | merged    | in the template copy           |     |
-| 2   | merged    | `claude/project-thread-st6192` | #12 |
-| 3   | in review | `claude/project-thread-3hwlwy` | #15 |
-| 4   | merged    | `claude/project-thread-st6192` | #13 |
+| #   | State  | Branch                         | PR  |
+| --- | ------ | ------------------------------ | --- |
+| 1   | merged | in the template copy           |     |
+| 2   | merged | `claude/project-thread-st6192` | #12 |
+| 3   | merged | `claude/project-thread-3hwlwy` | #15 |
+| 4   | merged | `claude/project-thread-st6192` | #13 |
 
 ## Next session
 
-No slice is left to build. After slice 3 has merged, two live checks remain, AC-5 and AC-13 (`docs/setup.md`, Pending live procedures).
+No slice is left to build. Two live checks remain, AC-5 and AC-13 (`docs/setup.md`, Pending live procedures).
 
 Start line: `Run the AC-13 live check of docs/specs/review-verdicts.md`, in a new session from latest main.
 

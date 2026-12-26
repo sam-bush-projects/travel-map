@@ -35,7 +35,7 @@ The harness learns from its own mistakes here. You collect the week's facts, ask
 - Never weaken a guardrail (sandbox, permission rules, hooks, credential scan) without the human agreeing in this conversation.
 - Never edit an approved spec's acceptance criteria. Propose a change through `write-spec` instead.
 - Never record a lesson without its root cause, or blame a person; lessons are about the harness.
-- Never merge, approve or push to `main`. `open-pr` hands the merge to a human.
+- Never merge, approve or push to `main`. `open-pr` step 13 says when the PR is queued.
 
 ## Stop and report if
 
