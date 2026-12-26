@@ -25,11 +25,11 @@ Different from the template:
 | --- | --------- | ------------------------------ | --- |
 | 1   | merged    | `claude/project-thread-fynsmu` | #32 |
 | 2   | merged    | `claude/project-thread-h5ybcz` | #34 |
-| 3   | in review | `claude/project-thread-xsm49e` |     |
+| 3   | in review | `claude/project-thread-xsm49e` | #36 |
 
 ## Next session
 
-No slice is left, and no live procedure. The spec is `implemented` once slice 3 is merged. The next template change to port is the lowest open `template-sync` issue, with the `port-template` skill.
+Start line: none. No slice is left, and no live procedure. The spec is `implemented` once slice 3 is merged. The next template change to port is the lowest open `template-sync` issue, with the `port-template` skill.
 
 Read: the spec and `docs/evidence.md`.
 
