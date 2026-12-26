@@ -24,7 +24,7 @@ Different from the template:
 | #   | State       | Branch                         | PR  |
 | --- | ----------- | ------------------------------ | --- |
 | 1   | merged      | `claude/project-thread-fynsmu` | #32 |
-| 2   | in review   | `claude/project-thread-h5ybcz` |     |
+| 2   | in review   | `claude/project-thread-h5ybcz` | #34 |
 | 3   | not started |                                |     |
 
 ## Next session
