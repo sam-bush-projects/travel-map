@@ -25,14 +25,31 @@ export function headings(markdown: string, level: number): string[] {
   return found;
 }
 
-/** Splits a markdown table row into trimmed cells. */
+/** Splits a markdown table row into trimmed cells. `\|` is a pipe inside a cell, not a border. */
 function cells(line: string): string[] {
   return line
     .trim()
     .replace(/^\|/, "")
-    .replace(/\|$/, "")
-    .split("|")
-    .map((c) => c.trim());
+    .replace(/(?<!\\)\|$/, "")
+    .split(/(?<=(?<!\\)(?:\\\\)*)\|/)
+    .map((c) => c.replaceAll("\\|", "|").trim());
+}
+
+/**
+ * The table made of the `|` lines in `lines`: its header cells, and its rows as
+ * objects keyed by them.
+ */
+export function parseTable(lines: string[]): {
+  header: string[];
+  rows: Array<Record<string, string>>;
+} {
+  const [first, , ...rest] = lines.filter((l) => l.trim().startsWith("|"));
+  const header = first ? cells(first) : [];
+  const rows = rest.map((row) => {
+    const values = cells(row);
+    return Object.fromEntries(header.map((k, i) => [k, values[i] ?? ""]));
+  });
+  return { header, rows };
 }
 
 /**
@@ -40,20 +57,7 @@ function cells(line: string): string[] {
  * as objects keyed by the table's header cells.
  */
 export function tableUnder(markdown: string, heading: string): Array<Record<string, string>> {
-  const lines = markdown.split("\n");
-  const start = lines.findIndex((l) => l.trim() === `## ${heading}`);
-  if (start === -1) return [];
-  const rest = lines.slice(start + 1);
-  const end = rest.findIndex((l) => l.startsWith("## "));
-  const section = end === -1 ? rest : rest.slice(0, end);
-  const tableLines = section.filter((l) => l.trim().startsWith("|"));
-  const [header, , ...rows] = tableLines;
-  if (!header) return [];
-  const keys = cells(header);
-  return rows.map((row) => {
-    const values = cells(row);
-    return Object.fromEntries(keys.map((k, i) => [k, values[i] ?? ""]));
-  });
+  return parseTable(sectionText(markdown, heading).split("\n")).rows;
 }
 
 /** Text under the `##` heading named `heading`, up to the next `##` heading. Empty if absent. */

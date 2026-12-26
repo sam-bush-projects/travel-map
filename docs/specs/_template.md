@@ -2,6 +2,7 @@
 status: draft # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [] # e.g. [root, harness]
+evidence-date: YYYY-MM-DD # the day the sources were read
 ---
 
 # <spec-slug>: <one-line title>
@@ -42,9 +43,14 @@ Group the criteria into thin end-to-end slices, one PR each. Every criterion (no
 
 ## Open questions
 
-Each has a default answer that applies if nobody answers.
+Each has a default answer that applies if nobody answers, and an options table. Basis labels and sources: [docs/evidence.md](../evidence.md). No questions: write `None open.`
 
-- … → default: …
+- **<question>** → default: A.
+
+  | Option                 | Basis | Evidence | Source |
+  | ---------------------- | ----- | -------- | ------ |
+  | **A. … (recommended)** | …     | …        | …      |
+  | B. …                   | …     | …        | …      |
 
 ## Decisions
 
