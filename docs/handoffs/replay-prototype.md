@@ -32,9 +32,22 @@ Worked out on 2026-12-26, inside the approved spec.
 - **Data:** `fetch/utah.py` writes `stops` into `journey.json`, one for each stay, and 22 well-known places into `landmarks.json` (`name`, `kind`, points only), from the same release. `park-names` goes: landmarks name the parks.
 - **Failed `landmarks.json`:** the page says part of the map could not be loaded, and the replay and the stop icons carry on.
 
+### Step 5: controls
+
+Worked out on 2026-12-26, inside the approved spec.
+
+- **Page:** `index.html` holds a `<fieldset id="controls" disabled>` under the map, never over it, so the credits stay in view: a button named `Play` or `Pause`, a range input named `Replay position` (0 to 60, `step="any"`, `aria-valuetext` is the date) and an `<output>` with the date. It is enabled on the map's `load`, and disabled again when the replay can't be shown. The page fills the screen with no scrolling.
+- **Date:** the journey time at the replay moment, as `Apr 3, 2025` (`en-US`, `dateStyle: "medium"`, `timeZone: "America/Denver"`).
+- **Clock:** `src/controls.ts` owns the replay second and the frame loop. It adds up the time between frames, only while playing, and starts afresh when the tab is hidden or shown. Every change of the second, by the clock or the slider, takes the same path: position, icons, slider, date, repaint.
+- **Dragging** pauses the replay. `Play` goes on from there, or from the start when at the end. The replay pauses itself at the end.
+- **Reduced motion:** the second starts at 60, paused, so the first paint is already clear. `Play` still works.
+- **Frame counter:** with `?fps=1`, a corner reads `Median 58 fps`: the median over the frames of the current replay, without pauses or hidden time. It starts again when the replay starts over. Without `?fps=1` it isn't on the page.
+- **Tests:** `controls.e2e.test.ts` for AC-9 and AC-10, and an AC-11 test that the counter shows a number with `?fps=1` and is absent without it. The rate itself is judged on the phone.
+- **Two pull requests**, because the tests alone are over 400 lines. First the shared browser-test helpers (`test/page.ts`), which now sample pixels only inside the map's own box, and this plan. Then the controls with their tests.
+
 ### The five steps
 
-Each step is one pull request.
+Each step is one pull request, except 3 and 5, which are two each.
 
 | Step | What you get                                                            | Criteria           | Est. lines | What proves it                                         |
 | ---- | ----------------------------------------------------------------------- | ------------------ | ---------- | ------------------------------------------------------ |
@@ -89,12 +102,14 @@ Each step is one pull request.
 | 1   | merged      | replay-prototype-slice-1         | #5       |
 | 2   | merged      | claude/project-thread-9pdq21     | #7       |
 | 3   | merged      | claude/project-thread-bljsjk-map | #10, #11 |
-| 4   | in review   | claude/project-thread-lhhe84     |          |
-| 5   | not started |                                  |          |
+| 4   | merged      | claude/project-thread-lhhe84     | #35      |
+| 5   | in progress | claude/project-thread-m2tgi8     |          |
 
 ## Next session
 
 Start line: `Build slice 5 of docs/specs/replay-prototype.md`, in a new session from latest main.
+
+The shared test helpers (`test/page.ts`) ship first. After that only the controls and their tests are left.
 
 Read: this file and the spec.
 

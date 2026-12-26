@@ -1,16 +1,26 @@
-import { readFile } from "node:fs/promises";
-import type { Map } from "maplibre-gl";
 import type { Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { kmToLeg, type Place } from "../src/domain/geo.js";
-import type { Journey, Point } from "../src/domain/replay.js";
+import type { Point } from "../src/domain/replay.js";
 import { openSite } from "./browser.js";
+import {
+  brightness,
+  CREDITS,
+  DARK,
+  drawn,
+  hideNames,
+  hopped,
+  journey,
+  leg,
+  LIT,
+  mapBox,
+  offLeg,
+  routed,
+  setShown,
+  type Handle,
+} from "./page.js";
 
-type Handle = { travelMap?: { map: Map; replay: { position: Point } } };
-
-const [DARK, LIT] = [60, 180]; // brightness limits: the dark is about 30, clear ground about 240
-const data = await readFile(new URL("../public/data/journey.json", import.meta.url), "utf8");
-const { points } = JSON.parse(data) as Journey;
+const { points } = journey;
 // Distance to the path, where a jump counts only for where it lands.
 const km = (place: Place, path: Place[]) =>
   Math.min(
@@ -23,61 +33,6 @@ const km = (place: Place, path: Place[]) =>
 const away = Array.from({ length: 400 }, (_, i) => i)
   .map((i) => ({ lon: -113.9 + (i % 20) * 0.24, lat: 37.1 + Math.floor(i / 20) * 0.24 }))
   .filter((place) => km(place, points) > 30);
-
-/** Lowest and highest brightness (0 to 255) of the places in view, clear of the credits. */
-async function brightness(page: Page, places: Place[], shot?: string) {
-  const png = shot ?? (await page.screenshot()).toString("base64");
-  const seen = await page.evaluate(
-    async ([png, places]) => {
-      const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
-      const image = await createImageBitmap(new Blob([bytes]));
-      const context = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
-      context.drawImage(image, 0, 0);
-      return places
-        .map((place) => (globalThis as Handle).travelMap!.map.project(place))
-        .filter(({ x, y }) => x > 5 && y > 5 && x < image.width - 5 && y < image.height - 60)
-        .map(({ x, y }) => Math.max(...context.getImageData(x, y, 1, 1).data.slice(0, 3)));
-    },
-    [png, places] as const,
-  );
-  expect(seen.length).toBeGreaterThan(4);
-  return { min: Math.min(...seen), max: Math.max(...seen) };
-}
-
-const drawn = (page: Page) =>
-  page.waitForFunction(() => {
-    const map = (globalThis as Handle).travelMap?.map;
-    return map?.loaded() && map.areTilesLoaded();
-  });
-
-/** Serves a made-up journey, and made-up landmarks (none unless given). */
-async function routed(page: Page, journey: unknown, landmarks: (Place & { name: string })[] = []) {
-  const features = landmarks.map(({ name, lon, lat }) => ({
-    type: "Feature",
-    properties: { name, kind: "peak" },
-    geometry: { type: "Point", coordinates: [lon, lat] },
-  }));
-  await page.route("**/data/journey.json", (route) => route.fulfill({ json: journey }));
-  await page.route("**/data/landmarks.json", (route) =>
-    route.fulfill({ json: { type: "FeatureCollection", features } }),
-  );
-}
-
-/** One leg, then 30 short hops at its end, so the leg is over within seconds. */
-const hopped = (from: Place, to: Place) =>
-  [from, ...Array.from({ length: 31 }, (_, i) => ({ ...to, lon: to.lon + (i % 2) * 0.02 }))].map(
-    (place, i) => ({ ...place, time: i * 3_600_000 }),
-  );
-
-/** A 44 km leg running north, and places this far to either side of its middle. */
-const leg = hopped({ lon: -112, lat: 39.1 }, { lon: -112, lat: 39.5 });
-const offLeg = (distance: number) =>
-  [39.25, 39.3, 39.35].flatMap((lat) =>
-    [-1, 1].map((side) => ({
-      lon: -112 + (side * distance) / (111.2 * Math.cos((lat * Math.PI) / 180)),
-      lat,
-    })),
-  );
 
 /** Replays a made-up journey past its first leg, then looks there with the names hidden. */
 async function replayed(
@@ -99,30 +54,15 @@ async function replayed(
     zoom,
   });
   await drawn(page);
-  const names = await page.evaluate(() => {
-    const { layers } = (globalThis as Handle).travelMap!.map.getStyle();
-    return layers.filter((layer) => layer.type === "symbol").map((layer) => layer.id);
-  });
-  await setShown(page, names, false);
-}
-
-/** Shows or hides layers, and waits until the map has drawn the change. */
-async function setShown(page: Page, ids: string[], shown: boolean) {
-  await page.evaluate(
-    async ([ids, value]) => {
-      const { map } = (globalThis as Handle).travelMap!;
-      for (const id of ids) map.setLayoutProperty(id, "visibility", value);
-      for (let frame = 0; frame < 2; frame++)
-        await new Promise((done) => void (map.once("render", done), map.triggerRepaint()));
-    },
-    [ids, shown ? "visible" : "none"] as const,
-  );
-  await drawn(page);
+  await hideNames(page);
 }
 
 /** The map above the credits, as a PNG. */
-const picture = async (page: Page) =>
-  (await page.screenshot({ clip: { x: 0, y: 0, width: 1280, height: 640 } })).toString("base64");
+const picture = async (page: Page) => {
+  const box = await mapBox(page);
+  const clip = { ...box, height: box.height - 80 };
+  return (await page.screenshot({ clip })).toString("base64");
+};
 
 /** How strongly the icon at each place shows: how much the pixels change without the icons. */
 async function strength(page: Page, places: Place[]) {
@@ -131,8 +71,9 @@ async function strength(page: Page, places: Place[]) {
   await setShown(page, ["icons"], false);
   const hidden = await shot();
   await setShown(page, ["icons"], true);
+  const box = await mapBox(page);
   return page.evaluate(
-    async ([pngs, places]) => {
+    async ([pngs, places, box]) => {
       const [a, b] = await Promise.all(
         pngs.map(async (png) => {
           const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
@@ -144,11 +85,14 @@ async function strength(page: Page, places: Place[]) {
       );
       return places.map((place) => {
         const { x, y } = (globalThis as Handle).travelMap!.map.project(place);
-        const [with_, without] = [a!, b!].map((c) => c.getImageData(x - 24, y - 24, 48, 48).data);
+        const inside = x >= 24 && y >= 24 && x <= box.width - 24 && y <= box.height - 24;
+        if (!inside) throw new Error(`Icon sample at ${x}, ${y} leaves the map`);
+        const [left, top] = [box.x + x - 24, box.y + y - 24];
+        const [with_, without] = [a!, b!].map((c) => c.getImageData(left, top, 48, 48).data);
         return with_!.reduce((total, value, i) => total + Math.abs(value - without![i]!), 0);
       });
     },
-    [[shown, hidden], places] as const,
+    [[shown, hidden], places, box] as const,
   );
 }
 
@@ -416,7 +360,7 @@ describe("replay-prototype", () => {
       await page.goto(site.url);
       await page.waitForFunction(() => (globalThis as Handle).travelMap);
       await drawn(page);
-      for (const name of [/OpenStreetMap contributors/, /Overture Maps Foundation/, /TomTom/]) {
+      for (const name of CREDITS) {
         const credit = page.getByText(name).last();
         const box = (await credit.isVisible()) ? await credit.boundingBox() : null;
         const { x, y, width: wide, height } = box ?? { x: -1, y: -1, width: 0, height: 0 };
