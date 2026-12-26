@@ -6,7 +6,18 @@ spec: docs/specs/replay-prototype.md
 
 ## Plan
 
-Approved 2026-12-26 by Sam.
+Approved 2026-12-26 by Sam. Changed and approved again the same day: all of Utah, lower detail, a light street-map look. **All of Utah** below wins over the older Moab text in this plan.
+
+### All of Utah
+
+- **Region:** longitude -114.1 to -109.0, latitude 36.95 to 42.05. No terrain, hills or contours. The Moab tiles and `fetch/terrain.mjs` go.
+- **Distances:** clear within 15 km, dark at 25 km. Landmarks light within 15 km. A jump is still over 50 km, so no road leg may be longer.
+- **Data:** `fetch/utah.py`, run by hand with `uv run`, reads Overture parquet from its public S3 bucket and writes `state`, `parks`, `water`, `roads` and `towns` as `public/data/<name>.json`, about 2 MB. It also builds the made-up `journey.json` along real roads.
+- **Style:** GeoJSON sources named after the files. Labels use the device's own fonts, so there is no `glyphs` URL. `overlay` stays the last layer.
+- **Path:** blue, so it shows on light ground.
+- **Credits:** © OpenStreetMap contributors, Overture Maps Foundation. TomTom too, if any road kept comes from it.
+- **Failed data:** the alert says part of the map is missing, and the replay carries on.
+- **Two pull requests:** Sam chose to split slice 3. First the spec, this plan and `fetch/utah.py`. Then the map, its data and its tests, with AC-4's new distances.
 
 ### The five steps
 
@@ -25,8 +36,7 @@ Each step is one pull request.
 - **Package:** `packages/web`, a static site using MapLibre 6.23.1 and Vite 8.4.6. Browser tests use Playwright with Chrome.
 - **Rules kept apart from drawing:** `src/domain/` holds the constants, replay timing, clearing distances, journey checks and icon timing. None of it touches the page, so it is quick to test.
 - **The dark layer:** drawn inside the map's own graphics layer, so it moves in the same frame as the map. The path is uploaded once. A small mask is redrawn when the replay moment changes, so dragging back works.
-- **Terrain:** 90 height tiles, about 6 to 9 MB, stored in the repo. Close-up detail beyond that is stretched, to stay within the 15 MB limit.
-- **Other map data:** one script fetches Overture data and builds contours. It is run by hand, never in automated checks.
+- **Map data:** one script fetches Overture data. It is run by hand, never in automated checks.
 
 ### Defaults this plan uses
 
@@ -43,7 +53,7 @@ Each step is one pull request.
 - **MapLibre 6 is a recent major version.** Its custom layer is checked first.
 - **Step 1 preview:** the path pauses on quiet days until step 2 shortens them.
 - **Phones may drop the graphics when the page is in the background.** Checked on Sam's phone.
-- **Credits:** OpenStreetMap and terrain credits must be visible. Exact wording is confirmed at the source.
+- **Credits:** map data credits must be visible. Exact wording is confirmed at the source.
 
 ### Details for the agents
 
@@ -54,7 +64,7 @@ Each step is one pull request.
 - **Phone settings:** `pixelRatio` at most 2, antialias off, rotation, pitch and world copies off, `fadeDuration` 0. Repaint only while playing or dragging.
 - **Relative URLs only:** the site is served under a sub-path. Vite `base: "./"`; data URLs built from `document.baseURI`, because a blob worker can't resolve relative ones.
 - **e2e:** `test/browser.ts` builds to a temp directory, serves it under a sub-path on 127.0.0.1, and launches Chrome from `CHROME_PATH`, or `/usr/bin/google-chrome`, with software WebGL2. The page exposes `globalThis.travelMap = { map, replay }`. No e2e test asserts frame rate.
-- **Terrain data:** z8 to z11, 90 terrarium tiles, fetched by `packages/web/fetch/terrain.mjs` and added to `.prettierignore`. The `fetch/` folder is a sensitive path, so `/security-review` runs before the push.
+- **Sensitive path:** `packages/web/fetch/` needs `/security-review` before the push.
 - **Slice 1 timing** is linear in journey time. Slice 2 shortens stays.
 - **Root `AGENTS.md`** must stay under 200 lines and 18,000 bytes. Edit lines, add none.
 - **View:** still map first, showing the whole region. Following the path is judged after Sam tries slice 1.
@@ -64,8 +74,8 @@ Each step is one pull request.
 | #   | State       | Branch                       | PR  |
 | --- | ----------- | ---------------------------- | --- |
 | 1   | merged      | replay-prototype-slice-1     | #5  |
-| 2   | in review   | claude/project-thread-9pdq21 |     |
-| 3   | not started |                              |     |
+| 2   | merged      | claude/project-thread-9pdq21 | #7  |
+| 3   | in review   | claude/project-thread-bljsjk |     |
 | 4   | not started |                              |     |
 | 5   | not started |                              |     |
 
@@ -73,12 +83,14 @@ Each step is one pull request.
 
 Start line: `Build slice 3 of docs/specs/replay-prototype.md`, in a new session from latest main.
 
+Only the map, its data and its tests remain in slice 3.
+
 Read: this file and the spec.
 
 Lessons:
 
 - Add the overlay on `style.load`, never on `load`: MapLibre paints before `load`, and it drops custom layers when the graphics context is lost.
-- Terrain takes 10.2 MB of the 15 MB data limit. Slice 3 has under 5 MB for the other layers.
+- The Utah map data is about 2 MB, under its 4 MB limit. `fetch/utah.py` asserts both that limit and the 50 km road legs.
 - `positionAt()`, `clearnessAt()` and the overlay must agree when points share a time. Change them together.
 - Slice 4 should count `stops` as stays: `buildTimeline()` only looks at points today.
 - Slice 5 should pause the replay clock while the tab is hidden, so it doesn't jump ahead.
