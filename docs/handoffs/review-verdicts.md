@@ -6,7 +6,7 @@ spec: docs/specs/review-verdicts.md
 
 ## Plan
 
-Slice 1: approved 2026-12-25 by Sam. Slices 2 and 4: see their plan below. Slice 3 has no plan yet: run `planner` for it.
+Slice 1: approved 2026-12-25 by Sam. Slices 2 and 4: see their plan below. Slice 3: planned and reviewed 2026-12-26 by its building session.
 
 ### Order
 
@@ -53,25 +53,36 @@ Reviewed 2026-12-26 by the main session. Each starts from the template's merged 
 - Slice 2: template PRs 94 and 102. Tests, `scripts/pr-verdicts.mjs`, `--check`, the workflow, the "newer success" rule in `scripts/pr-queue.mjs`, `open-pr` and the PR template.
 - Slice 4: template PR 103. AC-14 tests, `checkReasons()` in `scripts/pr-queue.mjs` and the rule in `.claude/rules/pr.md`.
 
+## Plan: slice 3
+
+Starts from template PR 96. Nothing changes the approved spec.
+
+- `ai-review.yml`: `--json-schema` with one `verdict` (`pass`, `blocked`, `partial`), an `id` on the Review step, and a last step that reads the output only through `env` and fails unless it is `pass`.
+- `reviewer.md`, In CI: when to return each verdict. `blocked` wins over `partial`.
+- `scripts/pr-verdicts.mjs` stays: it already counts a second verdict line in any Markdown. The template's 11 test cases for that come along.
+- Tests first, in `packages/harness/test/review-verdicts.test.ts`. AC-13 is live, after merge.
+
 ## Slices
 
-| #   | State       | Branch                         | PR  |
-| --- | ----------- | ------------------------------ | --- |
-| 1   | merged      | in the template copy           |     |
-| 2   | merged      | `claude/project-thread-st6192` | #12 |
-| 3   | not started |                                |     |
-| 4   | merged      | `claude/project-thread-st6192` | #13 |
+| #   | State     | Branch                         | PR  |
+| --- | --------- | ------------------------------ | --- |
+| 1   | merged    | in the template copy           |     |
+| 2   | merged    | `claude/project-thread-st6192` | #12 |
+| 3   | in review | `claude/project-thread-3hwlwy` | #15 |
+| 4   | merged    | `claude/project-thread-st6192` | #13 |
 
 ## Next session
 
-Start line: `Build slice 3 of docs/specs/review-verdicts.md`, in a new session from latest main, after slice 4 has merged. It ports template PR 96.
+No slice is left to build. After slice 3 has merged, two live checks remain, AC-5 and AC-13 (`docs/setup.md`, Pending live procedures).
 
-Read: the spec, `.github/workflows/ai-review.yml`, `.claude/agents/reviewer.md` and `packages/harness/test/review-verdicts.test.ts`.
+Start line: `Run the AC-13 live check of docs/specs/review-verdicts.md`, in a new session from latest main.
+
+Read: AC-13 in the spec, `.github/workflows/ai-review.yml` and the CI AI reviewer row in `docs/setup.md`. A human turns the reviewer on and adds the label. Then record the result in the spec and `docs/setup.md`. The spec becomes `implemented` once AC-5 is recorded too.
 
 Lessons:
 
 - `AGENTS.md` has 199 lines and a test allows fewer than 200: the next added line needs one removed.
-- AC-10 passed live on PR 13, 2026-12-26, commit `8dcfdec`. Without the `Reviewer (in session)` line the check went red ([run](https://github.com/sam-bush-projects/travel-map/actions/runs/51927659490)) and `pnpm pr:queue 13` printed `not queued: check "review-verdicts" finished as failure`. With the line back, a new run on the same commit was green ([run](https://github.com/sam-bush-projects/travel-map/actions/runs/51927756534)) and the command no longer named it. Slice 3 copies this into the spec's Live procedure results.
+- The template's AC-13 passed on 2026-12-25 with the same `--allowedTools`: no `StructuredOutput` entry is needed.
+- The In CI rules in `reviewer.md` load from the base branch, so AC-13 only means something after the merge.
 - After a re-check with `--base` says "not needed", the PR line keeps its earlier verdict. Slice 2's check uses the whole branch, so it accepts that.
 - An agent in a project thread can start /security-review itself (seen while building slice 1, Claude Code 2.1.358).
-- AC-5 of slice 1 runs after merge: `docs/setup.md`, Pending live procedures.

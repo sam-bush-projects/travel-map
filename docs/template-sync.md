@@ -13,3 +13,5 @@ Since: 2026-12-25
 | #94         | adapted | #12  | Slice 2 of `review-verdicts`. The note in `agent-queue.md` came in its own docs PR.                |
 | #102        | adapted | #12  | Ships with #94. Parser from job-alerts #179, plus comments on a bullet or in a quote.              |
 | #103        | ported  | #13  | Slice 4 of `review-verdicts`, its own PR: with #94 and #102 it passes the 600-line cap.            |
+| #96         | adapted | #15  | Slice 3 of `review-verdicts`. `pr-verdicts.mjs` unchanged: it already counts every second line.    |
+| #98         | skipped |      | Records the template's own AC-13 live check. Ours is pending in `docs/setup.md`.                   |

@@ -358,6 +358,30 @@ describe("review-verdicts", () => {
     expect(r.problems, r.output).toEqual([expect.stringMatching(/more than one "Reviewer/)]);
   });
 
+  it.each([
+    "* NAME: blocked",
+    "+ NAME: blocked",
+    "1. NAME: blocked",
+    "  - NAME: blocked",
+    "> - NAME: blocked",
+    "- **NAME:** blocked",
+    "- **NAME**: blocked",
+    "- [x] NAME: blocked",
+    "<b>NAME</b>: blocked",
+    "a. NAME: blocked",
+    "- name: blocked",
+  ])('AC-6: a second line of each verdict written as "%s" counts too; exit 1', (form) => {
+    const second = [REVIEWER, SECURITY].map((line) => {
+      const name = line.slice(2, -2);
+      return form.replace("NAME", name).replace("name", name.toLowerCase());
+    });
+    const r = check(section(`${REVIEWER}pass`, `${SECURITY}pass`, ...second));
+    expect(r.status, r.output).toBe(1);
+    expect(r.problems, r.output).toHaveLength(2);
+    expect(r.problems[0]).toMatch(/more than one "Reviewer/);
+    expect(r.problems[1]).toMatch(/more than one "Security/);
+  });
+
   it("AC-6: an unset PR_BODY is a usage error; exit 2", () => {
     const r = check(undefined);
     expect(r.output).toMatch(/^review-verdicts: [^\n]*PR_BODY[^\n]*\n$/);
@@ -407,7 +431,15 @@ describe("review-verdicts", () => {
         if?: string;
         permissions?: unknown;
         env?: Record<string, string>;
-        steps: { uses?: string; run?: string; env?: Record<string, string>; with?: object }[];
+        steps: {
+          id?: string;
+          if?: string;
+          "continue-on-error"?: unknown;
+          uses?: string;
+          run?: string;
+          env?: Record<string, string>;
+          with?: Record<string, unknown>;
+        }[];
       }
     >;
   }
@@ -448,5 +480,68 @@ describe("review-verdicts", () => {
       expect(condition).toMatch(/pull_request\.user\.login != 'dependabot\[bot\]'/);
       expect(condition, "all three must hold").not.toContain("||");
     }
+  });
+
+  /** The `ai-review` job's Review step, and the later step that reads its structured output. */
+  function aiReview() {
+    const text = read(".github/workflows/ai-review.yml");
+    const steps = (parse(text) as Workflow).jobs["ai-review"]?.steps ?? [];
+    const at = steps.findIndex((s) => s.uses?.startsWith("anthropics/claude-code-action@"));
+    const review = steps[at];
+    const output = `\${{ steps.${review?.id}.outputs.structured_output }}`;
+    const verdict = steps.slice(at + 1).find((s) => Object.values(s.env ?? {}).includes(output));
+    const name = Object.entries(verdict?.env ?? {}).find(([, value]) => value === output)?.[0];
+    return { text, review, verdict, name };
+  }
+
+  it("AC-11: ai-review asks for a verdict and a later step gets it only through env", () => {
+    const { text, review, verdict } = aiReview();
+    const args = String(review?.with?.claude_args);
+    const schemas = [...args.matchAll(/--json-schema\s+'([^']*)'/g)];
+    expect(schemas, "one single-quoted --json-schema").toHaveLength(1);
+    const schema = JSON.parse(schemas[0]?.[1] ?? "") as {
+      properties: { verdict: { enum: string[] } };
+    };
+    expect(schema).toMatchObject({
+      type: "object",
+      required: ["verdict"],
+      additionalProperties: false,
+    });
+    expect(Object.keys(schema.properties)).toEqual(["verdict"]);
+    expect([...schema.properties.verdict.enum].sort()).toEqual(["blocked", "partial", "pass"]);
+    expect(String(review?.with?.prompt)).toMatch(/structured\s+output/i);
+    expect(review?.id, "the Review step has an id").toBeDefined();
+    expect(verdict, "a later step with the output in env").toBeDefined();
+    expect(text.match(/outputs\.structured_output/g), "used once, in env").toHaveLength(1);
+    expect(verdict?.run).not.toContain("${{");
+    // Neither may let a failed verdict pass or be skipped.
+    expect(verdict?.if).toBeUndefined();
+    expect(verdict?.["continue-on-error"]).toBeUndefined();
+  });
+
+  it.each<[string, number]>([
+    ['{"verdict":"pass"}', 0],
+    ['{"verdict":"blocked"}', 1],
+    ['{"verdict":"partial"}', 1],
+    ['{"verdict":"MARKER"}', 1],
+    ["", 1],
+    ["MARKER is not JSON", 1],
+    ["null", 1],
+  ])("AC-11: the verdict step's script, given '%s', exits %i", (value, status) => {
+    const { verdict, name = "" } = aiReview();
+    expect(verdict?.run, "the verdict step has a script").toBeDefined();
+    const env = { ...cleanEnv(), [name]: value };
+    const options = { env, encoding: "utf8" } as const;
+    const r = spawnSync("bash", ["-e", "-c", verdict?.run ?? ""], options);
+    const output = `${r.stdout}${r.stderr}`;
+    expect(r.status, output).toBe(status);
+    expect(output).toMatch(/^ai-review: [^\n]*\n$/);
+    expect(output, "the raw output is not printed").not.toContain("MARKER");
+  });
+
+  it("AC-12: reviewer's In CI section says when to return blocked and partial", () => {
+    const inCi = sectionText(read(".claude/agents/reviewer.md"), "In CI");
+    expect(inCi).toMatch(/`blocked` (if|when)[^.;,]*\bany blocking finding/i);
+    expect(inCi).toMatch(/`partial` (if|when)[^.;,]*\bincomplete/i);
   });
 });
