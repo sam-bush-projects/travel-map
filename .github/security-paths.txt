@@ -9,6 +9,11 @@
 docs/github/**
 .github/security-paths.txt
 
+# Package files
+**/package.json
+**/.npmrc
+pnpm-workspace.yaml
+
 # Agent guardrails
 .claude/hooks/**
 .claude/settings*.json

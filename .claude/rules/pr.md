@@ -4,8 +4,8 @@ paths:
   - "docs/github/**"
   - "docs/setup.md"
   - ".claude/skills/open-pr/SKILL.md"
-  - "scripts/{pr-conflicts,pr-queue,pr-spec-path,conflict-autofix}.mjs"
-  - "packages/harness/test/pr-*.test.ts"
+  - "scripts/{pr-conflicts,pr-queue,pr-spec-path,conflict-autofix,review-verdicts,pr-verdicts,security-paths}.mjs"
+  - "packages/harness/test/{pr-*,review-verdicts}.test.ts"
 ---
 
 # Pull requests
@@ -16,6 +16,7 @@ Review:
 
 - **Review in session (default):** `open-pr` runs the `reviewer` subagent in session before the commit, with only the spec path and the base ref, and puts its verdict in the PR body under Commands run. It costs no CI run.
 - **Security review:** before every push, `open-pr` runs `pnpm review:verdicts`, and /security-review if a path in `.github/security-paths.txt` changed. Its verdict goes under Commands run. Spec: `docs/specs/review-verdicts.md`.
+- **Verdict check:** `.github/workflows/review-verdicts.yml` runs `scripts/review-verdicts.mjs --check` and is red when a verdict line is missing or not passing. Fix the description (`open-pr` step 11). Not required, but `pnpm pr:queue` refuses it while red; a newer `success` run on the same commit clears it.
 - **AI reviewer (opt-in example):** `.github/workflows/ai-review.yml` runs the `reviewer` agent only when a non-draft PR from this repository gets the `ai-review` label, and keeps one comment per PR. To review again, remove the label and add it back. It is advisory, not a required check. A missing or invalid `Spec:` line fails it with a `pr-spec-path:` message.
 - The AI reviewer loads `.claude/` and `AGENTS.md` from the **base branch**: a change to the reviewer reaches CI only after it merges. Check its comments against the committed diff.
 - It needs the `CLAUDE_CODE_OAUTH_TOKEN` secret (`claude setup-token`, the maintainer's subscription) and the `ai-review` label: human steps in `docs/setup.md`.

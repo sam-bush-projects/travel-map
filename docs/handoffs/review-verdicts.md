@@ -6,7 +6,7 @@ spec: docs/specs/review-verdicts.md
 
 ## Plan
 
-Approved 2026-12-25 by Sam, for slice 1. Slices 2 and 3 have no plan yet: run `planner` for the slice and get it approved before building it.
+Slice 1: approved 2026-12-25 by Sam. Slices 2 and 4: see their plan below. Slice 3 has no plan yet: run `planner` for it.
 
 ### Order
 
@@ -46,24 +46,32 @@ All in `packages/harness/test/review-verdicts.test.ts`, written first.
 
 That an agent can start /security-review itself, in a local session and in a project thread.
 
+## Plan: slices 2 and 4
+
+Reviewed 2026-12-26 by the main session. Each starts from the template's merged diffs. Two PRs, because together they pass the 600-line cap.
+
+- Slice 2: template PRs 94 and 102. Tests, `scripts/pr-verdicts.mjs`, `--check`, the workflow, the "newer success" rule in `scripts/pr-queue.mjs`, `open-pr` and the PR template.
+- Slice 4: template PR 103. AC-14 tests, `checkReasons()` in `scripts/pr-queue.mjs` and the rule in `.claude/rules/pr.md`.
+
 ## Slices
 
-| #   | State       | Branch                                 | PR  |
-| --- | ----------- | -------------------------------------- | --- |
-| 1   | in review   | `claude/project-thread-ipi2rh-slice-1` |     |
-| 2   | not started |                                        |     |
-| 3   | not started |                                        |     |
+| #   | State       | Branch                         | PR  |
+| --- | ----------- | ------------------------------ | --- |
+| 1   | merged      | in the template copy           |     |
+| 2   | in review   | `claude/project-thread-st6192` |     |
+| 3   | not started |                                |     |
+| 4   | not started |                                |     |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/review-verdicts.md`, in a new session from latest main, after slice 1 has merged.
+Start line: `Build slice 4 of docs/specs/review-verdicts.md`, from latest main, after slice 2 has merged. Then slice 3, the port of template PR 96, in its own session.
 
-Read: the spec, `scripts/review-verdicts.mjs`, `scripts/security-paths.mjs`, `scripts/pr-queue.mjs` and `packages/harness/test/pr-queue.test.ts`. Slice 2 has no approved plan: run `planner` first.
+Read: the spec, `scripts/pr-queue.mjs` and `packages/harness/test/pr-queue.test.ts`.
 
 Lessons:
 
 - `AGENTS.md` has 199 lines and a test allows fewer than 200: the next added line needs one removed.
-- `open-pr` step 8 and the PR template still show the old free-text example for `Reviewer (in session):`. Slice 2 changes it to `pass, round <n> of 2`, because its check accepts only the fixed words.
-- After a re-check with `--base` says "not needed", the PR line keeps its earlier verdict. Slice 2's check uses the whole branch, so it must accept that.
+- To do: condition 4 of `docs/specs/agent-queue.md` needs a note on the "newer success" rule, in its own PR.
+- After a re-check with `--base` says "not needed", the PR line keeps its earlier verdict. Slice 2's check uses the whole branch, so it accepts that.
 - An agent in a project thread can start /security-review itself (seen while building slice 1, Claude Code 2.1.358).
 - AC-5 of slice 1 runs after merge: `docs/setup.md`, Pending live procedures.

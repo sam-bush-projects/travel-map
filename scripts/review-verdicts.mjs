@@ -1,10 +1,14 @@
 // Says whether this branch needs a security review: `pnpm review:verdicts [--base <ref>]`.
+// With --check (no --base), judges the verdict lines of the PR description in PR_BODY instead:
+// exit 0 if they pass, else exit 1 with one `review-verdicts:` line per problem.
 // Compares HEAD (committed work only) with its merge base with the base (default origin/main).
 // A renamed file counts under both names. The globs come from `.github/security-paths.txt`: those
 // of HEAD, of the merge base and of the merge base with origin/main together, so a branch can't
 // drop one to avoid its own review, whatever --base is.
-// Prints one line, exit 0; on an error, one `review-verdicts:` line on stderr, exit 2.
+// Without --check, prints one line, exit 0. In both modes an error is one `review-verdicts:` line
+// on stderr, exit 2.
 import { spawnSync } from "node:child_process";
+import { verdictProblems } from "./pr-verdicts.mjs";
 import { LIST, parsePatterns, sensitivePaths } from "./security-paths.mjs";
 
 /**
@@ -42,13 +46,25 @@ function patternsAt(commit) {
 }
 
 const MAIN = "origin/main";
-let base = MAIN;
+/** @type {string | undefined} */
+let given;
+let check = false;
 const args = process.argv.slice(2);
 for (let i = 0; i < args.length; i++) {
   const arg = args[i];
-  if (arg === "--base" && args[i + 1] !== undefined) base = args[++i] ?? base;
-  else fail(`unknown argument ${JSON.stringify(arg)} (usage: review-verdicts [--base <ref>])`);
+  if (arg === "--base" && args[i + 1] !== undefined) given = args[++i];
+  else if (arg === "--check") check = true;
+  else
+    fail(
+      `unknown argument ${JSON.stringify(arg)} (usage: review-verdicts [--base <ref> | --check])`,
+    );
 }
+// The check judges the whole PR: a later base would hide sensitive paths.
+if (check && given !== undefined) fail("--check takes no --base");
+const base = given ?? MAIN;
+const body = process.env.PR_BODY;
+if (check && body === undefined)
+  fail("PR_BODY is not set; --check reads the PR description from it");
 if (base === "" || base.startsWith("-")) fail(`bad base ref ${JSON.stringify(base)}`);
 
 const from = git("merge-base", base, "HEAD").trim();
@@ -57,8 +73,14 @@ if (own.length === 0) fail(`${LIST} is missing or has no paths in HEAD`);
 const changed = git("diff", "--name-only", "--no-renames", "-z", from, "HEAD").split("\0");
 const globs = [...own, ...patternsAt(from)];
 if (base !== MAIN) globs.push(...patternsAt(git("merge-base", MAIN, "HEAD").trim()));
-const paths = sensitivePaths(changed, globs);
-// A file name may hold a newline; the output stays one line.
-const names = paths.join(", ").replace(/\p{Cc}/gu, "?");
-const verdict = paths.length > 0 ? `required: ${names}` : "not needed";
-process.stdout.write(`review-verdicts: security review ${verdict}\n`);
+// A file name may hold a newline; each output line stays one line.
+const paths = sensitivePaths(changed, globs).map((path) => path.replace(/\p{Cc}/gu, "?"));
+if (check) {
+  const problems = verdictProblems(body ?? "", changed.filter(Boolean), paths);
+  for (const problem of problems) process.stdout.write(`review-verdicts: ${problem}\n`);
+  // Not process.exit(), which can cut off piped output.
+  process.exitCode = problems.length > 0 ? 1 : 0;
+} else {
+  const verdict = paths.length > 0 ? `required: ${paths.join(", ")}` : "not needed";
+  process.stdout.write(`review-verdicts: security review ${verdict}\n`);
+}

@@ -45,6 +45,7 @@ Evidence, from the review evaluation of 2026-12-25:
 | Group            | Paths                                                                                                 | In this repo today |
 | ---------------- | ----------------------------------------------------------------------------------------------------- | ------------------ |
 | Workflows        | `.github/workflows/**`, `.github/actions/**`, `docs/github/**`, `.github/security-paths.txt`          | yes                |
+| Package files    | `**/package.json`, `**/.npmrc`, `pnpm-workspace.yaml`                                                 | yes                |
 | Agent guardrails | `.claude/hooks/**`, `.claude/settings*.json`, `.mcp.json`, `scripts/**`                               | yes                |
 | Sign-in          | `**/auth/**`                                                                                          | no                 |
 | API routes       | `**/api/**`, `**/routes/**`                                                                           | no                 |
@@ -94,7 +95,9 @@ A workflow runs `pnpm review:verdicts --check` when a PR is opened, edited, push
 
 It is not a required check. `pnpm pr:queue` already refuses a PR with any red or running check, so an agent can't queue it, while the human can still merge it.
 
-`pnpm pr:queue` changes in one way. Today an old red run on the same commit blocks a PR even after a newer run is green, so a corrected description would never help. A finished run no longer counts when a newer run of the same check by the same app ended in `success`. A newer `skipped` run doesn't clear a red one: adding any label to a PR starts a skipped `ai-review`.
+`pnpm pr:queue` changes in two ways. Before slice 2, an old red run on the same commit blocked a PR even after a newer run was green, so a corrected description never helped. A finished run no longer counts when a newer run of the same check by the same app ended in `success`. A newer `skipped` run doesn't clear a red one: adding any label to a PR starts a skipped `ai-review`.
+
+A `review-verdicts` check that only skipped is not a pass. A draft that is pushed to and marked ready within seconds can end up with only a skipped run on its new commit, so its verdict lines were never checked. When the commit has `review-verdicts` runs and none is `success`, `pnpm pr:queue` refuses the PR and says to edit the description, which starts a new run. Dependabot PRs are exempt, because the check always skips them. This is an exception to condition 4 of `agent-queue`, where a `skipped` check passes; that still holds for every other check. A commit with no `review-verdicts` run at all is not refused: a copied project may not have the workflow.
 
 ### `ai-review.yml`
 
@@ -115,6 +118,7 @@ The reviewer still posts its comment. It also returns a verdict through the acti
 - **AC-11:** Given `ai-review.yml`, when the test reads it, then `claude_args` has a `--json-schema` whose `verdict` is `pass`, `blocked` or `partial`, and a later step gets the output only through `env`; when that step's script runs with `pass`, it exits 0, and with `blocked`, `partial`, an empty value or invalid JSON, it exits 1. — `packages/harness/test/review-verdicts.test.ts`
 - **AC-12:** Given `reviewer.md`'s In CI section, when the test reads it, then it says to return `blocked` if there is any blocking finding and `partial` if the review is incomplete. — same file
 - **AC-13 (live procedure):** Given a PR whose diff breaks a criterion of its spec, when a human adds the `ai-review` label, then the review comment lists the blocking finding and the `ai-review` check is red. — results recorded below after merge.
+- **AC-14:** Given a PR not opened by Dependabot whose head commit has `review-verdicts` runs, when none of them is `success`, then `pnpm pr:queue` prints `not queued` and names the check; when one is `success` and nothing else blocks, or the PR is Dependabot's, then a `skipped` run doesn't block. — `packages/harness/test/pr-queue.test.ts`
 
 ## Slices
 
@@ -123,6 +127,7 @@ The reviewer still posts its comment. It also returns a verdict through the acti
 | 1   | AC-1, AC-2, AC-3, AC-4, AC-5  | Walking skeleton: the path list, `pnpm review:verdicts`, the `/security-review` step before the push, its line in the PR description, and the rate-limit check. | 350             |
 | 2   | AC-6, AC-7, AC-8, AC-9, AC-10 | The `review-verdicts` check: a PR without passing verdicts is red, and an agent can't queue it.                                                                 | 390             |
 | 3   | AC-11, AC-12, AC-13           | A blocking GitHub review fails the `ai-review` check.                                                                                                           | 150             |
+| 4   | AC-14                         | `pnpm pr:queue` refuses a PR whose `review-verdicts` check only skipped, except Dependabot's.                                                                   | 60              |
 
 One spec, because every slice serves one rule: a review that is missing or blocking stops an agent from shipping the PR. Slice 1 is useful alone. Slice 2 needs it; slice 3 needs only slice 2's change to `pnpm pr:queue`, so that a second review can clear a red one.
 
@@ -156,6 +161,7 @@ Product-owner decisions, dated.
 - 2026-12-25: Sam asked for `/security-review` on sensitive changes only, for a blocking GitHub review to fail its check, and for the in-session verdict to be required in the PR description. This changes `ai-review` in `pr-loop` from never blocking to red on a blocking review. It stays opt-in and not required.
 - 2026-12-25: Sam approved the spec as written, with every open question at its default: `scripts/**` counts as sensitive, the built-in `/security-review` plus a rate-limit check in `reviewer`, and `review-verdicts` is not a required check.
 - 2026-12-25: Sam approved the slice 1 plan, and one fix to this spec: a test-like file name under `.github/` or `.claude/` still counts as sensitive.
+- 2026-12-26: Sam approved a spec change on a decision card, the same as the template's. `**/package.json`, `**/.npmrc` and `pnpm-workspace.yaml` join the sensitive list, because they decide which install scripts and commands run, some of them outside the sandbox. `pnpm pr:queue` refuses a PR whose `review-verdicts` check only skipped, except Dependabot's (AC-14, slice 4).
 
 ## Dependencies
 
