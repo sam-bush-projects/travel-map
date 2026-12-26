@@ -29,7 +29,7 @@ AC → test map. All in `packages/harness/test/retro-collect.test.ts`, `describe
 
 | #   | State     | Branch                         | PR  |
 | --- | --------- | ------------------------------ | --- |
-| 1   | in review | `claude/project-thread-hb8w89` |     |
+| 1   | in review | `claude/project-thread-hb8w89` | #42 |
 
 ## Next session
 
