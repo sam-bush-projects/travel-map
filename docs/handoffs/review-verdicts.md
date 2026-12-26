@@ -68,7 +68,7 @@ Starts from template PR 96. Nothing changes the approved spec.
 | --- | --------- | ------------------------------ | --- |
 | 1   | merged    | in the template copy           |     |
 | 2   | merged    | `claude/project-thread-st6192` | #12 |
-| 3   | in review | `claude/project-thread-3hwlwy` |     |
+| 3   | in review | `claude/project-thread-3hwlwy` | #15 |
 | 4   | merged    | `claude/project-thread-st6192` | #13 |
 
 ## Next session
