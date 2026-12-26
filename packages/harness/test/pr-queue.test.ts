@@ -169,7 +169,6 @@ describe("agent-queue", () => {
       runs(check(3, "success", "lint", 9), check(2, "cancelled")),
       /lint/,
     ],
-    ["an older failure", runs(check(3, "success"), check(2, "failure")), /lint/],
   ])("AC-3: refuses on %s", (_, edit, name) => expectRefused(run(edit), name));
 
   it.each<[string, Edit]>([
@@ -267,5 +266,28 @@ describe("agent-queue", () => {
       expect(r.stderr, r.detail).toMatch(/^pr-queue: .+\n$/);
       expect(r.calls, r.detail).toEqual([]);
     },
+  );
+});
+
+describe("review-verdicts", () => {
+  const red = check(2, "failure");
+
+  it.each<[string, Edit]>([
+    ["success", runs(check(3, "success"), red)],
+    ["success, then skipped", runs(check(4, "skipped"), check(3, "success"), red)],
+  ])("AC-9: queues with a red run that a newer run replaced with %s", (_, edit) =>
+    expectQueued(run(edit)),
+  );
+
+  const failed = /"lint" finished as failure/;
+  it.each<[string, Edit, ...RegExp[]]>([
+    ["is skipped", runs(check(3, "skipped"), red), failed],
+    ["is red", runs(check(3, "failure"), red), failed, failed],
+    ["has not finished", runs(check(3, null), red), failed, /"lint" has not finished/],
+    ["is from another app", runs(check(3, "success", "lint", 9), red), failed],
+    ["is another check", runs(check(3, "success", "docs"), red), failed],
+    ["is the red one, after a success", runs(check(3, "failure"), check(2, "success")), failed],
+  ])("AC-9: refuses when the newer run %s", (_, edit, ...reasons) =>
+    expectRefused(run(edit), ...reasons),
   );
 });

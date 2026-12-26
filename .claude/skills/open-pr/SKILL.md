@@ -151,7 +151,7 @@ You take a finished, checked change to an open pull request. A human decides the
 
    - `pnpm check` → `check: passed (…)`
    - Refactor: <"N changes", "nothing to change", "undone (REASON)" or "skipped (no source changed)"; leave this line out if `implement-spec` was not used>
-   - Reviewer (in session): <verdict, for example "no blocking findings, round 2 of 2">
+   - Reviewer (in session): <"pass, round <n> of 2", or "not run: <reason>">
    - Security review: <"pass", "not needed", or "accepted by NAME: FINDING">
    - <any other command run to verify, with its result>
 
@@ -183,6 +183,8 @@ You take a finished, checked change to an open pull request. A human decides the
 
    The response's `html_url` is the PR link.
 
+   The `review-verdicts` check reads the two verdict lines. Each starts as above, once, under Commands run. The reviewer line says `pass, round <n> of 2`; `not run: <reason>` is accepted only when every changed file is Markdown under docs/.
+
 9. Hand over and end the session. If the human already asked to queue or merge this PR, do step 13 first. Read the CI state once, right now, with no waiting:
 
    ```sh
@@ -191,7 +193,7 @@ You take a finished, checked change to an open pull request. A human decides the
 
    Give the human the PR link, that CI state (queued, running, green or red, per check), the last line of `pnpm check`, the handoff's start line for the next session, and every step only a human can do (merge, secrets, labels, settings, live procedures after merge), each with the exact commands. Then end the session. Never watch CI in a loop or sleep waiting for it.
 
-10. A red check, or a review finding raised after hand-over, is a new session's task. A fresh session reads the handoff (`docs/handoffs/<slug>.md`), the PR and the failing check's log, then does one fix round with step 11.
+10. A red check, or a review finding raised after hand-over, is a new session's task. A fresh session reads the handoff (`docs/handoffs/<slug>.md`), the PR and the failing check's log, then does one fix round with step 11. A red `review-verdicts` check means the description is wrong or a review is missing: see the end of step 11.
 
 11. Before you push a fix to an open PR (a failed check, or a review finding raised after hand-over), mark it draft so it can't be merged half-fixed, and tell the human you did:
 
@@ -228,6 +230,15 @@ You take a finished, checked change to an open pull request. A human decides the
     ```
 
     Never amend or force-push a pushed commit. Note the round in the handoff's `Next session`. Stop after 2 CI fix rounds that are still red, and ask the human.
+
+    A red `review-verdicts` check is fixed by correcting the PR description, with no commit or push. Save the body to a file, edit the line the check names, and send it back:
+
+    ```sh
+    gh api repos/{owner}/{repo}/pulls/<n> --jq .body > <file>
+    gh api -X PATCH repos/{owner}/{repo}/pulls/<n> -F body=@<file>
+    ```
+
+    The edit runs the check again. Never write a verdict for a review that didn't happen: run the review first, or ask the human.
 
 12. End the fix session the same way as step 9: the PR link, the CI state at that moment, then end the session.
 

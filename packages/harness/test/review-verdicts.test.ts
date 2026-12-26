@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
+import { parse } from "yaml";
 import { sectionText } from "../src/markdown.js";
 import { repoRoot } from "../src/repo.js";
 
@@ -161,6 +162,11 @@ describe("review-verdicts", () => {
     ["docs/specs/README.md", false],
     ["packages/harness/src/specs.ts", false],
     ["src/auth/login.test.ts", false],
+    ["package.json", true],
+    ["packages/x/package.json", true],
+    [".npmrc", true],
+    ["pnpm-workspace.yaml", true],
+    ["pnpm-lock.yaml", false],
   ])("AC-3: with the repo's own list, %s is sensitive: %s", async (path, sensitive) => {
     const { parsePatterns, sensitivePaths } = (await import(
       join(repoRoot, "scripts/security-paths.mjs")
@@ -216,5 +222,231 @@ describe("review-verdicts", () => {
   it("AC-4: the README work steps and add-package name the list", () => {
     expect(sectionText(read("README.md"), "Work on it")).toContain(LIST);
     expect(sectionText(read(".claude/skills/add-package/SKILL.md"), "Steps")).toContain(LIST);
+  });
+
+  /** `--check` on a branch that changes `files`; `body` undefined leaves PR_BODY unset. */
+  function check(body: string | undefined, files = ["src/a.ts"], args: string[] = []) {
+    const { dir, commit } = makeRepo();
+    commit(Object.fromEntries(files.map((file) => [file, "x\n"])));
+    const env = cleanEnv();
+    delete env.PR_BODY;
+    if (body !== undefined) env.PR_BODY = body;
+    const options = { cwd: dir, env, encoding: "utf8" } as const;
+    const r = spawnSync(process.execPath, [SCRIPT, "--check", ...args], options);
+    const output = `${r.stdout}${r.stderr}`;
+    // Problem lines: everything but the plain mode's own result line, if --check prints it too.
+    const status = /^review-verdicts: security review (not needed|required: [^ ]+(, [^ ]+)*)$/;
+    const problems = output.split("\n").filter((line) => line !== "" && !status.test(line));
+    return { ...r, output, problems };
+  }
+
+  const REVIEWER = "- Reviewer (in session): ";
+  const SECURITY = "- Security review: ";
+  const section = (...lines: string[]) =>
+    ["## Commands run", "", "- `pnpm check` → passed", ...lines, "", "## Risks", "", "None."].join(
+      "\n",
+    );
+  const body = (reviewer = "pass, round 1 of 2", security = "not needed") =>
+    section(REVIEWER + reviewer, SECURITY + security);
+  const PASSING = [`${REVIEWER}pass`, `${SECURITY}pass`];
+  const BLOCKED = `${REVIEWER}blocked MARKER`;
+  const docsOnly = ["docs/a.md", "docs/specs/b.md"];
+  const notRun = body("not run: only docs changed");
+
+  it.each<[string, string, string[]?]>([
+    ["both lines pass", body()],
+    ["text follows the verdicts", body("pass, round 2 of 2. Some more text", "pass.")],
+    ["the body has CRLF line ends", body().replaceAll("\n", "\r\n")],
+    ["a commented-out line repeats one", `${body()}\n<!--\n${REVIEWER}blocked\n-->`],
+    ["another section has a verdict line", `${body()}\n${REVIEWER}blocked`],
+    ["a code block has a comment", body().replace("- `pnpm", "```sh\n# check\n```\n\n- `pnpm")],
+    ["only docs Markdown changed, review not run", notRun, docsOnly],
+    ["a ~~~ block has a second line", section("~~~", "```", BLOCKED, "~~~", ...PASSING)],
+    ["a longer fence has a second line", section("````", "```", BLOCKED, "````", ...PASSING)],
+    [
+      "a fence after a bullet has a second line",
+      section("- ```", `  ${BLOCKED}`, "  ```", ...PASSING),
+    ],
+    ["a code block has an unclosed <!--", section("```", "<!--", "```", ...PASSING)],
+    ["a line opens with inline code", section("```npm test``` passed", ...PASSING)],
+    ["inline code has a <!--", section("- Strips `<!--`", ...PASSING)],
+    ["an unclosed fence ends with its bullet", section("- ```", "  x", ...PASSING)],
+    ["a list item's code block has a >", section("- ```", "  > x", "  ```", ...PASSING)],
+    [
+      "a tab-indented block has a second line",
+      section("-\t```", `\t${BLOCKED}`, "\t```", ...PASSING),
+    ],
+    [
+      "a bulleted comment has a second line",
+      section("- <!--", `  ${BLOCKED}`, "  -->", ...PASSING),
+    ],
+    ["a verdict has an HTML tag", body("pass, round 1 of 2. Fixed <details> parsing")],
+    ["a comment follows each verdict", section(...PASSING.map((l) => `${l} <!-- <n> -->`))],
+  ])("AC-6: exits 0 when %s", (_name, text, files) => {
+    const r = check(text, files);
+    expect(r.status, r.output).toBe(0);
+    expect(r.problems, r.output).toEqual([]);
+  });
+
+  const template = read(".github/pull_request_template.md");
+  const REV = /reviewer/i;
+  const SEC = /security review/i;
+
+  it.each<[string, string, RegExp[], string[]?]>([
+    ["an empty description", "", [REV, SEC]],
+    ["the unfilled template", template, [REV, SEC]],
+    ["no Reviewer line", section(`${SECURITY}pass`), [REV]],
+    ["no Security line", section(`${REVIEWER}pass`), [SEC]],
+    ["a repeated Reviewer line", section(...PASSING, BLOCKED), [REV]],
+    ["a repeated Security line", section(...PASSING, `${SECURITY}pass`), [SEC]],
+    ["lines only in a comment", section("<!--", ...PASSING, "-->"), [REV, SEC]],
+    ["lines outside Commands run", `## Risks\n\n${REVIEWER}pass\n${SECURITY}pass`, [REV, SEC]],
+    ["lines only in a code block", section("```", ...PASSING, "```"), [REV, SEC]],
+    ["lines after an unclosed <!--", section("<!--", ...PASSING), [REV, SEC]],
+    ["lines in a comment on a bullet", section("- <!--", ...PASSING, "-->"), [REV, SEC]],
+    ["lines in a comment in a list item", section("1. x", "   <!--", ...PASSING), [REV, SEC]],
+    ["lines in a quoted comment", section("> <!--", ...PASSING.map((l) => `> ${l}`)), [REV, SEC]],
+    [
+      "a second line amid inline <!-- and -->",
+      section(...PASSING, "- Strips `<!--`", BLOCKED, "- and `-->`"),
+      [REV],
+    ],
+    [
+      "a second line after a bullet's unclosed fence",
+      section(...PASSING, "- ```", "  x", BLOCKED),
+      [REV],
+    ],
+    [
+      "the template's choices, uncommented",
+      body("pass, or not run: <reason>", "pass, not needed, or accepted by <name>: <finding>"),
+      [REV, SEC],
+    ],
+    [
+      "not needed with a placeholder left",
+      body("pass", "not needed, or accepted by <name>: <finding>"),
+      [SEC],
+    ],
+    ["blocked verdicts", body("blocked MARKER", "blocked MARKER"), [REV, SEC]],
+    ["a word that only starts with pass", body("passed", "passing"), [REV, SEC]],
+    ["an unfilled round", body("pass, round <n> of 2"), [REV]],
+    ["not run with no reason", body("not run:"), [REV], docsOnly],
+    ["not run with the placeholder reason", body("not run: <reason>"), [REV], docsOnly],
+    ["not run with code changed", notRun, [REV], ["docs/a.md", "src/a.ts"]],
+    ["not run with Markdown outside docs/", notRun, [REV], ["README.md"]],
+    ["not run with a non-Markdown file in docs/", notRun, [REV], ["docs/a.json"]],
+  ])("AC-6: exits 1 on %s, one line per problem", (_name, text, expected, files) => {
+    const r = check(text, files);
+    expect(r.status, r.output).toBe(1);
+    expect(r.problems, r.output).toHaveLength(expected.length);
+    expected.forEach((name, i) => expect(r.problems[i]).toMatch(name));
+    for (const line of r.problems) expect(line).toMatch(/^review-verdicts: /);
+    expect(r.output, "no text from the description").not.toContain("MARKER");
+  });
+
+  it.each<[string, string[]]>([
+    ["a list item's indented unclosed fence", ["- x", "", "  ```", "  x"]],
+    ["a list item's code block with a >", ["- ```", "  > x", "  ```"]],
+    ["a quote's unclosed fence", ["> ```", "> x"]],
+    ["a fence indented like code", ["x", "    ```"]],
+    ["a code block with an indented fence", ["```", "    ```", "```"]],
+    ["a fence that follows a comment's end", ["<!-- a", "--> ```"]],
+    ["an empty comment", ["<!-->"]],
+    ["a comment indented like code", ["x", "", "    <!--"]],
+  ])("AC-6: a second line after %s counts too; exit 1", (_name, lines) => {
+    const r = check(section(...PASSING, ...lines, BLOCKED));
+    expect(r.status, r.output).toBe(1);
+    expect(r.problems, r.output).toEqual([expect.stringMatching(/more than one "Reviewer/)]);
+  });
+
+  it("AC-6: an unset PR_BODY is a usage error; exit 2", () => {
+    const r = check(undefined);
+    expect(r.output).toMatch(/^review-verdicts: [^\n]*PR_BODY[^\n]*\n$/);
+    expect(r.status, r.output).toBe(2);
+  });
+
+  it.each(["HEAD~1", "origin/main"])("AC-6: --check refuses --base %s; exit 2", (base) => {
+    const r = check(body(), undefined, ["--base", base]);
+    expect(r.status, r.output).toBe(2);
+    expect(r.stdout).toBe("");
+    expect(r.stderr).toMatch(/^review-verdicts: [^\n]*--check[^\n]*--base[^\n]*\n$/);
+  });
+
+  const sensitive = ["scripts/new.mjs", "src/auth/login.ts"];
+
+  it("AC-7: not needed on a sensitive change exits 1 and names the paths", () => {
+    const r = check(body("pass", "not needed"), sensitive);
+    expect(r.status, r.output).toBe(1);
+    expect(r.problems, r.output).toHaveLength(1);
+    expect(r.problems[0]).toMatch(/^review-verdicts: .*security review/i);
+    for (const path of sensitive) expect(r.problems[0]).toContain(path);
+  });
+
+  it.each<[string, number]>([
+    ["pass", 0],
+    ["accepted by Sam: the token is read-only", 0],
+    ["accepted by", 1],
+    ["accepted by Sam", 1],
+    ["accepted by Sam:", 1],
+    ["accepted by : the token is read-only", 1],
+    ["accepted by <name>: the token is read-only", 1],
+    ["accepted by NAME: FINDING", 1],
+    ["accepted by Sam: <finding>", 1],
+    ["accepted by Sam: ok, or <finding>", 1],
+  ])('AC-7: on a sensitive change, "%s" exits %i', (verdict, status) => {
+    const r = check(body("pass", verdict), sensitive);
+    expect(r.status, r.output).toBe(status);
+    expect(r.problems, r.output).toHaveLength(status);
+  });
+
+  interface Workflow {
+    on: { pull_request: { types: string[] } };
+    permissions?: unknown;
+    jobs: Record<
+      string,
+      {
+        if?: string;
+        permissions?: unknown;
+        env?: Record<string, string>;
+        steps: { uses?: string; run?: string; env?: Record<string, string>; with?: object }[];
+      }
+    >;
+  }
+  const workflow = () => {
+    const path = ".github/workflows/review-verdicts.yml";
+    expect(existsSync(join(repoRoot, path)), `${path} exists`).toBe(true);
+    const text = read(path);
+    const doc = parse(text) as Workflow;
+    return { text, doc, jobs: Object.values(doc.jobs) };
+  };
+
+  it("AC-8: review-verdicts.yml runs on the five PR events, read-only, with no secret", () => {
+    const { text, doc, jobs } = workflow();
+    expect(Object.keys(doc.on)).toEqual(["pull_request"]);
+    const events = ["edited", "opened", "ready_for_review", "reopened", "synchronize"];
+    expect([...doc.on.pull_request.types].sort()).toEqual(events);
+    for (const job of jobs) {
+      expect(job.permissions ?? doc.permissions).toEqual({ contents: "read" });
+    }
+    expect(text).not.toMatch(/secrets\b|github\.token/);
+  });
+
+  it("AC-8: review-verdicts.yml passes the description only through env to --check", () => {
+    const { text, jobs } = workflow();
+    const steps = jobs.flatMap((job) => job.steps);
+    const step = steps.find((s) => s.run?.includes("review-verdicts.mjs --check"));
+    expect(step?.run?.trim()).toBe("node scripts/review-verdicts.mjs --check");
+    expect(step?.env?.PR_BODY).toBe("${{ github.event.pull_request.body }}");
+    expect(text.match(/pull_request\.body/g), "used once, in env").toHaveLength(1);
+    const checkout = steps.find((s) => s.uses?.startsWith("actions/checkout@"));
+    expect(checkout?.with).toMatchObject({ "fetch-depth": 0, "persist-credentials": false });
+  });
+
+  it("AC-8: review-verdicts.yml skips drafts, forks and Dependabot", () => {
+    for (const { if: condition = "" } of workflow().jobs) {
+      expect(condition).toMatch(/!\s*github\.event\.pull_request\.draft/);
+      expect(condition).toMatch(/pull_request\.head\.repo\.full_name == github\.repository/);
+      expect(condition).toMatch(/pull_request\.user\.login != 'dependabot\[bot\]'/);
+      expect(condition, "all three must hold").not.toContain("||");
+    }
   });
 });

@@ -103,15 +103,17 @@ function approvalsRequired(pr, rules) {
  * @returns {string[]}
  */
 function checkReasons(rules, runs, statuses) {
-  // `pr-conflicts.yml` cancels runs across PRs: a cancelled run that a newer one replaced is fine.
+  // A red run does not block once a newer run of the same check by the same app succeeded, so an
+  // edited PR description can clear `review-verdicts`. `pr-conflicts.yml` cancels runs across PRs,
+  // so for a cancelled run any newer passing one will do.
   const replaced = (/** @type {any} */ run) =>
-    run.conclusion === "cancelled" &&
     runs.some(
       (other) =>
         other.id > run.id &&
         other.name === run.name &&
         other.app?.id === run.app?.id &&
-        PASSED.has(other.conclusion),
+        (other.conclusion === "success" ||
+          (run.conclusion === "cancelled" && PASSED.has(other.conclusion))),
     );
   const reasons = [];
   for (const run of runs) {
