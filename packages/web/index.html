@@ -8,10 +8,80 @@
     <style>
       body {
         margin: 0;
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
         background: #080b18;
       }
       #map {
-        height: 100dvh;
+        flex: 1;
+        min-height: 0;
+      }
+      #controls {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+        margin: 0;
+        padding: 8px 12px;
+        border: 0;
+        color: #fff5e0;
+        color-scheme: dark;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      #controls button {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 48px;
+        height: 48px;
+        padding: 0;
+        border: 1px solid #ffa93d;
+        border-radius: 8px;
+        background: #141a30;
+        color: inherit;
+        cursor: pointer;
+      }
+      #controls input {
+        flex: 1;
+        min-width: 0;
+        height: 48px;
+        margin: 0;
+        accent-color: #ffa93d;
+        cursor: pointer;
+      }
+      #controls :focus-visible {
+        outline: 2px solid #fff5e0;
+        outline-offset: 2px;
+      }
+      #controls:disabled {
+        opacity: 0.5;
+      }
+      /* A fixed width, so the slider holds still while the date changes. */
+      #controls output {
+        flex: none;
+        width: 7.5em;
+        text-align: right;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      .fps {
+        position: fixed;
+        z-index: 2;
+        top: 8px;
+        left: 8px;
+        margin: 0;
+        color: #fff5e0;
+        background: #141a30;
+        font:
+          14px/1.5 system-ui,
+          sans-serif;
+        padding: 0 6px;
+      }
+      .fps:empty {
+        display: none;
       }
       [role="alert"] {
         position: fixed;
@@ -32,6 +102,15 @@
   </head>
   <body>
     <div id="map"></div>
+    <fieldset id="controls" disabled>
+      <button type="button" aria-label="Play">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M7 4l13 8-13 8z" />
+        </svg>
+      </button>
+      <input type="range" min="0" step="any" value="0" aria-label="Replay position" />
+      <output aria-live="off"></output>
+    </fieldset>
     <p role="alert" hidden></p>
     <script type="module" src="./src/main.ts"></script>
   </body>
