@@ -17,6 +17,7 @@ Slice: <n> of <m>
 ## Commands run
 
 - `pnpm check` → `check: passed (…)`
+- Refactor: <!-- "<n> changes", "nothing to change", "undone (<reason>)" or "skipped (no source changed)"; leave this line out if `implement-spec` was not used -->
 - Reviewer (in session): <!-- verdict and round, for example "no blocking findings, round 2 of 2" -->
 - Security review: <!-- pass, not needed, or accepted by <name>: <finding> -->
 - <!-- any other command run to verify, with its result -->

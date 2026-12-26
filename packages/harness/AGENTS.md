@@ -47,7 +47,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/harness-foundation.md` → `test/foundation.test.ts`
 - `docs/specs/fast-feedback.md` → `test/ci.test.ts`, `test/check.e2e.test.ts`
 - `docs/specs/subagents.md` → `test/agents.test.ts` (checker: `src/agents.ts`)
-- `docs/specs/refactor-step.md` → `test/refactor-step.test.ts`, `test/agents.test.ts` (checker: `src/agents.ts`; file: `.claude/agents/refactorer.md`; skill: `implement-spec`)
+- `docs/specs/refactor-step.md` → `test/refactor-step.test.ts`, `test/refactor-check.test.ts`, `test/agents.test.ts` (checker: `src/agents.ts`; script: `scripts/refactor-check.mjs`; file: `.claude/agents/refactorer.md`; skill: `implement-spec`)
 - `docs/specs/skills.md` → `test/skills.test.ts` (checker: `src/skills.ts`)
 - `docs/specs/hooks.md` → `test/hooks-*.test.ts`, `test/hooks-*.e2e.test.ts` (hooks: `.claude/hooks/`)
 - `docs/specs/pre-push-review.md` → `test/hooks-review.test.ts`, `test/hooks-config.test.ts`, `test/hooks-launcher.test.ts`, `test/pre-push-review.test.ts` (hooks: `review-record`, `review-gate`)
