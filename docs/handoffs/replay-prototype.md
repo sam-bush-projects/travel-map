@@ -64,6 +64,7 @@ Each step is one pull request.
 - **Phone settings:** `pixelRatio` at most 2, antialias off, rotation, pitch and world copies off, `fadeDuration` 0. Repaint only while playing or dragging.
 - **Relative URLs only:** the site is served under a sub-path. Vite `base: "./"`; data URLs built from `document.baseURI`, because a blob worker can't resolve relative ones.
 - **e2e:** `test/browser.ts` builds to a temp directory, serves it under a sub-path on 127.0.0.1, and launches Chrome from `CHROME_PATH`, or `/usr/bin/google-chrome`, with software WebGL2. The page exposes `globalThis.travelMap = { map, replay }`. No e2e test asserts frame rate.
+- **Sensitive path:** `packages/web/fetch/` needs `/security-review` before the push.
 - **Slice 1 timing** is linear in journey time. Slice 2 shortens stays.
 - **Root `AGENTS.md`** must stay under 200 lines and 18,000 bytes. Edit lines, add none.
 - **View:** still map first, showing the whole region. Following the path is judged after Sam tries slice 1.
@@ -74,13 +75,15 @@ Each step is one pull request.
 | --- | ----------- | ---------------------------- | --- |
 | 1   | merged      | replay-prototype-slice-1     | #5  |
 | 2   | merged      | claude/project-thread-9pdq21 | #7  |
-| 3   | not started |                              |     |
+| 3   | in review   | claude/project-thread-bljsjk |     |
 | 4   | not started |                              |     |
 | 5   | not started |                              |     |
 
 ## Next session
 
 Start line: `Build slice 3 of docs/specs/replay-prototype.md`, in a new session from latest main.
+
+Only the map, its data and its tests remain in slice 3.
 
 Read: this file and the spec.
 

@@ -10,6 +10,7 @@ import networkx as nx, pyarrow.compute as pc, pyarrow.dataset as ds, shapely
 from pyarrow import fs
 from shapely.ops import linemerge
 
+# Overture keeps only its latest releases: a later run may need a newer one.
 RELEASE = "overturemaps-us-west-2/release/2026-12-16.0"
 OUT = Path(__file__).parent.parent / "public" / "data"
 WEST, SOUTH, EAST, NORTH = -114.3, 36.8, -108.8, 42.2  # REGION in src/main.ts, with a margin
@@ -50,8 +51,9 @@ def roads(segments):
 
 def water():
     wide = pc.field("bbox", "xmax") - pc.field("bbox", "xmin") > 0.01
+    tall = pc.field("bbox", "ymax") - pc.field("bbox", "ymin") > 0.01
     kinds = SUBTYPE.isin(["lake", "reservoir", "river", "water"])
-    for r in rows("base", "water", ["names", "subtype"], wide & kinds):
+    for r in rows("base", "water", ["names", "subtype"], (wide | tall) & kinds):
         g = r["shape"].intersection(BOX)
         area, line = g.area * KM2, g.geom_type.endswith("LineString")
         pond = area < 0.6 and g.geom_type.endswith("Polygon")
@@ -96,7 +98,9 @@ def journey(segments):
     nodes, points, time = list(graph), [], 1741600800000.0
 
     def near(city):
-        return min(nodes, key=lambda n: math.dist(n, CITIES[city]))
+        node = min(nodes, key=lambda n: km(n, CITIES[city]))
+        assert km(node, CITIES[city]) < 10, f"no connected road near {city}"
+        return node
 
     def add(place):
         points.append(dict(time=round(time), lon=round(place[0], 4), lat=round(place[1], 4)))
@@ -120,7 +124,9 @@ def journey(segments):
     drive("slc", "wendover", "slc", days=3)
     drive("slc", "park", "vernal", "price", "moab", days=2)
     drive("moab", "blanding", "torrey", "bryce", "kanab", "stg", days=2)
-    time += 6 * DAY + 1.2 * HOUR  # the flight back from St. George
+    time += 6 * DAY
+    add(near("stg"))  # leaves here, so the flight takes hours, not days
+    time += 1.2 * HOUR
     add(near("slc"))
     time += 9 * DAY
     drive("slc", "provo", "delta", "cedar", "stg", days=2)
