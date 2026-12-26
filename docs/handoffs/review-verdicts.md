@@ -79,6 +79,10 @@ Start line: `Run the AC-13 live check of docs/specs/review-verdicts.md`, in a ne
 
 Read: AC-13 in the spec, `.github/workflows/ai-review.yml` and the CI AI reviewer row in `docs/setup.md`. A human turns the reviewer on and adds the label. Then record the result in the spec and `docs/setup.md`. The spec becomes `implemented` once AC-5 is recorded too.
 
+Parser fix, 2026-12-26 (template PR 118): `scripts/pr-verdicts.mjs` is again the same file as the template's. Placeholders are refused only where the template puts them, a struck-through verdict line counts, and a value that starts with `<` is a placeholder.
+
+Known gap: a comment that opens in a quote inside a list item (`- > <!--`) does not hide the lines after it.
+
 Lessons:
 
 - `AGENTS.md` has 199 lines and a test allows fewer than 200: the next added line needs one removed.
