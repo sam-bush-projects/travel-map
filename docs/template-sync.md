@@ -20,3 +20,4 @@ Since: 2026-12-25
 | #101        | adapted | #33  | AC-12 of `pr-loop`, same rules, this project's dates. Bootstrap prompt left out.                   |
 | #115        | adapted | #32  | Slice 1 of `evidence-based-recommendations`. The exempt list names this repo's own specs.          |
 | #116        | adapted | #34  | Slice 2 of `evidence-based-recommendations`. Only docs differ: handoff, `docs/evidence.md`.        |
+| #117        | adapted | #36  | Slice 3 of `evidence-based-recommendations`. `retro` step 1 also covers a retro with no measures.  |

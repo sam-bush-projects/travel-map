@@ -20,9 +20,11 @@ The harness learns from its own mistakes here. You collect the week's facts, ask
 
 1. Collect the data. Read the latest `Retro:` issue (labelled `retro`), for example with `gh issue list --label retro --limit 1`. If there is none, run `pnpm retro:collect --since <YYYY-MM-DD>`. In a sandboxed session the sandbox hides `GH_TOKEN` and `GITHUB_TOKEN`, so the collector may fail there; then ask the human to run it where `gh` is signed in, or to paste the issue.
    Then run `pnpm setup:check`. Each `fail` line, and each `info live-procedures` line pending for more than a week, is a finding. The sandbox hides `GH_TOKEN`, so it may fail with a `setup-check:` error in session; then ask the human to run it where `gh` is signed in and paste the output.
+   Then compare each measure the previous retro (the latest `docs/retros/<YYYY>-W<ww>.md`) named with its value in this week's data. It goes in the table under Data. Leave out a lesson marked `no column measures this`. With no earlier retro, or one that named no measures, write "None". A measure that did not improve, unless it is already at its best, is a finding for step 3.
 2. **Ask the human which tasks they fixed or steered by hand** this week. Nothing else records hook lockouts, rejected plans or chat corrections. Also ask about each row flagged `human fix` or `red CI`.
-3. For each hand fix and each flagged PR, find the **root cause**: the missing rule, skill step or test that let it happen, not just the symptom. Read the PR's diff, commits and CI logs to confirm it.
+3. For each hand fix, each flagged PR and each measure that did not improve, find the **root cause**: the missing rule, skill step or test that let it happen, not just the symptom. Read the PR's diff, commits and CI logs to confirm it.
 4. Write `docs/retros/<YYYY>-W<ww>.md` (ISO year and week) from `docs/retros/_template.md`. Fill in every section; write "None" where a section is empty.
+   In the table under Changes made, name the `pnpm retro:collect` column each lesson should move and its value this week, from the collected table or its totals line. Weeks differ in PR count, so record the number of PRs too, for example `10 red runs in 28 PRs`. If no column covers a lesson, write `no column measures this`.
 5. Route each fix:
    - small fixes, such as an `AGENTS.md` line or a skill step, go in this retro's own PR, opened through `open-pr`;
    - behaviour changes and new tests go through `write-spec`, one spec each. List them under Follow-up specs.
@@ -39,7 +41,7 @@ The harness learns from its own mistakes here. You collect the week's facts, ask
 
 ## Stop and report if
 
-- The human reports no hand fixes and no row is flagged. Write the retro file anyway, with "None" in each section, and ask before opening a PR.
+- The human reports no hand fixes, no row is flagged and step 1 left no measure for step 3. Write the retro file anyway, with "None" in each section except Data, which still compares the previous retro's measures, and ask before opening a PR.
 - A root cause needs a guardrail weakened, or an approved spec changed.
 - The collector fails and no `Retro:` issue exists.
 - `pnpm check` fails for a reason unrelated to the retro.
@@ -49,6 +51,7 @@ The harness learns from its own mistakes here. You collect the week's facts, ask
 Tell the human, in this order:
 
 - the retro file path and the week it covers;
+- each of the previous retro's measures, and whether it improved;
 - each hand fix with its root cause, one line each;
 - the changes made in this PR, and the follow-up specs with their status;
 - the lessons log rows added;

@@ -72,7 +72,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/grill-me.md` → `test/grill-me.test.ts`, `test/skills.test.ts` (skill: `grill-me`; template: `docs/briefs/_template.md`)
 - `docs/specs/context-budget.md` → `test/context-budget.test.ts` (checkers: `src/context-budget.ts`, `src/guardrails.ts`)
 - `docs/specs/test-pyramid.md` → `test/testing-doc.test.ts`, `test/test-config.test.ts`, `test/ci.test.ts`
-- `docs/specs/evidence-based-recommendations.md` → `test/evidence.test.ts` (checker: `src/specs.ts`; file: `docs/evidence.md`; skills: `write-spec`, `implement-spec`; agents: `planner`, `reviewer`)
+- `docs/specs/evidence-based-recommendations.md` → `test/evidence.test.ts` (checker: `src/specs.ts`; files: `docs/evidence.md`, `docs/retros/_template.md`; skills: `write-spec`, `implement-spec`, `retro`; agents: `planner`, `reviewer`)
 
 ## Gotchas
 
