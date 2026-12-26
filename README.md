@@ -2,7 +2,7 @@
 
 A website that turns your Google Timeline export into a map of where you have been. The map starts dark, and replaying your path uncovers it. Your location history stays on your own device.
 
-Status: no product code yet. This repository holds the development harness, copied from [ai-bootstrap](https://github.com/sam-bush-projects/ai-bootstrap).
+Status: an early prototype in `packages/web`, with made-up travel. The development harness is copied from [ai-bootstrap](https://github.com/sam-bush-projects/ai-bootstrap).
 
 - Start here: [`AGENTS.md`](AGENTS.md)
 - Specs: [`docs/specs/`](docs/specs/README.md)

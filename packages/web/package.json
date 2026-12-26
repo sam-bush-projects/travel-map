@@ -1,0 +1,21 @@
+{
+  "name": "@ai-bootstrap/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "vitest run --config vitest.e2e.config.ts"
+  },
+  "dependencies": {
+    "maplibre-gl": "6.23.1"
+  },
+  "devDependencies": {
+    "@ai-bootstrap/test-utils": "workspace:*",
+    "playwright-core": "1.66.1",
+    "vite": "8.4.6"
+  }
+}

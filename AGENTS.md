@@ -6,8 +6,8 @@
 
 ## Status
 
-- **Exists:** no product code yet. The harness, copied from `sam-bush-projects/ai-bootstrap`: the spec system, the check command and CI, `packages/harness` and `packages/test-utils`, the test tiers, subagents, skills, hooks, the read-only GitHub MCP server, the PR loop, the guardrails, the learning loop, the setup check, the golden slice and handoffs. The Architecture map says where they live.
-- **Planned:** the product, one approved spec at a time. First: a prototype of the dark map and path replay for one region, with made-up travel.
+- **Exists:** `packages/web`, a dark map of Moab that clears as a made-up path replays. The harness, copied from `sam-bush-projects/ai-bootstrap`: the spec system, the check command and CI, `packages/harness` and `packages/test-utils`, the test tiers, subagents, skills, hooks, the read-only GitHub MCP server, the PR loop, the guardrails, the learning loop, the setup check, the golden slice and handoffs. The Architecture map says where they live.
+- **Planned:** the product, one approved spec at a time. Now: the rest of the replay prototype (`docs/specs/replay-prototype.md`).
 
 ## Commands
 
@@ -35,7 +35,7 @@ pnpm pr:queue <n>  # queue a ready PR, only when the human asked
 - `docs/harness-plan.md`: layer plan and the owner's harness decisions.
 - `docs/harness-bootstrap-prompt.md`: the prompt the harness was built from.
 - `docs/testing.md`: test tiers. `docs/models.md`: agent models. `.claude/rules/`: detail loaded by each rule's `paths:`.
-- `packages/*` join `pnpm check` with no root config change. `harness` checks the harness config; `test-utils` is shared.
+- `packages/*` join `pnpm check` with no root config change. `web` is the site, `harness` checks the harness config, `test-utils` is shared.
 - PR conflicts: `scripts/pr-conflicts.mjs`, `scripts/conflict-autofix.mjs`, `.github/workflows/conflict-autofix.yml`.
 - Template sync: `scripts/template-sync.mjs`, `.github/workflows/template-sync.yml` (daily), `docs/template-sync.md` (ledger).
 
