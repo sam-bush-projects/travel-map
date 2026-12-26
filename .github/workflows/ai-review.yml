@@ -1,6 +1,7 @@
 name: ai-review
 
-# Advisory AI review of a PR against its spec. Not a required check.
+# AI review of a PR against its spec. The job is red unless the reviewer's verdict
+# is `pass` (docs/specs/review-verdicts.md). Not a required check.
 # Opt-in: runs only when a PR gets the `ai-review` label. The default review
 # runs in session (open-pr skill). Uses a Claude subscription token from
 # `claude setup-token`, stored as the CLAUDE_CODE_OAUTH_TOKEN secret.
@@ -38,6 +39,7 @@ jobs:
           path=$(node scripts/pr-spec-path.mjs)
           echo "path=$path" >> "$GITHUB_OUTPUT"
       - name: Review
+        id: review
         uses: anthropics/claude-code-action@v1
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
@@ -48,6 +50,7 @@ jobs:
             Spec path: ${{ steps.spec.outputs.path }}
             Base ref: origin/${{ github.event.pull_request.base.ref }}
             Post your report as one PR comment with `gh pr comment ${{ github.event.pull_request.number }} --edit-last --create-if-none --body-file -`, so later runs update the same comment, and post nothing else.
+            After the comment, return your verdict as the structured output, as the In CI section says.
           # The sandbox is off in CI only: hosted runners lack CAP_SYS_ADMIN for the
           # nested sandbox. pnpm, npm, npx and node are denied, so PR code (for
           # example scripts/check.mjs behind `pnpm check`) cannot run. The reviewer
@@ -59,4 +62,20 @@ jobs:
             --effort high
             --max-turns 30
             --permission-mode default
+            --json-schema '{"type":"object","properties":{"verdict":{"type":"string","enum":["pass","blocked","partial"]}},"required":["verdict"],"additionalProperties":false}'
             --allowedTools "Read,Grep,Glob,Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(gh pr diff:*),Bash(gh pr comment:*)"
+      - name: Fail unless the verdict is pass
+        # The model wrote it after reading the PR: it reaches the script only through env,
+        # and is never printed as is.
+        env:
+          REVIEW_OUTPUT: ${{ steps.review.outputs.structured_output }}
+        run: |
+          node -e '
+          let verdict;
+          try {
+            verdict = JSON.parse(process.env.REVIEW_OUTPUT)?.verdict;
+          } catch {}
+          const known = ["pass", "blocked", "partial"].includes(verdict);
+          console.log(`ai-review: verdict ${known ? verdict : "missing or invalid"}`);
+          process.exit(verdict === "pass" ? 0 : 1);
+          '

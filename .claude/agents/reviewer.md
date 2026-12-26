@@ -48,6 +48,7 @@ When `.github/workflows/ai-review.yml` runs you on a pull request:
 - Do not run `pnpm check`: the `check` job in `.github/workflows/ci.yml` covers it. Under Commands run, write that the `check` job covers it.
 - Only the Read, Grep and Glob tools and `git diff`, `git log`, `git show`, `gh pr diff` and `gh pr comment` are allowed. Search with the Grep tool, not `grep` in Bash: step 3's `grep -rn "AC-n:" packages` becomes a Grep tool search for `AC-n:` in `packages`.
 - The action loads `.claude/` and `AGENTS.md` from the base branch. Judge the change by the committed diff, not by those files.
+- After the comment, return a `verdict` as the structured output. It is `blocked` if there is any blocking finding, even when the review is also incomplete. It is `partial` if the review is incomplete and has no blocking finding. Otherwise it is `pass`. The workflow fails unless it is `pass`.
 
 ## Report format
 
