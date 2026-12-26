@@ -19,6 +19,19 @@ Approved 2026-12-26 by Sam. Changed and approved again the same day: all of Utah
 - **Failed data:** the alert says part of the map is missing, and the replay carries on.
 - **Two pull requests:** Sam chose to split slice 3. First the spec, this plan and `fetch/utah.py`. Then the map, its data and its tests, with AC-4's new distances.
 
+### Step 4: icons
+
+Worked out on 2026-12-26, inside the approved spec.
+
+- **Rules:** `LANDMARK_KM = 15` in `rules.ts`. `src/domain/icons.ts` exports `stopLitFrom(timeline, stop)`, `landmarkLitFrom(timeline, place)` and `isLit(litFrom, second)`. The first two return a replay second, or `Infinity` for never.
+- **A stop** lights at the replay second of its `start`. A start before the journey lights at 0, one after its end never.
+- **A landmark** lights the moment the path's head first comes within 15 km. A jump counts only where it lands.
+- **One jump rule:** `legsOf(timeline)` in `replay.ts` returns the ground legs, `{ a, b }` with `a = b` for the start and a jump. `clearnessAt()`, `landmarkLitFrom()` and the overlay all use it.
+- **Stops are stays (AC-2):** `buildTimeline()` adds a path point at the start and the end of each stop of `STAY_HOURS` or more that lies within the journey's times, so such a stop takes at most 1 s even when the path has no points there.
+- **Drawing:** `src/icons.ts` adds one GeoJSON source `icons` and one symbol layer `icons`, above `overlay`, again on each `style.load`. Each feature has a `kind` (`stop`, `peak`, `park` or `sight`), `lit` and a `name`, empty until lit. The data is set again when an icon lights or goes dark: a faint icon with no name, or a full icon with its name. Stops at the same place share the icon that lights first. Pictures are our own, drawn on a canvas.
+- **Data:** `fetch/utah.py` writes `stops` into `journey.json`, one for each stay, and 22 well-known places into `landmarks.json` (`name`, `kind`, points only), from the same release. `park-names` goes: landmarks name the parks.
+- **Failed `landmarks.json`:** the page says part of the map could not be loaded, and the replay and the stop icons carry on.
+
 ### The five steps
 
 Each step is one pull request.
@@ -71,17 +84,17 @@ Each step is one pull request.
 
 ## Slices
 
-| #   | State       | Branch                           | PR  |
-| --- | ----------- | -------------------------------- | --- |
-| 1   | merged      | replay-prototype-slice-1         | #5  |
-| 2   | merged      | claude/project-thread-9pdq21     | #7  |
-| 3   | in review   | claude/project-thread-bljsjk-map |     |
-| 4   | not started |                                  |     |
-| 5   | not started |                                  |     |
+| #   | State       | Branch                           | PR       |
+| --- | ----------- | -------------------------------- | -------- |
+| 1   | merged      | replay-prototype-slice-1         | #5       |
+| 2   | merged      | claude/project-thread-9pdq21     | #7       |
+| 3   | merged      | claude/project-thread-bljsjk-map | #10, #11 |
+| 4   | in review   | claude/project-thread-lhhe84     |          |
+| 5   | not started |                                  |          |
 
 ## Next session
 
-Start line: `Build slice 4 of docs/specs/replay-prototype.md`, in a new session from latest main.
+Start line: `Build slice 5 of docs/specs/replay-prototype.md`, in a new session from latest main.
 
 Read: this file and the spec.
 
@@ -90,9 +103,9 @@ Lessons:
 - Add the overlay on `style.load`, never on `load`: MapLibre paints before `load`, and it drops custom layers when the graphics context is lost.
 - The Utah map data is about 2 MB, under its 4 MB limit. `fetch/utah.py` asserts both that limit and the 50 km road legs.
 - `positionAt()`, `clearnessAt()` and the overlay must agree when points share a time. Change them together.
-- `fetch/utah.py` writes no `stops` and fetches no landmarks yet. Slice 4 needs both.
-- Slice 4 should count `stops` as stays: `buildTimeline()` only looks at points today.
+- A name hidden by opacity still takes room and pushes town names away. Leave the name empty instead.
+- `icons.update()` runs with each frame. Slice 5 must call it after a drag too, so icons go dark again.
 - Slice 5 should pause the replay clock while the tab is hidden, so it doesn't jump ahead.
 - Slice 3 shipped as two PRs, because the tests, the data script and the look were about 660 lines together.
-- Town labels are dark text. Tests hide symbol layers before they sample brightness. Icons in slice 4 need the same.
+- Town labels are dark text. Tests hide symbol layers before they sample brightness. They serve their own `landmarks.json`, so no icon sits on a sample.
 - Slice 1 broke the line cap because the overlay is about 230 lines. Expect the same for any drawing code.

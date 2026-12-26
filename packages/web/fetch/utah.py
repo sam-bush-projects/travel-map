@@ -76,11 +76,40 @@ def towns():
     for r in sorted(big, key=lambda r: -r["population"]):
         yield feature(r["shape"], name=r["name"], population=r["population"])
 
+# Well-known places, looked up by their exact names: (icon kind, Overture type, classes, names).
+LANDMARKS = [
+    ("peak", "land", ["peak"], ["Kings Peak", "Mount Timpanogos", "Mount Nebo", "Delano Peak",
+                                "Ben Lomond", "Notch Peak", "Factory Butte"]),
+    ("park", "land_use", ["national_park", "state_park"], [
+        "Arches National Park", "Bryce Canyon National Park", "Canyonlands National Park",
+        "Capitol Reef National Park", "Zion National Park", "Natural Bridges National Monument",
+        "Antelope Island State Park", "Goblin Valley State Park", "Dead Horse Point State Park",
+        "Snow Canyon State Park"]),
+    ("sight", "infrastructure", ["artwork"], ["Spiral Jetty"]),
+    ("sight", "water", ["waterfall", "lake"], ["Bridal Veil Falls", "Bear Lake"]),
+    ("sight", "land", ["bare_rock", "valley"], ["Rainbow Bridge", "Monument Valley"]),
+]
+
+def landmarks():
+    """One point for each place; of those sharing a name, the largest."""
+    for kind, type_, classes, names in LANDMARKS:
+        found = rows("base", type_, ["names"], CLASS.isin(classes))
+        for name in names:
+            same = [r["shape"] for r in found if r["name"] == name]
+            if not same:
+                raise RuntimeError(f"no {type_} called {name}")
+            point = max(same, key=lambda g: g.area).representative_point()
+            yield feature(point, name=name, kind=kind)
+
 CITIES = dict(
-    slc=(-111.89, 40.76), logan=(-111.83, 41.73), ogden=(-111.97, 41.22), provo=(-111.66, 40.23),
-    vernal=(-109.53, 40.455), moab=(-109.55, 38.57), price=(-110.81, 39.6), blanding=(-109.48, 37.62),
-    torrey=(-111.42, 38.30), bryce=(-112.16, 37.67), kanab=(-112.53, 37.05), stg=(-113.58, 37.1),
-    cedar=(-113.06, 37.68), delta=(-112.58, 39.35), wendover=(-114.03, 40.737), park=(-111.5, 40.65),
+    slc=(-111.89, 40.76, "Salt Lake City"), logan=(-111.83, 41.73, "Logan"),
+    ogden=(-111.97, 41.22, "Ogden"), provo=(-111.66, 40.23, "Provo"),
+    vernal=(-109.53, 40.455, "Vernal"), moab=(-109.55, 38.57, "Moab"),
+    price=(-110.81, 39.6, "Price"), blanding=(-109.48, 37.62, "Blanding"),
+    torrey=(-111.42, 38.30, "Torrey"), bryce=(-112.16, 37.67, "Bryce Canyon City"),
+    kanab=(-112.53, 37.05, "Kanab"), stg=(-113.58, 37.1, "St. George"),
+    cedar=(-113.06, 37.68, "Cedar City"), delta=(-112.58, 39.35, "Delta"),
+    wendover=(-114.03, 40.737, "Wendover"), park=(-111.5, 40.65, "Park City"),
 )
 HOUR, DAY = 3600e3, 24 * 3600e3  # times are in milliseconds
 
@@ -95,7 +124,7 @@ def journey(segments):
         slow = 1 if r["class"] in ("motorway", "trunk") else 1.25
         graph.add_edges_from((a, b, {"cost": km(a, b) * slow}) for a, b in zip(line, line[1:]))
     graph = graph.subgraph(max(nx.connected_components(graph), key=len))
-    nodes, points, time = list(graph), [], 1741600800000.0
+    nodes, points, stops, time = list(graph), [], [], 1741600800000.0
 
     def near(city):
         node = min(nodes, key=lambda n: km(n, CITIES[city]))
@@ -104,6 +133,13 @@ def journey(segments):
 
     def add(place):
         points.append(dict(time=round(time), lon=round(place[0], 4), lat=round(place[1], 4)))
+
+    def stay(city, duration):
+        nonlocal time
+        lon, lat = near(city)
+        stops.append(dict(start=round(time), end=round(time + duration), lon=lon, lat=lat,
+                          label=CITIES[city][2]))
+        time += duration
 
     def drive(*cities, days):
         """Drives through the cities at 80 km/h, and stays `days` at each one."""
@@ -117,7 +153,7 @@ def journey(segments):
                 assert leg <= 50, f"a road leg of {leg:.0f} km would be drawn as a jump"
                 time += leg / 80 * HOUR if before else 60e3
                 add(place)
-            time += days * DAY
+            stay(end, days * DAY)
 
     drive("slc", "ogden", "logan", days=2)
     drive("logan", "ogden", "slc", days=12)
@@ -125,16 +161,17 @@ def journey(segments):
     drive("slc", "park", "vernal", "price", "moab", days=2)
     drive("moab", "blanding", "torrey", "bryce", "kanab", "stg", days=2)
     time += 6 * DAY
+    stops[-1]["end"] = round(time)
     add(near("stg"))  # leaves here, so the flight takes hours, not days
     time += 1.2 * HOUR
     add(near("slc"))
-    time += 9 * DAY
+    stay("slc", 9 * DAY)
     drive("slc", "provo", "delta", "cedar", "stg", days=2)
-    return {"points": points, "stops": []}
+    return {"points": points, "stops": stops}
 
 kinds = CLASS.isin(["motorway", "trunk", "primary", "secondary"])
 segments = rows("transportation", "segment", ["class"], kinds)
-layers = dict(state=state(), parks=parks(), water=water(), roads=roads(segments), towns=towns())
+layers = dict(state=state(), parks=parks(), water=water(), roads=roads(segments), towns=towns(), landmarks=landmarks())
 files = {n: {"type": "FeatureCollection", "features": list(f)} for n, f in layers.items()}
 texts = {}
 for name, value in {**files, "journey": journey(segments)}.items():

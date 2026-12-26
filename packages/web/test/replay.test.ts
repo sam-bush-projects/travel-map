@@ -86,6 +86,22 @@ describe("replay-prototype", () => {
     expect(points[201]!.at - points[2]!.at).toBeLessThanOrEqual(1 + 1e-6);
   });
 
+  it("AC-2: a 10-day stop with no path points at its ends or inside takes at most 1 s", () => {
+    const points = [
+      at(0, -109.9, 38.5),
+      at(1, -109.8, 38.5),
+      at(243, -109.7, 38.5),
+      at(244, -109.6, 38.5),
+    ];
+    const stop = { lon: -109.8, lat: 38.5, start: 2 * HOUR, end: 242 * HOUR, label: "Camp" };
+    const timeline = buildTimeline({ points, stops: [stop] });
+    const during = Array.from(
+      { length: 6001 },
+      (_, i) => positionAt(timeline, i / 100).time,
+    ).filter((time) => time > stop.start && time < stop.end);
+    expect(during.length / 100, "seconds spent in the stop").toBeLessThanOrEqual(1.01);
+  });
+
   it("AC-3: marks a leg over 50 km as a jump, and one just under as travel", () => {
     const north = (km: number) => at(1, -109.7, 38.2 + km / 111.2);
     const jumps = (km: number) => built([at(0, -109.7, 38.2), north(km)]).points.map((p) => p.jump);

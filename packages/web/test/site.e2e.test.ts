@@ -50,8 +50,18 @@ const drawn = (page: Page) =>
     return map?.loaded() && map.areTilesLoaded();
   });
 
-const routed = (page: Page, json: unknown) =>
-  page.route("**/data/journey.json", (route) => route.fulfill({ json }));
+/** Serves a made-up journey, and made-up landmarks (none unless given). */
+async function routed(page: Page, journey: unknown, landmarks: (Place & { name: string })[] = []) {
+  const features = landmarks.map(({ name, lon, lat }) => ({
+    type: "Feature",
+    properties: { name, kind: "peak" },
+    geometry: { type: "Point", coordinates: [lon, lat] },
+  }));
+  await page.route("**/data/journey.json", (route) => route.fulfill({ json: journey }));
+  await page.route("**/data/landmarks.json", (route) =>
+    route.fulfill({ json: { type: "FeatureCollection", features } }),
+  );
+}
 
 /** One leg, then 30 short hops at its end, so the leg is over within seconds. */
 const hopped = (from: Place, to: Place) =>
@@ -113,6 +123,34 @@ async function setShown(page: Page, ids: string[], shown: boolean) {
 /** The map above the credits, as a PNG. */
 const picture = async (page: Page) =>
   (await page.screenshot({ clip: { x: 0, y: 0, width: 1280, height: 640 } })).toString("base64");
+
+/** How strongly the icon at each place shows: how much the pixels change without the icons. */
+async function strength(page: Page, places: Place[]) {
+  const shot = async () => (await page.screenshot()).toString("base64");
+  const shown = await shot();
+  await setShown(page, ["icons"], false);
+  const hidden = await shot();
+  await setShown(page, ["icons"], true);
+  return page.evaluate(
+    async ([pngs, places]) => {
+      const [a, b] = await Promise.all(
+        pngs.map(async (png) => {
+          const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
+          const image = await createImageBitmap(new Blob([bytes]));
+          const context = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
+          context.drawImage(image, 0, 0);
+          return context;
+        }),
+      );
+      return places.map((place) => {
+        const { x, y } = (globalThis as Handle).travelMap!.map.project(place);
+        const [with_, without] = [a!, b!].map((c) => c.getImageData(x - 24, y - 24, 48, 48).data);
+        return with_!.reduce((total, value, i) => total + Math.abs(value - without![i]!), 0);
+      });
+    },
+    [[shown, hidden], places] as const,
+  );
+}
 
 /** Eight places 1.4 km or less around a point. */
 const around = ({ lon, lat }: Place) =>
@@ -209,7 +247,7 @@ describe("replay-prototype", () => {
     const first = await canvas.screenshot();
     const changed = async () => !first.equals(await canvas.screenshot());
     await expect.poll(changed, { timeout: 10_000 }).toBe(true);
-    for (const name of ["state", "parks", "water", "roads", "towns"])
+    for (const name of ["state", "parks", "water", "roads", "towns", "landmarks"])
       expect(requests).toContain(`${site.url}data/${name}.json`);
     await page.evaluate(
       (center) => void (globalThis as Handle).travelMap!.map.jumpTo({ center, zoom: 9 }),
@@ -255,6 +293,52 @@ describe("replay-prototype", () => {
     await page.close();
     return text;
   }
+
+  it("AC-5: icons show faintly above the dark, and brighter once the path reaches them", async () => {
+    const page = await site.browser.newPage();
+    // Twelve hops at the start, a 44 km leg north, then hops until hour 30.
+    const made = Array.from({ length: 31 }, (_, i) => ({
+      time: i * 3_600_000,
+      lon: -112 + (i % 2) * 0.02,
+      lat: i < 12 ? 39.1 : 39.5,
+    }));
+    const stop = { lon: -112, lat: 39.5 };
+    const near = { name: "Near Peak", lon: -111.9, lat: 39.5 };
+    const far = { name: "Far Peak", lon: -111.5, lat: 39.5 }; // 43 km from the path
+    const stops = [{ ...stop, start: made[12]!.time, end: made[14]!.time, label: "Made-up stop" }];
+    await routed(page, { points: made, stops }, [near, far]);
+    await page.goto(site.url);
+    await page.waitForFunction(() => (globalThis as Handle).travelMap);
+    await page.evaluate(
+      () => void (globalThis as Handle).travelMap!.map.jumpTo({ center: [-111.8, 39.5], zoom: 9 }),
+    );
+    await drawn(page);
+    const { order, names } = await page.evaluate(() => {
+      const { map } = (globalThis as Handle).travelMap!;
+      const symbols = map.getStyle().layers.filter((l) => l.type === "symbol");
+      return { order: map.getLayersOrder(), names: symbols.map((l) => l.id) };
+    });
+    expect(order.slice(-2)).toEqual(["overlay", "icons"]);
+    await setShown(
+      page,
+      names.filter((id) => id !== "icons"),
+      false,
+    );
+    const places = [stop, near, far];
+    for (const seen of await strength(page, places))
+      expect(seen, "over the dark").toBeGreaterThan(0);
+    await setShown(page, ["overlay"], false); // the same ground under both looks
+    const before = await strength(page, places);
+    const time = () => page.evaluate(() => (globalThis as Handle).travelMap!.replay.position.time);
+    expect(await time(), "still before the leg").toBeLessThan(made[11]!.time);
+    await expect.poll(time, { timeout: 70_000 }).toBeGreaterThan(made[13]!.time);
+    const after = await strength(page, places);
+    const gain = after.map((value, i) => value / before[i]!);
+    expect(gain[0], "the stop").toBeGreaterThan(1.5);
+    expect(gain[1], "the reached landmark").toBeGreaterThan(1.5);
+    expect(gain[2], "the landmark never reached").toBeLessThan(1.2);
+    await page.close();
+  });
 
   it("AC-6: shows which point makes a journey bad", async () => {
     const bad = points.slice(0, 4).map((p, i) => (i === 2 ? { ...p, lat: 91 } : p));
@@ -312,8 +396,8 @@ describe("replay-prototype", () => {
       const { map } = (globalThis as Handle).travelMap!;
       return { order: map.getLayersOrder(), layers: map.getStyle().layers };
     });
-    expect(order.at(-1)).toBe("overlay");
-    await setShown(page, ["overlay"], false); // no dark and no movement: a still picture
+    expect(order.slice(-2)).toEqual(["overlay", "icons"]);
+    await setShown(page, ["overlay", "icons"], false); // no dark and no movement: a still picture
     const full = await picture(page);
     expect(await picture(page), "a still picture").toBe(full);
     for (const source of ["state", "water", "parks", "roads", "towns"]) {
@@ -346,7 +430,7 @@ describe("replay-prototype", () => {
   });
 
   it("AC-8: says part of the map is missing, and carries on replaying", async () => {
-    for (const file of ["**/data/water.json", "**/data/roads.json"]) {
+    for (const file of ["**/data/water.json", "**/data/roads.json", "**/data/landmarks.json"]) {
       const text = await alertAfter(
         (page) => page.route(file, (route) => route.fulfill({ status: 404 })),
         async (page) => {
