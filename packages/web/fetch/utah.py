@@ -13,7 +13,7 @@ from shapely.ops import linemerge
 # Overture keeps only its latest releases: a later run may need a newer one.
 RELEASE = "overturemaps-us-west-2/release/2026-12-16.0"
 OUT = Path(__file__).parent.parent / "public" / "data"
-WEST, SOUTH, EAST, NORTH = -114.3, 36.8, -108.8, 42.2  # REGION in src/main.ts, with a margin
+WEST, SOUTH, EAST, NORTH = -114.5, 36.6, -108.6, 42.4  # REGION in src/main.ts and 25 km of cleared ground
 BOX, KM2 = shapely.box(WEST, SOUTH, EAST, NORTH), 9600  # square km in a square degree, roughly
 S3 = fs.S3FileSystem(anonymous=True, region="us-west-2")
 CLASS, SUBTYPE = pc.field("class"), pc.field("subtype")
