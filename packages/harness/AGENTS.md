@@ -67,6 +67,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/slice-sizing.md` → `test/slice-size.test.ts`, `test/slice-sizing.test.ts` (scripts: `scripts/slice-size.mjs`, `scripts/core-lines.mjs`)
 - `docs/specs/template-sync.md` → `test/template-sync.test.ts`, `test/skills.test.ts` (script: `scripts/template-sync.mjs`; skill: `port-template`)
 - `docs/specs/session-per-slice.md` → `test/session-per-slice.test.ts` (checker: `src/handoffs.ts`; skills: `implement-spec`, `open-pr`)
+- `docs/specs/approval-rules.md` → `test/approval-rules.test.ts`, `test/pr-queue-docs.test.ts`, `test/vertical-slices.test.ts` (skills: `implement-spec`, `open-pr`; hook: `merge-guard`)
 - `docs/specs/grill-me.md` → `test/grill-me.test.ts`, `test/skills.test.ts` (skill: `grill-me`; template: `docs/briefs/_template.md`)
 - `docs/specs/context-budget.md` → `test/context-budget.test.ts` (checkers: `src/context-budget.ts`, `src/guardrails.ts`)
 - `docs/specs/test-pyramid.md` → `test/testing-doc.test.ts`, `test/test-config.test.ts`, `test/ci.test.ts`

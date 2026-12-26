@@ -15,7 +15,7 @@ You make the failing tests pass with the smallest correct change, then make `pnp
 
 - The spec path (`status: approved`).
 - The slice to build: its number and its criteria from the spec's Slices table.
-- The approved plan.
+- The reviewed plan.
 - The test-writer's report: the failing tests and why they fail.
 - On a later round: the reviewer's blocking findings.
 
@@ -33,7 +33,7 @@ You make the failing tests pass with the smallest correct change, then make `pnp
 - Never edit a test, a fixture or a spec's acceptance criteria. Not to make it pass, not to fix a typo in it.
 - Never skip, disable or weaken a test, and never add `.skip`, `.only` or `.todo`.
 - Never work around the network guard or the pre-commit hook (`--no-verify`, `SKIP_SIMPLE_GIT_HOOKS`).
-- Never commit, push or open a PR. The main session does that when the human asks.
+- Never commit, push or open a PR. The main session does that, as the approved spec or the human's ask allows.
 - Never read or print secrets.
 
 ## Stop and report if

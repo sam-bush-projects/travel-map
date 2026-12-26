@@ -76,6 +76,7 @@ One agent session plans, writes tests, implements and judges its own work. It gr
   - turn caps: planner 30, test-writer 40, implementer 60, reviewer 30;
   - a human approves every plan during the harness phase.
 - 2026-12-23 (`model-selection`): "every agent uses `model: inherit`" is replaced by the Agents table in `docs/models.md`.
+- 2026-12-26 (`approval-rules`): "a human approves every plan" is replaced. The main session reviews the plan, and asks the human only if the plan has to change the approved spec or break a rule. See `docs/specs/approval-rules.md`.
 
 ## Dependencies
 

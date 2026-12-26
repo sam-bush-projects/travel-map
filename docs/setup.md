@@ -99,3 +99,4 @@ These rows came with the template. They prove the harness itself, and `sam-bush-
 | review-verdicts        | AC-10       | Remove, then restore, the `Reviewer (in session)` line of an open PR         | done 2026-12-26 (PR 13)                             |
 | review-verdicts        | AC-13       | CI reviewer on; a human labels `ai-review` a PR that breaks a criterion      | pending                                             |
 | refactor-step          | AC-8        | The next slice built with `/implement-spec`, after slice 1 merges            | done 2026-12-26                                     |
+| approval-rules         | AC-5        | The next approved spec built in a cloud thread, after merge                  | pending                                             |

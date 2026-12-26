@@ -26,7 +26,7 @@ Writing, fixing and merging:
 
 - **Template:** the `open-pr` skill writes the same headings as `.github/pull_request_template.md`.
 - A draft PR can't be merged half-fixed, so an agent marks the PR draft while it fixes it (`open-pr` step 11).
-- Should-fix findings go under **Risks** so the human sees them before merging (`open-pr` step 2). Unlisted, they were merged and needed a follow-up PR (job-alerts #41).
+- Should-fix findings go under **Risks** where the human can read them (`open-pr` step 2). Unlisted, they were merged and needed a follow-up PR (job-alerts #41).
 
 Conflicts:
 
@@ -43,7 +43,7 @@ Repository settings:
 
 Merge queue:
 
-- On in this repo since 2026-12-25, as a rule inside the `main` ruleset (`docs/setup.md`, Merge queue notes). An agent queues a PR only with `pnpm pr:queue <n>` (`scripts/pr-queue.mjs`), and only when the human asked for that PR (`open-pr` step 13).
+- On in this repo since 2026-12-25, as a rule inside the `main` ruleset (`docs/setup.md`, Merge queue notes). An agent queues a PR only with `pnpm pr:queue <n>` (`scripts/pr-queue.mjs`), its own PR once every check is green, any other only when the human asked for that PR (`open-pr` step 13, which also lists what stops it).
 - If it is ever off, the maintainer can turn it on with `docs/github/ruleset-merge-queue.json` (see `docs/setup.md`); only org-owned repos can use it. Never apply that file while the queue is on.
 - The queue re-runs required checks on a `merge_group` event. Every workflow behind a required check must also trigger on `merge_group`, or queued PRs wait forever. `ci.yml` has the trigger; for any other required workflow, merge the trigger in its own PR before the check is required.
 - Queue a stacked PR only after its base has merged and GitHub has retargeted it to `main`.

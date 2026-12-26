@@ -5,7 +5,7 @@ description: Ports one merged template PR into this project, adapted to it, and 
 
 # port-template
 
-One `template-sync` issue names one merged template PR. You port it, adapted to this project, or record why not. A human merges.
+One `template-sync` issue names one merged template PR. You port it, adapted to this project, or record why not. You never merge it.
 
 ## Read first
 
@@ -44,12 +44,12 @@ One `template-sync` issue names one merged template PR. You port it, adapted to 
    `Status` is `ported` (applied as is), `adapted` (say what changed in Notes), `skipped` (the reason goes in Notes) or `pending` (the issue is open and the port is not merged, for example only its spec is). `Port` is the port PR; leave it empty until step 9.
 
 7. A skip changes no code, but its row still needs a reviewed PR: its own, or the next port's.
-8. Keep one template PR per port PR; a skip's row may ride along. When the human asks for the PR, use `open-pr`. Its body says `Closes #<issue>` and `Template: <upstream>#<n>`, plus `Closes #` for a skip riding along. A PR that leaves the row `pending` leaves out `Closes #`, so the issue stays open.
+8. Keep one template PR per port PR; a skip's row may ride along. Open the PR with `open-pr`: without asking when an approved spec covers the port, otherwise when the human asks. Its body says `Closes #<issue>` and `Template: <upstream>#<n>`, plus `Closes #` for a skip riding along. A PR that leaves the row `pending` leaves out `Closes #`, so the issue stays open.
 9. Once the PR has a number, put it in the row's `Port` cell with a second commit on the same branch, following `open-pr` for the review and push. A skip leaves `Port` empty.
 
 ## Never
 
-- Never merge, approve or push to the default branch. The human merges.
+- Never merge, approve or push to the default branch. `open-pr` step 13 says when a PR is queued.
 - Never copy the template's files over the project's without reading both, or apply its patch blindly.
 - Never port more than one template PR in a port PR.
 - Never change the template repository, `Since:`, or another PR's ledger row.

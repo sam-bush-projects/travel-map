@@ -25,8 +25,8 @@ const NOT_A_BOUNDARY =
 const SUFFIX = ` A human does this, never the agent (AGENTS.md Boundaries).${NOT_A_BOUNDARY}`;
 /** For the kinds an agent has an allowed route to. */
 const QUEUE_SUFFIX =
-  " If the human asked for this PR to be queued or merged, run `pnpm pr:queue <n>`: the only " +
-  `way an agent may queue a PR (AGENTS.md, Merge queue).${NOT_A_BOUNDARY}`;
+  " An agent queues only with `pnpm pr:queue <n>`: its own PR once every check is green, any " +
+  `other only when the human asked for that PR (AGENTS.md, Merge queue).${NOT_A_BOUNDARY}`;
 
 /** The deny message for each kind. */
 export const MESSAGES = /** @type {const} */ ({

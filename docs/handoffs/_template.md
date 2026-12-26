@@ -6,9 +6,9 @@ spec: docs/specs/<slug>.md
 
 ## Plan
 
-Approved YYYY-MM-DD by <human>.
+Reviewed YYYY-MM-DD by the main session.
 
-<The planner's plan: AC → test map, files in order, risks, the human's answers.>
+<The planner's plan: AC → test map, files in order, risks, the answers to its questions.>
 
 ## Slices
 

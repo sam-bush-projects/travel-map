@@ -124,6 +124,7 @@ Product-owner decisions, dated.
 - 2026-12-13 (slice 2 plan): the golden-slice handler check moves from AC-14 to AC-13, so slice 2 ships on its own. "Commit each slice" means: ask the human after each slice and, on yes, commit through `open-pr`; agents still commit only when the human asks.
 - 2026-12-13: pair slices with two guardrails: a golden reference slice that new features copy, and shared invariants kept in domain entities, not slice handlers.
 - 2026-12-13: the template's main goal is to make copied projects' agents work in vertical slices, not horizontal layers. The harness's own future changes follow the same rules.
+- 2026-12-26 (`approval-rules`): "ask the human after each slice and, on yes, commit" is replaced. An approved spec covers the commit, push and PR of its slices without asking; each slice still gets its own session. See `docs/specs/approval-rules.md`.
 
 ## Dependencies
 

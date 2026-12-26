@@ -11,10 +11,13 @@ const line = (text: string, part: string) => text.split("\n").find((l) => l.incl
 const expectAll = (text: string, ...patterns: RegExp[]) => {
   for (const pattern of patterns) expect(text).toMatch(pattern);
 };
-const ASKED = /only when the human asked/i;
+/** Own PR once every check is green; any other only when the human asked (approval-rules). */
+const OWN = /\bown\b/i;
+const GREEN = /\b(every|all) checks?\b[^.]*\b(green|passed)\b/i;
+const OTHER = /\bother\b[^.]*\bonly (when|if) (the|a) human asked/i;
 
 describe("agent-queue", () => {
-  it("AC-5: AGENTS.md allows queueing only through pnpm pr:queue, when the human asked", () => {
+  it("AC-5: AGENTS.md allows queueing only through pnpm pr:queue: its own green PR, others when asked", () => {
     const agents = read("AGENTS.md");
     expect(agents).not.toMatch(/agents never queue|A human queues each PR/i);
     const boundaries = sectionText(agents, "Boundaries");
@@ -22,23 +25,26 @@ describe("agent-queue", () => {
     expectAll(
       line(boundaries, "pnpm pr:queue"),
       /Never enable auto-merge or queue a PR, except/,
-      /when the human asked/,
+      OWN,
+      GREEN,
+      OTHER,
     );
     const pulls = sectionText(agents, "Pull requests");
     expectAll(pulls, /Agents never merge or approve/);
     const queue = line(pulls, "**Merge queue:**");
     expect(queue).not.toMatch(/agents never do/);
-    expectAll(queue, /only with `pnpm pr:queue <n>`/, ASKED, /step 13/);
-    expectAll(line(sectionText(agents, "Commands"), "pnpm pr:queue"), ASKED);
+    expectAll(queue, /only with `pnpm pr:queue <n>`/, OWN, GREEN, OTHER, /step 13/);
+    expectAll(line(sectionText(agents, "Commands"), "pnpm pr:queue"), OWN, /\bask/i);
     const row = tableUnder(agents, "Skills").find((r) => r.Skill === "`open-pr`");
     expect(row?.["Use when"]).toMatch(/queue/);
   });
 
-  it("AC-5: open-pr step 13 queues only on the human's ask, in its thread, and names what stops it", () => {
+  it("AC-5: open-pr step 13 queues its own green PR, others on the human's ask, and names what stops it", () => {
     const steps = sectionText(skill(), "Steps");
     expectAll(
       steps.split(/^13\. /m)[1] ?? "",
       /pnpm pr:queue <n>/,
+      OWN,
       /human.*ask/i,
       /project chat/i,
       /comment/i,
@@ -53,7 +59,7 @@ describe("agent-queue", () => {
     expect(parseFrontmatter(skill()).data.description).toMatch(/queue/i);
     const never = sectionText(skill(), "Never");
     expectAll(line(never, "Never merge"), /approve/);
-    expectAll(line(never, "auto-merge"), /pnpm pr:queue/, /human asked/);
+    expectAll(line(never, "auto-merge"), /pnpm pr:queue/, OWN, GREEN, OTHER);
     expectAll(never, /push to `main`/);
   });
 
@@ -63,7 +69,9 @@ describe("agent-queue", () => {
       footer,
       /never merge or approve/i,
       /enable auto-merge only through `pnpm pr:queue`/,
-      /when the human asked/,
+      OWN,
+      GREEN,
+      OTHER,
     );
     expect(
       skill()

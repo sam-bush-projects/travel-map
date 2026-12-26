@@ -156,6 +156,7 @@ Product-owner decisions, dated.
   - `reviewer.md` gets an "In CI" note (AC-10);
   - PR bodies with `\r\n` line endings are accepted (AC-3 case).
 - 2026-12-23 (`model-selection`): "no `--model` flag" is replaced. The workflow sets `--model` and `--effort` from `docs/models.md`; an alias pins no ID that ages.
+- 2026-12-26 (`approval-rules`): since PR 15 the `ai-review` check is red when the reviewer's verdict is `blocked`, `partial` or missing, so `pnpm pr:queue` refuses that PR. It is still opt-in and not a required check. An agent also queues its own PR once every check is green. See `docs/specs/approval-rules.md`.
 
 ## Dependencies
 
