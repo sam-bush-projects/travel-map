@@ -28,3 +28,7 @@ docs/harness-bootstrap-prompt.md
 /.claude/routines
 /.claude/scheduled_tasks.json
 /.claude/workflows
+
+# Region data: fetched or generated, not hand-formatted.
+packages/web/public/data/terrain/
+packages/web/public/data/journey.json

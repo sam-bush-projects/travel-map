@@ -1,0 +1,24 @@
+const EQUATOR_KM = 40_075;
+const radians = (degrees: number) => (degrees * Math.PI) / 180;
+
+export type Place = { lon: number; lat: number };
+
+/** Web Mercator position: the world is the square from 0 to 1, north at 0. */
+export function mercator({ lon, lat }: Place): [number, number] {
+  const sin = Math.sin(radians(lat));
+  return [(lon + 180) / 360, 0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)];
+}
+
+/** Ground distance covered by one Mercator unit at this latitude. */
+export const kmPerUnit = (lat: number) => EQUATOR_KM * Math.cos(radians(lat));
+
+/** Distance from a place to the straight leg a–b. Good for legs of tens of km. */
+export function kmToLeg(place: Place, a: Place, b: Place): number {
+  const east = (EQUATOR_KM / 360) * Math.cos(radians(place.lat));
+  const north = EQUATOR_KM / 360;
+  const [ax, ay] = [(a.lon - place.lon) * east, (a.lat - place.lat) * north];
+  const [dx, dy] = [(b.lon - a.lon) * east, (b.lat - a.lat) * north];
+  const along = -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1);
+  const t = Math.min(1, Math.max(0, along));
+  return Math.hypot(ax + t * dx, ay + t * dy);
+}

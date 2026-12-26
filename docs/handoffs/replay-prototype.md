@@ -61,18 +61,24 @@ Each step is one pull request.
 
 ## Slices
 
-| #   | State       | Branch | PR  |
-| --- | ----------- | ------ | --- |
-| 1   | not started |        |     |
-| 2   | not started |        |     |
-| 3   | not started |        |     |
-| 4   | not started |        |     |
-| 5   | not started |        |     |
+| #   | State       | Branch                   | PR  |
+| --- | ----------- | ------------------------ | --- |
+| 1   | in review   | replay-prototype-slice-1 |     |
+| 2   | not started |                          |     |
+| 3   | not started |                          |     |
+| 4   | not started |                          |     |
+| 5   | not started |                          |     |
 
 ## Next session
 
-Start line: `Build slice 1 of docs/specs/replay-prototype.md`, in a new session from latest main.
+Start line: `Build slice 2 of docs/specs/replay-prototype.md`, in a new session from latest main.
 
 Read: this file and the spec.
 
-Lessons: none yet.
+Lessons:
+
+- Add the overlay on `style.load`, never on `load`: MapLibre paints before `load`, and it drops custom layers when the graphics context is lost.
+- Terrain takes 10.2 MB of the 15 MB data limit. Slice 3 has under 5 MB for the other layers.
+- Slice 2 must also show a message for a failed journey, worker or shader load, not only for a bad journey.
+- Slice 5 should pause the replay clock while the tab is hidden, so it doesn't jump ahead.
+- Slice 1 broke the line cap because the overlay is about 230 lines. Expect the same for any drawing code.
