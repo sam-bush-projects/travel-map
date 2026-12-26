@@ -350,4 +350,42 @@ describe("pr-loop", () => {
     const commandsRun = sectionText(read(TEMPLATE), "Commands run");
     expect(commandsRun).toMatch(/^- Reviewer \(in session\)/m);
   });
+
+  it("AC-12: the agent ticks what it has checked, and the last item only once the PR is queued", () => {
+    const comment = /<!--([\s\S]*?)-->/.exec(
+      sectionText(read(TEMPLATE), "Reviewer checklist"),
+    )?.[1];
+    expect(comment, "the template's checklist has a comment").toMatch(
+      /agent ticks each item it has checked itself/,
+    );
+    expect(comment).toMatch(/leaves the rest empty with a short reason/);
+
+    const skill = read(".claude/skills/open-pr/SKILL.md");
+    /** The text of one numbered step, up to the next number. */
+    const step = (n: number) => {
+      const from = skill.search(new RegExp(`^${n}\\. `, "m"));
+      const to = skill.search(new RegExp(`^(${n + 1}\\. |## Never)`, "m"));
+      return from === -1 ? "" : skill.slice(from, Math.max(from, to));
+    };
+    const open = step(8);
+    expect(open).toMatch(/In the body you send, tick[^.]*each item[^.]*checked yourself/);
+    expect(open).toMatch(/Leave an item empty, with a short reason/);
+    expect(open).toMatch(/Leave the last item[^.]*empty/);
+    const items = openPrBody(skill).match(/^- \[.\] .*/gm);
+    expect(items, "open-pr's body has the template's items").toEqual(
+      read(TEMPLATE).match(/^- \[.\] .*/gm),
+    );
+
+    const fix = step(11);
+    expect(fix).toMatch(/checklist again[^.]*always untick the last item/);
+
+    const queue = step(13);
+    const queueAt = queue.indexOf("pnpm pr:queue <n>");
+    const tickAt = queue.search(/Once it says the PR is queued[^.]*tick the last item/);
+    expect(queueAt).toBeGreaterThan(-1);
+    expect(tickAt, "step 13 ticks the last item after queueing").toBeGreaterThan(queueAt);
+    expect(queue.slice(tickAt)).toMatch(/^[^.]*\. Not before:/);
+
+    expect(sectionText(skill, "Never")).toMatch(/Never tick a checklist item you have not checked/);
+  });
 });

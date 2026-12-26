@@ -34,7 +34,7 @@ Agents open PRs, CI runs `pnpm check`, and a human merges. Today the PR body liv
 
 ## Behaviour
 
-**PR template** has these sections, in order: What changed and why; Spec (with a `Spec: docs/specs/<slug>.md` line); Acceptance criteria (a table: AC, Proved by, Status); Commands run; Migrations; Risks; Reviewer checklist. It ends with a footer: a human merges, agents never merge, approve or enable auto-merge. The checklist for the human:
+**PR template** has these sections, in order: What changed and why; Spec (with a `Spec: docs/specs/<slug>.md` line); Acceptance criteria (a table: AC, Proved by, Status); Commands run; Migrations; Risks; Reviewer checklist. It ends with a footer: a human merges, agents never merge, approve or enable auto-merge. The checklist, which the agent ticks (amended 2026-12-26, see Decisions):
 
 - the spec is approved and linked;
 - every criterion has an `AC-n:` test or a recorded live procedure;
@@ -122,6 +122,7 @@ All test files are in `packages/harness/test/`.
 
 - **AC-10:** Given `.claude/agents/reviewer.md`, then it has an "In CI" section that names `.github/workflows/ai-review.yml`, allows exactly one PR comment with `gh pr comment` there, and says `pnpm check` is covered by the `check` job; and the subagents tests still pass (its frontmatter, tools and Never list are unchanged outside that section). — `pr-loop.test.ts`
 - **AC-11 (2026-12-11):** Given the `open-pr` skill, then before the commit its Steps run the `reviewer` subagent in session with only the spec path and the base ref (or reuse the last round from `implement-spec` when the diff has not changed since), stop on blocking findings, and put the verdict in the PR body under Commands run; and the PR template's Commands run section has a line for the in-session review. — `pr-loop.test.ts`
+- **AC-12 (2026-12-26):** Given the PR template and the `open-pr` skill, when the test reads them, then the template's Reviewer checklist has a comment that says the agent ticks what it has checked and leaves the rest empty with a reason; `open-pr` step 8 says the same and leaves the last item empty; its fix step says to go through the list again and untick the last item; its queue step ticks the last item only after `pnpm pr:queue` reports the PR queued; and its Never list forbids ticking an item the agent has not checked. — `pr-loop.test.ts`
 
 ## Open questions
 
@@ -137,6 +138,11 @@ Each has a default answer that applies if nobody answers.
 
 Product-owner decisions, dated.
 
+- 2026-12-26: The product owner approved AC-12, ported from template PR 101: agents tick the PR checklist.
+  - The agent that opens the PR ticks each item it has checked itself. An item that isn't true, that it couldn't check, or that only a human can confirm stays empty, with a short reason on the same line.
+  - "Every check has finished and is green" is ticked only after `pnpm pr:queue` reports the PR queued. An earlier edit starts the `review-verdicts` check again, which makes `pr:queue` refuse the PR. A human who queues or merges the PR ticks it themselves.
+  - After a pushed fix, the agent goes through the list again and unticks the last item.
+  - No script checks the boxes. They replace no verdict or check.
 - 2026-12-11: The product owner found the CI reviewer too costly on an API key, and asked to use the Claude subscription, keep the workflow as a portfolio example, keep it non-blocking and do reviews in session. So:
   - the default review is the `reviewer` subagent, run in session by `open-pr` (and by `implement-spec`), with its verdict in the PR body (AC-11);
   - `ai-review.yml` stays as an example, opt-in per PR with the `ai-review` label (AC-4);
