@@ -130,4 +130,32 @@ describe("refactor-step", () => {
       /\b(go on|goes on|continue|proceed)\b[^.\n]*\breview|\breview(er)?\b[^.\n]*\bstill\b/,
     );
   });
+
+  it("AC-7: implement-spec runs refactor:check before and after the refactorer, and --undo on failure", () => {
+    const steps = skillSteps();
+    const lines = (steps[runStep(steps, "refactorer")] ?? "").split("\n");
+    const at = (pattern: RegExp) => lines.findIndex((line) => pattern.test(line));
+    const before = at(/pnpm refactor:check --start\b/);
+    const after = at(/pnpm refactor:check <[^>]+>/);
+    expect(before, "a line runs `pnpm refactor:check --start`").toBeGreaterThanOrEqual(0);
+    expect(after, "a later line runs `pnpm refactor:check <tree>`").toBeGreaterThan(before);
+    expect(lines[before]).toMatch(/\bbefore\b/i);
+    expect(lines[after]).toMatch(/\bafter\b/i);
+    const undo = lines.filter((line) => /pnpm refactor:check --undo <[^>]+>/.test(line));
+    expect(
+      undo.some((line) => /\bfail/i.test(line)),
+      "a line runs `pnpm refactor:check --undo <tree>` on failure",
+    ).toBe(true);
+    const { scripts } = JSON.parse(read("package.json")) as { scripts: Record<string, string> };
+    expect(scripts["refactor:check"]).toBe("node scripts/refactor-check.mjs");
+  });
+
+  it.each([".claude/skills/open-pr/SKILL.md", ".github/pull_request_template.md"])(
+    "AC-7: %s has the Refactor: line under Commands run",
+    (path) => {
+      const commands = /^ *## Commands run\n([\s\S]*?)^ *## Migrations/m.exec(read(path))?.[1];
+      expect(commands, "a Commands run section").toBeDefined();
+      expect(commands).toMatch(/^ *- Refactor: \S/m);
+    },
+  );
 });

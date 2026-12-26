@@ -33,19 +33,17 @@ AC-4 to AC-7.
 
 ## Slices
 
-| #   | State       | Branch                       | PR  |
-| --- | ----------- | ---------------------------- | --- |
-| 1   | in review   | claude/project-thread-7k3wh3 | #8  |
-| 2   | not started |                              |     |
+| #   | State     | Branch                       | PR  |
+| --- | --------- | ---------------------------- | --- |
+| 1   | merged    | claude/project-thread-7k3wh3 | #8  |
+| 2   | in review | claude/project-thread-t6nyq2 |     |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/refactor-step.md`, in a new session from latest main, after slice 1 is merged.
-
-Read: the spec, this file, and the template's PR 95 with its files.
+Start line: none. Slice 2 is the last one, and AC-8 is recorded in the spec. The next template port is PR 94 with its fixes, PRs 102 and 103, in its own session.
 
 Lessons:
 
 - `git diff <base>` also shows changes that only main has, and misses untracked files. Use `git diff --merge-base <base>` plus `git ls-files --others --exclude-standard`.
-- `AGENTS.md` is close to its 18,000-byte and 200-line caps: trim it before you add to it.
+- `AGENTS.md` is at 17,999 of 18,000 bytes and 199 lines: trim it before you add to it.
 - With several repos checked out, agents with the same name collide. Name this repo's agent file in the prompt.

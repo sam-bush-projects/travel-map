@@ -12,17 +12,18 @@
 ## Commands
 
 ```sh
-pnpm install              # install deps and the pre-commit hook; run first in a new worktree and after adding a package
-pnpm check                # packages → format → lint → typecheck → test; stops at first failure (~4 s warm)
-pnpm format               # fix formatting (Prettier)
-pnpm test:e2e             # every package's e2e tests (harness drills ~30 s); also in CI
+pnpm install  # install deps and the pre-commit hook; run first in a new worktree and after adding a package
+pnpm check  # packages → format → lint → typecheck → test; stops at first failure (~4 s warm)
+pnpm format  # fix formatting (Prettier)
+pnpm test:e2e  # every package's e2e tests (harness drills ~30 s); also in CI
 grep -rn "AC-3:" packages # find the test that proves a criterion
 pnpm template:sync [--open]  # list (or open issues for) unported template PRs
 pnpm retro:collect --since YYYY-MM-DD  # retro data for PRs merged since a date (needs gh signed in)
-pnpm setup:check          # check GitHub settings against docs/setup.md; exit 1 on a fail (needs gh signed in)
+pnpm setup:check  # check GitHub settings against docs/setup.md; exit 1 on a fail (needs gh signed in)
 pnpm pr:conflicts origin/pr/<n> ...  # scripts/pr-conflicts.mjs: simulate merging this branch with other open PRs; exit 1 on a conflict
 pnpm conflict:autofix --list < prs.json  # scripts/conflict-autofix.mjs, for conflict-autofix.yml
 pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; exit 1 over cap or >1 spec
+pnpm refactor:check --start | <tree> | --undo <tree>  # guard or undo a refactor
 pnpm review:verdicts [--base <ref>]  # does this branch need /security-review (.github/security-paths.txt)
 pnpm pr:queue <n>  # queue a ready PR, only when the human asked
 ```
@@ -33,8 +34,7 @@ pnpm pr:queue <n>  # queue a ready PR, only when the human asked
 - `docs/specs/` (`README.md`: workflow, index); `docs/handoffs/`, one per spec being built; `docs/briefs/`, from `grill-me`.
 - `docs/setup.md`: human setup ledger, with verify commands and pending live procedures.
 - `docs/harness-plan.md`: layer plan and the owner's harness decisions.
-- `docs/harness-bootstrap-prompt.md`: the prompt the harness was built from.
-- `docs/testing.md`: test tiers. `docs/models.md`: agent models. `.claude/rules/`: detail loaded by each rule's `paths:`.
+- `docs/harness-bootstrap-prompt.md`: the harness's build prompt. `docs/testing.md`: test tiers. `docs/models.md`: agent models. `.claude/rules/`: detail loaded by each rule's `paths:`.
 - `packages/*` join `pnpm check` with no root config change. `web` is the site, `harness` checks the harness config, `test-utils` is shared.
 - PR conflicts: `scripts/pr-conflicts.mjs`, `scripts/conflict-autofix.mjs`, `.github/workflows/conflict-autofix.yml`.
 - Template sync: `scripts/template-sync.mjs`, `.github/workflows/template-sync.yml` (daily), `docs/template-sync.md` (ledger).

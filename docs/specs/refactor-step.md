@@ -1,5 +1,5 @@
 ---
-status: approved # draft | approved | implemented | superseded
+status: implemented # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 ---
@@ -113,4 +113,8 @@ Product-owner decisions, dated.
 
 ## Live procedure results
 
-- AC-8: pending.
+- **AC-8, 2026-12-26: passed**, in a cloud thread on main at `d17c1b9`, building slice 2 with the `implement-spec` steps (slice 1 merged as PR 8).
+  - **Order:** `test-writer`, `implementer`, `refactorer`, then `reviewer` on the code the `refactorer` left. The review verdict is in slice 2's PR.
+  - **Changes it made:** none. The script came from the template, where a `refactorer` had already cleaned it up.
+  - **Checks after it:** `pnpm refactor:check <tree>` printed `refactor-check: 0 files changed, +0 -0` and exited 0, `git status --short -uall` was unchanged, and `pnpm check` passed.
+  - **Follow-up it reported:** `review-record.mjs`, `review-gate.mjs` and `refactor-check.mjs` could share one git helper. Not changed here.
