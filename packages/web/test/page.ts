@@ -1,0 +1,106 @@
+// What the browser tests share: the page's handle, made-up journeys, and how to read the map.
+import { readFile } from "node:fs/promises";
+import type { Map } from "maplibre-gl";
+import type { Page } from "playwright-core";
+import { expect } from "vitest";
+import type { Place } from "../src/domain/geo.js";
+import type { Journey, Point } from "../src/domain/replay.js";
+
+export type Handle = { travelMap?: { map: Map; replay: { position: Point } } };
+
+export const [DARK, LIT] = [60, 180]; // brightness limits: the dark is about 30, clear ground about 240
+export const HOUR = 3_600_000;
+export const CREDITS = [/OpenStreetMap contributors/, /Overture Maps Foundation/, /TomTom/];
+const data = await readFile(new URL("../public/data/journey.json", import.meta.url), "utf8");
+export const journey = JSON.parse(data) as Journey;
+
+/** One leg, then 30 short hops at its end, so the leg is over within seconds. */
+export const hopped = (from: Place, to: Place) =>
+  [from, ...Array.from({ length: 31 }, (_, i) => ({ ...to, lon: to.lon + (i % 2) * 0.02 }))].map(
+    (place, i) => ({ ...place, time: i * HOUR }),
+  );
+
+/** A 44 km leg running north, and places this far to either side of its middle. */
+export const leg = hopped({ lon: -112, lat: 39.1 }, { lon: -112, lat: 39.5 });
+export const offLeg = (distance: number) =>
+  [39.25, 39.3, 39.35].flatMap((lat) =>
+    [-1, 1].map((side) => ({
+      lon: -112 + (side * distance) / (111.2 * Math.cos((lat * Math.PI) / 180)),
+      lat,
+    })),
+  );
+
+/** Serves a made-up journey, and made-up landmarks (none unless given). */
+export async function routed(
+  page: Page,
+  journey: unknown,
+  landmarks: (Place & { name: string })[] = [],
+) {
+  const features = landmarks.map(({ name, lon, lat }) => ({
+    type: "Feature",
+    properties: { name, kind: "peak" },
+    geometry: { type: "Point", coordinates: [lon, lat] },
+  }));
+  await page.route("**/data/journey.json", (route) => route.fulfill({ json: journey }));
+  await page.route("**/data/landmarks.json", (route) =>
+    route.fulfill({ json: { type: "FeatureCollection", features } }),
+  );
+}
+
+export const drawn = (page: Page) =>
+  page.waitForFunction(() => {
+    const map = (globalThis as Handle).travelMap?.map;
+    return map?.loaded() && map.areTilesLoaded();
+  });
+
+/** The map's own box on the page: anything under or beside it is not the map. */
+export const mapBox = (page: Page) =>
+  page.evaluate(() => {
+    const box = (globalThis as Handle).travelMap!.map.getContainer().getBoundingClientRect();
+    return { x: box.x, y: box.y, width: box.width, height: box.height };
+  });
+
+/** Lowest and highest brightness (0 to 255) of the places in view, clear of the credits. */
+export async function brightness(page: Page, places: Place[], shot?: string) {
+  const png = shot ?? (await page.screenshot()).toString("base64");
+  const box = await mapBox(page);
+  const seen = await page.evaluate(
+    async ([png, places, box]) => {
+      const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
+      const image = await createImageBitmap(new Blob([bytes]));
+      const context = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
+      context.drawImage(image, 0, 0);
+      return places
+        .map((place) => (globalThis as Handle).travelMap!.map.project(place))
+        .filter(({ x, y }) => x > 5 && y > 5 && x < box.width - 5 && y < box.height - 60)
+        .map(({ x, y }) => context.getImageData(box.x + x, box.y + y, 1, 1).data)
+        .map((pixel) => Math.max(...pixel.slice(0, 3)));
+    },
+    [png, places, box] as const,
+  );
+  expect(seen.length).toBeGreaterThan(4);
+  return { min: Math.min(...seen), max: Math.max(...seen), count: seen.length };
+}
+
+/** Shows or hides layers, and waits until the map has drawn the change. */
+export async function setShown(page: Page, ids: string[], shown: boolean) {
+  await page.evaluate(
+    async ([ids, value]) => {
+      const { map } = (globalThis as Handle).travelMap!;
+      for (const id of ids) map.setLayoutProperty(id, "visibility", value);
+      for (let frame = 0; frame < 2; frame++)
+        await new Promise((done) => void (map.once("render", done), map.triggerRepaint()));
+    },
+    [ids, shown ? "visible" : "none"] as const,
+  );
+  await drawn(page);
+}
+
+/** Hides every layer of names and icons. */
+export async function hideNames(page: Page) {
+  const names = await page.evaluate(() => {
+    const { layers } = (globalThis as Handle).travelMap!.map.getStyle();
+    return layers.filter((layer) => layer.type === "symbol").map((layer) => layer.id);
+  });
+  await setShown(page, names, false);
+}
