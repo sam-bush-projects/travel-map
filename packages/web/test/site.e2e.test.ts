@@ -60,6 +60,15 @@ async function zoomIn(page: Page) {
   await drawn(page);
 }
 
+const routed = (page: Page, json: unknown) =>
+  page.route("**/data/journey.json", (route) => route.fulfill({ json }));
+
+/** Eight places 1.4 km or less around a point. */
+const around = ({ lon, lat }: Place) =>
+  [-1, 0, 1]
+    .flatMap((x) => [-1, 0, 1].map((y) => ({ lon: lon + x / 87, lat: lat + y / 111.2 })))
+    .filter((place) => place.lon !== lon || place.lat !== lat);
+
 describe("replay-prototype", () => {
   let site: Awaited<ReturnType<typeof openSite>>;
   beforeAll(async () => {
@@ -155,5 +164,72 @@ describe("replay-prototype", () => {
     const outside = requests.filter((u) => !u.startsWith(site.url) && !/^(data|blob):/.test(u));
     expect(outside).toEqual([]);
     expect(problems).toEqual([]);
+  });
+
+  it("AC-3: ground midway along a jump stays dark while both ends are lit", async () => {
+    const page = await site.browser.newPage();
+    const [from, to] = [38.25, 38.8].map((lat) => ({ lon: -109.85, lat }));
+    // A 61 km flight, then 30 short hops, so the flight is over within seconds.
+    const hops = Array.from({ length: 31 }, (_, i) => ({ ...to!, lon: to!.lon + (i % 2) * 0.02 }));
+    const points = [from!, ...hops].map((place, i) => ({ ...place, time: i * 3_600_000 }));
+    await routed(page, { points, stops: [] });
+    await page.goto(site.url);
+    await page.waitForFunction(
+      (time) => ((globalThis as Handle).travelMap?.replay.position.time ?? -1) >= time,
+      points[1]!.time,
+      { timeout: 70_000 },
+    );
+    await page.evaluate(
+      () =>
+        void (globalThis as Handle).travelMap!.map.jumpTo({ center: [-109.85, 38.525], zoom: 9 }),
+    );
+    await drawn(page);
+    expect((await brightness(page, [...around(from!), ...around(to!)])).min).toBeGreaterThan(LIT);
+    const midway = [38.5, 38.525, 38.55].flatMap((lat) => around({ lon: -109.85, lat }));
+    expect((await brightness(page, midway)).max).toBeLessThan(DARK);
+    await page.close();
+  });
+
+  /** Opens the site with something broken and returns what the alert says. */
+  async function alertAfter(breakIt: (page: Page) => Promise<unknown>) {
+    const page = await site.browser.newPage();
+    await breakIt(page);
+    await page.goto(site.url);
+    const alert = page.getByRole("alert");
+    await alert.waitFor({ state: "visible", timeout: 10_000 });
+    const text = await alert.innerText();
+    await page.close();
+    return text;
+  }
+
+  it("AC-6: shows which point makes a journey bad", async () => {
+    const bad = points.slice(0, 4).map((p, i) => (i === 2 ? { ...p, lat: 91 } : p));
+    const text = await alertAfter((page) => routed(page, { points: bad, stops: [] }));
+    expect(text).toContain("Point 3");
+  });
+
+  it("AC-6: says why when the journey or the map worker fails to load", async () => {
+    for (const [file, reason] of [
+      ["**/data/journey.json", /journey.*404/i],
+      ["**/*maplibre-gl-worker*", /map worker.*404/i],
+    ] as const) {
+      const text = await alertAfter((page) =>
+        page.route(file, (route) => route.fulfill({ status: 404 })),
+      );
+      expect(text, file).toMatch(reason);
+    }
+  });
+
+  it("AC-6: says WebGL 2 is needed when the browser has none", async () => {
+    const text = await alertAfter((page) =>
+      page.addInitScript(() => {
+        const canvas = HTMLCanvasElement.prototype;
+        const real = Reflect.get(canvas, "getContext") as (...args: unknown[]) => unknown;
+        Reflect.set(canvas, "getContext", function (this: unknown, ...args: unknown[]) {
+          return args[0] === "webgl2" ? null : real.apply(this, args);
+        });
+      }),
+    );
+    expect(text).toMatch(/needs WebGL 2/);
   });
 });

@@ -1,11 +1,12 @@
 const EQUATOR_KM = 40_075;
+const MAX_LAT = 85.0511; // where Web Mercator's square ends
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 
 export type Place = { lon: number; lat: number };
 
 /** Web Mercator position: the world is the square from 0 to 1, north at 0. */
 export function mercator({ lon, lat }: Place): [number, number] {
-  const sin = Math.sin(radians(lat));
+  const sin = Math.sin(radians(Math.min(MAX_LAT, Math.max(-MAX_LAT, lat))));
   return [(lon + 180) / 360, 0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)];
 }
 

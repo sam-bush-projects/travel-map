@@ -10,9 +10,13 @@ export function clearness(km: number): number {
 
 /** How clear a place is at a replay second. */
 export function clearnessAt(timeline: Timeline, second: number, place: Place): number {
-  const head = positionAt(timeline, second);
-  const passed: Place[] = timeline.points.filter((p) => p.at < second);
-  const path = [...passed, head];
-  const km = Math.min(...path.map((b, i) => kmToLeg(place, path[i - 1] ?? b, b)));
+  const reached = timeline.points.filter((p) => p.at <= second);
+  // The head adds ground only part of the way along a leg that is not a jump.
+  const next = timeline.points[reached.length];
+  const moving = next && !next.jump && second > reached.at(-1)!.at;
+  const path: (Place & { jump?: boolean })[] = moving
+    ? [...reached, positionAt(timeline, second)]
+    : reached;
+  const km = Math.min(...path.map((b, i) => kmToLeg(place, b.jump ? b : (path[i - 1] ?? b), b)));
   return clearness(km);
 }

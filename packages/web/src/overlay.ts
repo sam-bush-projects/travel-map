@@ -1,9 +1,10 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map } from "maplibre-gl";
 import { kmPerUnit, mercator, type Place } from "./domain/geo.js";
-import { positionAt, type Timeline } from "./domain/replay.js";
+import { along, positionAt, type Timeline } from "./domain/replay.js";
 import { CLEAR_KM, EDGE_KM } from "./domain/rules.js";
 
 const MASK_SIZE = 1024;
+const ARC_LEGS = 24; // straight pieces in a jump's drawn arc
 
 // One leg of the path as a soft capsule, drawn only as far as the replay has got.
 const LEG_VERTEX = `#version 300 es
@@ -13,7 +14,8 @@ uniform float now, reach;
 out vec2 p, from, to;
 void main() {
   from = a.xy;
-  to = mix(a.xy, b.xy, clamp((now - a.z) / max(b.z - a.z, 1e-6), 0.0, 1.0));
+  // A leg whose ends share one time is whole as soon as it is reached.
+  to = now >= b.z ? b.xy : mix(a.xy, b.xy, clamp((now - a.z) / max(b.z - a.z, 1e-6), 0.0, 1.0));
   vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1);
   p = mix(min(from, to) - reach, max(from, to) + reach, corner);
   gl_Position = now < a.z ? vec4(2.0, 2.0, 2.0, 1.0) : matrix * vec4(p, 0.0, 1.0);
@@ -106,7 +108,21 @@ export function overlay(map: Map, timeline: Timeline, second: () => number): Cus
   const local = (place: Place) => mercator(place).map((v, i) => v - origin[i]!) as [number, number];
   const kmUnit = kmPerUnit(timeline.points[0]!.lat);
   const nodes = timeline.points.map((p) => [...local(p), p.at]);
-  const legs = nodes.slice(1).flatMap((b, i) => [...nodes[i]!, ...b]);
+  // A jump clears as clearnessAt says: only its arrival, as a leg of no length. So does the start.
+  const legs = nodes.flatMap((b, i) => [
+    ...(i && !timeline.points[i]!.jump ? nodes[i - 1]! : b),
+    ...b,
+  ]);
+  // Jumps are drawn apart, on the trail only.
+  const arcs = timeline.points.flatMap((b, i) => {
+    if (!b.jump) return [];
+    const a = timeline.points[i - 1]!;
+    const node = (k: number) => {
+      const t = k / ARC_LEGS;
+      return [...local(along(a, b, t)), a.at + (b.at - a.at) * t];
+    };
+    return Array.from({ length: ARC_LEGS }, (_, k) => [...node(k), ...node(k + 1)]).flat();
+  });
 
   // The mask covers the path and everything it can clear.
   const xs = nodes.map((n) => n[0]!);
@@ -148,21 +164,25 @@ export function overlay(map: Map, timeline: Timeline, second: () => number): Cus
   const create = (gl: WebGL2RenderingContext) => {
     const leg = program(gl, LEG_VERTEX, LEG_FRAGMENT);
     const cover = program(gl, COVER_VERTEX, COVER_FRAGMENT);
-    const path = gl.createVertexArray();
-    gl.bindVertexArray(path);
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(legs), gl.STATIC_DRAW);
     const ends = ["a", "b"].map((name) => gl.getAttribLocation(leg.made, name));
-    ends.forEach((location, i) => {
-      gl.enableVertexAttribArray(location);
-      gl.vertexAttribPointer(location, 3, gl.FLOAT, false, 24, i * 12);
-      gl.vertexAttribDivisor(location, 1);
-    });
+    const upload = (data: number[]) => {
+      const array = gl.createVertexArray();
+      gl.bindVertexArray(array);
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
+      ends.forEach((location, i) => {
+        gl.enableVertexAttribArray(location);
+        gl.vertexAttribPointer(location, 3, gl.FLOAT, false, 24, i * 12);
+        gl.vertexAttribDivisor(location, 1);
+      });
+      return { array, count: data.length / 6 };
+    };
+    const [path, jumps] = [upload(legs), upload(arcs)];
     const bare = gl.createVertexArray(); // no buffers: constant or generated vertices
     gl.bindVertexArray(null);
     const mask = canvas(gl);
     mask.resize(MASK_SIZE, MASK_SIZE);
-    return { leg, cover, path, bare, ends, mask, trail: canvas(gl) };
+    return { leg, cover, path, jumps, bare, ends, mask, trail: canvas(gl) };
   };
 
   return {
@@ -172,18 +192,23 @@ export function overlay(map: Map, timeline: Timeline, second: () => number): Cus
       setUp = create(gl as WebGL2RenderingContext);
     },
     prerender(gl, args) {
-      const { leg, path, bare, ends, mask, trail } = setUp;
+      const { leg, path, jumps, bare, ends, mask, trail } = setUp;
       const now = second();
       const [width, height] = [gl.drawingBufferWidth, gl.drawingBufferHeight];
-      const draw = (matrix: Float32Array, reach: number, edges: number[]) => {
+      const draw = (
+        matrix: Float32Array,
+        reach: number,
+        edges: number[],
+        { array, count } = path,
+      ) => {
+        gl.bindVertexArray(array);
         gl.uniformMatrix4fv(leg.at("matrix"), false, matrix);
         gl.uniform1f(leg.at("reach"), reach);
         gl.uniform4fv(leg.at("edges"), edges);
-        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, legs.length / 6);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
       };
       gl.useProgram(leg.made);
       gl.uniform1f(leg.at("now"), now);
-      gl.bindVertexArray(path);
       gl.enable(gl.BLEND);
       gl.blendEquation(gl.MAX); // overlapping legs don't add up
       if (now !== maskedAt) {
@@ -200,6 +225,7 @@ export function overlay(map: Map, timeline: Timeline, second: () => number): Cus
       const px = 1 / (512 * 2 ** map.getZoom()); // one screen pixel in Mercator units
       const matrix = fromOrigin(args);
       draw(matrix, 9 * px, [0.7 * px, 1.7 * px, 0, 9 * px]);
+      draw(matrix, 3 * px, [-2, -1, -2.5 * px, 3 * px], jumps); // no solid line, a weak glow
       // The head: one leg of no length, at the current position.
       const head = local(positionAt(timeline, now));
       gl.bindVertexArray(bare);
