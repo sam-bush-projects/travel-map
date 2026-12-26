@@ -27,6 +27,7 @@ Writing, fixing and merging:
 - **Template:** the `open-pr` skill writes the same headings as `.github/pull_request_template.md`.
 - A draft PR can't be merged half-fixed, so an agent marks the PR draft while it fixes it (`open-pr` step 11).
 - Should-fix findings go under **Risks** where the human can read them (`open-pr` step 2). Unlisted, they were merged and needed a follow-up PR (job-alerts #41).
+- **A workflow that runs `main`'s copy of a script** (`pr-conflicts.yml`, for example) can't use an option that the same PR adds to that script: the run fails until the PR merges. Merge the script first, then the workflow that uses it. If one PR must have both, the workflow checks that `main`'s script has the option and skips with a notice if not, because `pnpm pr:queue` refuses a red run (ai-bootstrap #54 failed four times this way).
 
 Conflicts:
 
