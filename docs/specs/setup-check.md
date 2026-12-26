@@ -15,7 +15,7 @@ The human-only steps (branch ruleset, secret scanning, labels, the template flag
 **In:**
 
 - `scripts/setup-check.mjs`, behind `pnpm setup:check [--repo owner/name]`. Read-only, Node built-ins only, GitHub through `gh api`, like `scripts/retro-collect.mjs`.
-- Checks: the default-branch ruleset against the file, secret scanning and push protection, the template flag, required labels, and the pending live procedures in the spec index.
+- Checks: the default-branch ruleset against the file, secret scanning and push protection, the template flag, required labels, auto-merge where there is a merge queue, and the pending live procedures in the spec index.
 - An `AGENTS.md` Commands line, and a line in `docs/setup.md` pointing at the command.
 - The `retro` skill runs it and records failures as findings.
 
@@ -35,6 +35,7 @@ The human-only steps (branch ruleset, secret scanning, labels, the template flag
   - `secret-scanning` and `push-protection`: both `enabled`.
   - `template`: `is_template` is `true`.
   - `labels`: `retro` exists.
+  - `auto-merge`: `allow_auto_merge` is `true`, if the default branch has a `merge_queue` rule: without it GitHub refuses `pnpm pr:queue`. With no such rule it is `info`, because there is nothing to queue into.
   - `ai-review`: `info` only, with the workflow's state (it is opt-in).
   - `live-procedures`: `info`, one line per spec in the index whose status says `pending`.
 - Exit 0 when nothing fails, 1 when a check fails. Any error (no `gh`, not signed in, a 403 or 404) prints one `setup-check:` line on stderr and exits 2.
@@ -48,20 +49,27 @@ The human-only steps (branch ruleset, secret scanning, labels, the template flag
 - **AC-5:** Given `gh` fails (not found, or a 403), when the script runs, then stderr has exactly one `setup-check:` line naming the call, stdout is empty, and the exit code is 2. — `setup-check.test.ts`
 - **AC-6:** `package.json` has `setup:check`, `AGENTS.md` Commands lists it, `docs/setup.md` names it, and the `retro` skill runs it in its Steps. — `setup-check.test.ts`
 - **AC-7 (live procedure):** After merge, the maintainer runs `pnpm setup:check` on `sbush92/ai-bootstrap`. Every `fail` line matches a "not done" or "wrong" row in `docs/setup.md`. After the human fixes those rows, it exits 0. Results recorded below.
+- **AC-8:** Given a default branch with a `merge_queue` rule, when the script runs, then `allow_auto_merge: true` prints `ok auto-merge`, and `false` prints a `fail auto-merge` line naming `allow_auto_merge` and exits 1. Given no `merge_queue` rule, then it prints one `info auto-merge` line and the setting doesn't change the exit code. — `setup-check.test.ts`
+- **AC-9:** `docs/setup.md` has an Allow auto-merge row under Repository settings, with the command that turns it on and the command that verifies it, and names auto-merge among what `pnpm setup:check` checks. — `setup-check.test.ts`
+
+## Slices
+
+| #   | ACs                          | What ships                                                                             | Est. core lines |
+| --- | ---------------------------- | -------------------------------------------------------------------------------------- | --------------- |
+| 1   | AC-1, AC-2, AC-3, AC-4, AC-5 | Walking skeleton: `pnpm setup:check` and its checks. Came with the template.           | 400             |
+| 2   | AC-6, AC-7                   | The command in the docs and the `retro` skill; the live check. Came with the template. | 40              |
+| 3   | AC-8, AC-9                   | The `auto-merge` check and its setup row.                                              | 100             |
 
 ## Open questions
 
-Each has a default answer that applies if nobody answers.
-
-- Should `template` be checked in a project copied from the template, which is not itself a template? → default: yes, with `--no-template` to skip it.
-- Should the check run in the weekly `retro.yml` and add its output to the issue? → default: no; it needs a token with administration read, which `GITHUB_TOKEN` lacks for rulesets on some plans. The `retro` skill runs it in session.
-- Should required secrets be checked by name (`gh secret list`)? → default: no while the CI reviewer is off; add it when a required workflow needs a secret.
+None. The three first asked were decided on 2026-12-13 (Decisions).
 
 ## Decisions
 
 Product-owner decisions, dated.
 
 - 2026-12-13: approved with every default: `template` is checked, with `--no-template` to skip; no CI run, the `retro` skill runs it in session; no secrets check while the CI reviewer is off.
+- 2026-12-26: approved adding the `auto-merge` check and its setup row (AC-8, AC-9), ported from `sam-bush-projects/ai-bootstrap` #105. GitHub had refused `pnpm pr:queue` in chin-up with `Auto merge is not allowed for this repository (HTTP 422)`, although chin-up has a merge queue. The setting is already on here.
 
 ## Dependencies
 
