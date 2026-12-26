@@ -30,8 +30,7 @@ pnpm pr:queue <n>  # queue: your own green PR; others when asked
 
 ## Architecture map
 
-- `AGENTS.md`: project memory, the single source; `CLAUDE.md` only imports it.
-- `docs/specs/` (`README.md`: workflow, index); `docs/handoffs/`, one per spec being built; `docs/briefs/`, from `grill-me`.
+- `AGENTS.md`: project memory, the single source; `CLAUDE.md` only imports it. `docs/specs/` (`README.md`: workflow, index); `docs/handoffs/`, one per spec being built; `docs/briefs/`, from `grill-me`.
 - `docs/setup.md`: human setup ledger, with verify commands and pending live procedures.
 - `docs/harness-plan.md`: layer plan and the owner's harness decisions.
 - `docs/harness-bootstrap-prompt.md`: the harness's build prompt. `docs/testing.md`: test tiers. `docs/models.md`: agent models. `.claude/rules/`: detail loaded by each rule's `paths:`.
@@ -60,6 +59,7 @@ The reference slice: new features copy its file structure. A project replaces it
 - Short sentences and lists. Concrete rules, not prose. Spec first: only implement specs with `status: approved`.
 - Tests are named after criteria: `describe('<spec-slug>')`, `it('AC-n: …')`. Acceptance criteria are never renumbered.
 - One slice per PR. Every spec has a Slices table (`docs/specs/README.md`, Slice rules). Unrelated fixes get their own PR.
+- Options shown to a human carry a basis and a source (`docs/evidence.md`).
 - Every package under `packages/` has `typecheck` and `test` scripts. `pnpm check` fails naming the `package.json` if one is missing. Toolchain is pinned: Node in `.nvmrc`, pnpm in `packageManager`, dev dependencies at exact versions (`.npmrc` `save-exact`). TypeScript stays below 6.1 until typescript-eslint supports newer.
 - Tests: pick the lowest tier that proves the criterion (`docs/testing.md`). Slow tests are `*.e2e.test.ts` and run in `pnpm test:e2e`, not in `pnpm check`.
 - Every package's `vitest.config.ts` loads `@ai-bootstrap/test-utils/network-guard` in `setupFiles`. Unit tests can reach local hosts only. Never work around the guard; a test that needs a real service belongs in the integration tier. Tests that spawn git or repo scripts pass `env: cleanEnv()` from `@ai-bootstrap/test-utils`.
@@ -88,27 +88,28 @@ The reference slice: new features copy its file structure. A project replaces it
 
 Every cap on an agent run lives here. Change it here and where it is set, together.
 
-| Limit                                                      | Value  | Set in                                                    |
-| ---------------------------------------------------------- | ------ | --------------------------------------------------------- |
-| Review rounds with blocking findings before asking a human | 2      | this file (Subagents)                                     |
-| CI fix rounds before asking a human                        | 2      | `.claude/skills/open-pr/SKILL.md`                         |
-| `planner` maxTurns                                         | 30     | `.claude/agents/planner.md`                               |
-| `test-writer` maxTurns                                     | 40     | `.claude/agents/test-writer.md`                           |
-| `implementer` maxTurns                                     | 60     | `.claude/agents/implementer.md`                           |
-| `refactorer` maxTurns                                      | 30     | `.claude/agents/refactorer.md`                            |
-| `reviewer` maxTurns                                        | 30     | `.claude/agents/reviewer.md`                              |
-| CI reviewer `--max-turns`                                  | 30     | `.github/workflows/ai-review.yml`                         |
-| Stop-check blocks per stop                                 | 1      | `.claude/hooks/stop-check.mjs`                            |
-| `after-edit` hook timeout                                  | 90 s   | `.claude/settings.json`                                   |
-| `stop-check` hook timeout                                  | 300 s  | `.claude/settings.json`                                   |
-| CI job timeout                                             | 15 min | `.github/workflows/ci.yml`                                |
-| Core lines per slice                                       | 400    | `packages/harness/src/specs.ts`, `scripts/slice-size.mjs` |
-| Core lines per slice, hard cap                             | 600    | `scripts/slice-size.mjs`                                  |
-| Acceptance criteria per slice                              | 5      | `packages/harness/src/specs.ts`                           |
-| Conflict autofix `--max-turns`                             | 20     | `.github/workflows/conflict-autofix.yml`                  |
-| Conflict autofix job timeout                               | 15 min | `.github/workflows/conflict-autofix.yml`                  |
-| Conflict autofix PRs per run                               | 5      | `scripts/conflict-autofix.mjs`                            |
-| AGENTS.md size                                             | 18000  | `packages/harness/src/context-budget.ts` (bytes)          |
+| Limit                               | Value  | Set in                                                    |
+| ----------------------------------- | ------ | --------------------------------------------------------- |
+| Review rounds before asking a human | 2      | this file (Subagents)                                     |
+| CI fix rounds before asking a human | 2      | `.claude/skills/open-pr/SKILL.md`                         |
+| `planner` maxTurns                  | 30     | `.claude/agents/planner.md`                               |
+| `test-writer` maxTurns              | 40     | `.claude/agents/test-writer.md`                           |
+| `implementer` maxTurns              | 60     | `.claude/agents/implementer.md`                           |
+| `refactorer` maxTurns               | 30     | `.claude/agents/refactorer.md`                            |
+| `reviewer` maxTurns                 | 30     | `.claude/agents/reviewer.md`                              |
+| CI reviewer `--max-turns`           | 30     | `.github/workflows/ai-review.yml`                         |
+| Stop-check blocks per stop          | 1      | `.claude/hooks/stop-check.mjs`                            |
+| `after-edit` hook timeout           | 90 s   | `.claude/settings.json`                                   |
+| `stop-check` hook timeout           | 300 s  | `.claude/settings.json`                                   |
+| CI job timeout                      | 15 min | `.github/workflows/ci.yml`                                |
+| Core lines per slice                | 400    | `packages/harness/src/specs.ts`, `scripts/slice-size.mjs` |
+| Core lines per slice, hard cap      | 600    | `scripts/slice-size.mjs`                                  |
+| Acceptance criteria per slice       | 5      | `packages/harness/src/specs.ts`                           |
+| Conflict autofix `--max-turns`      | 20     | `.github/workflows/conflict-autofix.yml`                  |
+| Conflict autofix job timeout        | 15 min | `.github/workflows/conflict-autofix.yml`                  |
+| Conflict autofix PRs per run        | 5      | `scripts/conflict-autofix.mjs`                            |
+| AGENTS.md size                      | 18000  | `packages/harness/src/context-budget.ts` (bytes)          |
+| Trend source max age                | 12     | `packages/harness/src/specs.ts` (months)                  |
 
 ## Subagents
 
@@ -186,8 +187,7 @@ Spec: `docs/specs/pr-loop.md`. Agents never merge or approve.
 
 Exact values, permission rules, credential scan and known gaps: `.claude/rules/guardrails.md`. Read it before changing `.claude/settings.json`, or when a command is blocked.
 
-- The sandbox is on and fails closed. Shell commands write only in the repo and the temp directory, and reach only npm and GitHub hosts; any other host asks the human.
-- `git push`/`fetch`/`pull`, `gh`, `docker`, `pnpm install` and `pnpm test:e2e` run outside it. A chained command (`a && b`) runs sandboxed unless every part is one of these.
+- The sandbox is on and fails closed. Shell commands write only in the repo and the temp directory, and reach only npm and GitHub hosts; any other host asks the human. `git push`/`fetch`/`pull`, `gh`, `docker`, `pnpm install` and `pnpm test:e2e` run outside it. A chained command (`a && b`) runs sandboxed unless every part is one of these.
 - `.env` files are denied, `.env.example` too. Edits to harness files ask the human. A test fixture that needs a fake token puts `credential-scan: allow` on that line.
 - Each agent session works in its own worktree: `claude --worktree`, or one under `.claude/worktrees/`. Run `pnpm install` first in it. Start every task from the latest `main`: `git fetch origin main`, branch from `origin/main` (or fast-forward), then `pnpm install`. A stale checkout misses merged hooks and rules, and its old `node_modules` fails the pre-commit check in the sandbox.
 - `.git/config` is read-only. Branch with `git switch --no-track -c <branch> origin/main`; push with `git push origin <branch>` (no `-u`, never bare). `git stash`, a rebase, and switching to a branch whose `.claude/` differs can fail halfway. Recover with `git reset -q`, then `git restore .`. To set work aside, copy the files to `$TMPDIR`.

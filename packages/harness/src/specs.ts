@@ -2,11 +2,18 @@ import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSyn
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { readLimit } from "../../../scripts/core-lines.mjs";
-import { parseFrontmatter, sectionText, tableUnder } from "./markdown.js";
+import { parseFrontmatter, parseTable, sectionText, tableUnder } from "./markdown.js";
 
 export const SPEC_STATUSES = ["draft", "approved", "implemented", "superseded"] as const;
 
 const NOT_SPECS = new Set(["README.md", "_template.md"]);
+
+/** The spec files in `specsDir`, in slug order. */
+function specFiles(specsDir: string): string[] {
+  return readdirSync(specsDir)
+    .filter((f) => f.endsWith(".md") && !NOT_SPECS.has(f))
+    .sort();
+}
 
 /**
  * Rows in slug order (by code unit) with single spaces around cells, so that two
@@ -47,8 +54,7 @@ export function checkSpecIndex(specsDir: string): string[] {
     if (slug) indexStatus.set(slug, (row.Status ?? "").split(/\s+/)[0] ?? "");
   }
 
-  const files = readdirSync(specsDir).filter((f) => f.endsWith(".md") && !NOT_SPECS.has(f));
-  for (const file of files.sort()) {
+  for (const file of specFiles(specsDir)) {
     const slug = file.slice(0, -".md".length);
     const status = String(
       parseFrontmatter(readFileSync(join(specsDir, file), "utf8")).data.status ?? "",
@@ -103,8 +109,7 @@ export function checkSpecSlices(specsDir: string, agentsMd: string): string[] {
   }
   const legacy = new Set<string>(LEGACY_UNSLICED);
   const errors: string[] = [];
-  const files = readdirSync(specsDir).filter((f) => f.endsWith(".md") && !NOT_SPECS.has(f));
-  for (const file of files.sort()) {
+  for (const file of specFiles(specsDir)) {
     if (legacy.has(file.slice(0, -".md".length))) continue;
     const text = readFileSync(join(specsDir, file), "utf8");
     const slices = tableUnder(text, "Slices");
@@ -142,6 +147,141 @@ export function checkSpecSlices(specsDir: string, agentsMd: string): string[] {
       if (count === 0) errors.push(`${file}: ${ac} is in no slice`);
       if (count > 1) errors.push(`${file}: ${ac} is in more than one slice`);
     }
+  }
+  return errors;
+}
+
+/** Specs that existed before the evidence check and fail it: exempt by name until next changed. */
+export const LEGACY_NO_EVIDENCE = [
+  "agent-commits",
+  "agent-queue",
+  "agent-setup",
+  "approval-rules",
+  "commit-conventions",
+  "conflict-autofix",
+  "context-budget",
+  "cross-pr-conflicts",
+  "guardrails",
+  "hooks",
+  "learning-loop",
+  "mcp",
+  "merge-main-before-push",
+  "pr-loop",
+  "pre-push-review",
+  "refactor-step",
+  "replay-prototype",
+  "review-verdicts",
+  "session-per-slice",
+  "setup-check",
+  "skills",
+  "slice-sizing",
+  "subagents",
+  "template-sync",
+  "test-pyramid",
+  "usage-handoff",
+  "vertical-slices",
+] as const;
+
+const BASIS_LABELS = ["data", "practice", "trend", "judgment"];
+
+/**
+ * Each column-0 bullet under Open questions, as its lines up to the next one.
+ * Text with no bullet is one question, unless it starts with "None", so that
+ * questions in another form don't pass unchecked.
+ */
+function openQuestions(spec: string): string[][] {
+  const text = sectionText(spec, "Open questions").trim();
+  if (!/^- /m.test(text)) return text === "" || /^None\b/.test(text) ? [] : [text.split("\n")];
+  const questions: string[][] = [];
+  for (const line of text.split("\n")) {
+    if (line.startsWith("- ")) questions.push([line]);
+    else questions.at(-1)?.push(line);
+  }
+  return questions;
+}
+
+/** Months since year 0 of the month `month` (`01` to `12`) of `year`. */
+const monthIndex = (year: string | undefined, month: string | undefined) =>
+  Number(year) * 12 + Number(month) - 1;
+
+/** Months since year 0 of each `YYYY-MM` in `source`, not counting those inside links or code. */
+function sourceMonths(source: string): number[] {
+  const text = source.replace(/`[^`]*`|https:\/\/\S+/g, "");
+  return [...text.matchAll(/\b(\d{4})-(0[1-9]|1[0-2])\b/g)].map((m) => monthIndex(m[1], m[2]));
+}
+
+const yearMonth = (months: number) =>
+  `${Math.floor(months / 12)}-${String((months % 12) + 1).padStart(2, "0")}`;
+
+/** Problems with one row of an options table. `read` is the month of evidence-date. */
+function checkOptionRow(row: Record<string, string>, read: number, maxAge: number): string[] {
+  const option = (row.Option ?? "").replaceAll("**", "").replace("(recommended)", "").trim();
+  const source = row.Source ?? "";
+  const linked = /https:\/\/\S+/.test(source);
+  const errors: string[] = [];
+  for (const label of (row.Basis ?? "").split(",").map((l) => l.trim())) {
+    if (!BASIS_LABELS.includes(label)) {
+      errors.push(`row "${option}" has unknown basis "${label}"`);
+      continue;
+    }
+    const dates = label === "trend" ? sourceMonths(source) : [];
+    const missing =
+      (label === "data" && !/`[^`]+`/.test(source)) ||
+      (label === "practice" && !linked) ||
+      (label === "trend" && (!linked || dates.length === 0));
+    // With no dates this is Infinity, which is never too old.
+    const oldest = Math.min(...dates);
+    if (missing) errors.push(`row "${option}" (${label}) has no source`);
+    else if (read - oldest > maxAge) {
+      errors.push(
+        `row "${option}" trend source dated ${yearMonth(oldest)} is older than ${maxAge} months before evidence-date`,
+      );
+    }
+  }
+  return errors;
+}
+
+/**
+ * Checks each open question's options table (`docs/evidence.md`): one
+ * recommended row, known basis labels, the source each label needs, and trend
+ * sources fresh at `evidence-date`. Specs in LEGACY_NO_EVIDENCE are skipped.
+ */
+export function checkSpecEvidence(specsDir: string, agentsMd: string): string[] {
+  // Trend source max age: 12 (months; AGENTS.md Limits; the checker reads it from there).
+  const maxAge = budget(agentsMd, "Trend source max age");
+  if (Number.isNaN(maxAge)) {
+    return ['evidence: AGENTS.md Limits has no "Trend source max age" row'];
+  }
+  const legacy = new Set<string>(LEGACY_NO_EVIDENCE);
+  const errors: string[] = [];
+  for (const file of specFiles(specsDir)) {
+    const slug = file.slice(0, -".md".length);
+    if (legacy.has(slug)) continue;
+    const text = readFileSync(join(specsDir, file), "utf8");
+    const questions = openQuestions(text);
+    if (questions.length === 0) continue;
+    const date = String(parseFrontmatter(text).data["evidence-date"] ?? "");
+    const match = /^(\d{4})-(\d{2})-\d{2}$/.exec(date);
+    if (!match) errors.push(`${slug}: frontmatter has no evidence-date`);
+    // With no date there is no age to check.
+    const read = match ? monthIndex(match[1], match[2]) : NaN;
+    questions.forEach((lines, i) => {
+      const question = `${slug}: open question ${i + 1}`;
+      const { header, rows } = parseTable(lines);
+      if (header.join("|") !== "Option|Basis|Evidence|Source") {
+        errors.push(`${question} has no options table`);
+        return;
+      }
+      const recommended = rows.filter((r) => r.Option?.includes("(recommended)")).length;
+      if (recommended !== 1) {
+        errors.push(`${question} needs exactly one (recommended) row, found ${recommended}`);
+      }
+      for (const row of rows) {
+        for (const problem of checkOptionRow(row, read, maxAge)) {
+          errors.push(`${question} ${problem}`);
+        }
+      }
+    });
   }
   return errors;
 }
