@@ -8,19 +8,21 @@ import { openSite } from "./browser.js";
 
 type Handle = { travelMap?: { map: Map; replay: { position: Point } } };
 
-const [DARK, LIT] = [60, 80]; // brightness limits: the dark is about 30, clear ground 110 to 145
+const [DARK, LIT] = [60, 180]; // brightness limits: the dark is about 30, clear ground about 240
 const data = await readFile(new URL("../public/data/journey.json", import.meta.url), "utf8");
 const { points } = JSON.parse(data) as Journey;
-const travelled = points.slice(0, 8);
+// Distance to the path, where a jump counts only for where it lands.
 const km = (place: Place, path: Place[]) =>
-  Math.min(...path.slice(1).map((b, i) => kmToLeg(place, path[i]!, b)));
-// About 1 km from the travelled legs, and a grid of places 5 km or more from the whole path.
-const near = travelled
-  .flatMap(({ lon, lat }) => [-1, 1].map((side) => ({ lon, lat: lat + side / 111.2 })))
-  .filter((place) => km(place, travelled) > 0.7);
-const away = Array.from({ length: 1200 }, (_, i) => i)
-  .map((i) => ({ lon: -110.28 + (i % 40) * 0.03, lat: 38.12 + Math.floor(i / 40) * 0.03 }))
-  .filter((place) => km(place, points) > 4.9);
+  Math.min(
+    ...path.map((b, i) => {
+      const a = path[i - 1] ?? b;
+      return kmToLeg(place, kmToLeg(a, b, b) > 50 ? b : a, b);
+    }),
+  );
+// A grid of places over Utah, all 30 km or more from the whole path.
+const away = Array.from({ length: 400 }, (_, i) => i)
+  .map((i) => ({ lon: -113.9 + (i % 20) * 0.24, lat: 37.1 + Math.floor(i / 20) * 0.24 }))
+  .filter((place) => km(place, points) > 30);
 
 /** Lowest and highest brightness (0 to 255) of the places in view, clear of the credits. */
 async function brightness(page: Page, places: Place[], shot?: string) {
@@ -48,20 +50,69 @@ const drawn = (page: Page) =>
     return map?.loaded() && map.areTilesLoaded();
   });
 
-/** Waits for the travelled legs, and zooms in so the trail's glow is far narrower than 1 km. */
-async function zoomIn(page: Page) {
-  const reached = (time: number) => (globalThis as Handle).travelMap!.replay.position.time > time;
-  await page.waitForFunction(() => (globalThis as Handle).travelMap);
-  await page.waitForFunction(reached, travelled.at(-1)!.time);
+const routed = (page: Page, json: unknown) =>
+  page.route("**/data/journey.json", (route) => route.fulfill({ json }));
+
+/** One leg, then 30 short hops at its end, so the leg is over within seconds. */
+const hopped = (from: Place, to: Place) =>
+  [from, ...Array.from({ length: 31 }, (_, i) => ({ ...to, lon: to.lon + (i % 2) * 0.02 }))].map(
+    (place, i) => ({ ...place, time: i * 3_600_000 }),
+  );
+
+/** A 44 km leg running north, and places this far to either side of its middle. */
+const leg = hopped({ lon: -112, lat: 39.1 }, { lon: -112, lat: 39.5 });
+const offLeg = (distance: number) =>
+  [39.25, 39.3, 39.35].flatMap((lat) =>
+    [-1, 1].map((side) => ({
+      lon: -112 + (side * distance) / (111.2 * Math.cos((lat * Math.PI) / 180)),
+      lat,
+    })),
+  );
+
+/** Replays a made-up journey past its first leg, then looks there with the names hidden. */
+async function replayed(
+  page: Page,
+  url: string,
+  points: Point[],
+  center: [number, number],
+  zoom: number,
+) {
+  await routed(page, { points, stops: [] });
+  await page.goto(url);
+  await page.waitForFunction(
+    (time) => ((globalThis as Handle).travelMap?.replay.position.time ?? -1) >= time,
+    points[1]!.time,
+    { timeout: 70_000 },
+  );
+  await page.evaluate((view) => void (globalThis as Handle).travelMap!.map.jumpTo(view), {
+    center,
+    zoom,
+  });
+  await drawn(page);
+  const names = await page.evaluate(() => {
+    const { layers } = (globalThis as Handle).travelMap!.map.getStyle();
+    return layers.filter((layer) => layer.type === "symbol").map((layer) => layer.id);
+  });
+  await setShown(page, names, false);
+}
+
+/** Shows or hides layers, and waits until the map has drawn the change. */
+async function setShown(page: Page, ids: string[], shown: boolean) {
   await page.evaluate(
-    (center) => void (globalThis as Handle).travelMap!.map.jumpTo({ center, zoom: 11 }),
-    travelled[4]!,
+    async ([ids, value]) => {
+      const { map } = (globalThis as Handle).travelMap!;
+      for (const id of ids) map.setLayoutProperty(id, "visibility", value);
+      for (let frame = 0; frame < 2; frame++)
+        await new Promise((done) => void (map.once("render", done), map.triggerRepaint()));
+    },
+    [ids, shown ? "visible" : "none"] as const,
   );
   await drawn(page);
 }
 
-const routed = (page: Page, json: unknown) =>
-  page.route("**/data/journey.json", (route) => route.fulfill({ json }));
+/** The map above the credits, as a PNG. */
+const picture = async (page: Page) =>
+  (await page.screenshot({ clip: { x: 0, y: 0, width: 1280, height: 640 } })).toString("base64");
 
 /** Eight places 1.4 km or less around a point. */
 const around = ({ lon, lat }: Place) =>
@@ -76,7 +127,7 @@ describe("replay-prototype", () => {
   });
   afterAll(() => site?.close());
 
-  it("AC-7: opens dark, from the first paint and while terrain downloads", async () => {
+  it("AC-7: opens dark, from the first paint and while map data downloads", async () => {
     const page = await site.browser.newPage();
     await page.setContent('<body style="background:#000">'); // not the blank page's white
     const frames: string[] = []; // the frames Chrome paints
@@ -87,8 +138,9 @@ describe("replay-prototype", () => {
     });
     await chrome.send("Page.startScreencast", { format: "png" });
     const held: (() => void)[] = [];
-    await page.route("**/*.png", async (route) => {
-      await new Promise<void>((release) => held.push(release));
+    await page.route("**/data/*.json", async (route) => {
+      if (!route.request().url().endsWith("journey.json"))
+        await new Promise<void>((release) => held.push(release));
       await route.continue();
     });
     await page.goto(site.url);
@@ -101,19 +153,19 @@ describe("replay-prototype", () => {
     await page.close();
   });
 
-  it("AC-4: the drawn map is lit 1 km from the path and dark 5 km away", async () => {
+  it("AC-4: the drawn map is lit 10 km from the path, dark 30 km away, with its edge at 15 to 25 km", async () => {
     const page = await site.browser.newPage();
-    await page.goto(site.url);
-    await zoomIn(page);
-    expect((await brightness(page, near)).min).toBeGreaterThan(LIT);
-    expect((await brightness(page, away)).max).toBeLessThan(DARK);
+    await replayed(page, site.url, leg, [-112, 39.3], 9);
+    for (const distance of [10, 14.2])
+      expect((await brightness(page, offLeg(distance))).min, `${distance} km`).toBeGreaterThan(LIT);
+    for (const distance of [25.8, 30])
+      expect((await brightness(page, offLeg(distance))).max, `${distance} km`).toBeLessThan(DARK);
     await page.close();
   });
 
   it("AC-7: the dark comes back after the browser drops the graphics", async () => {
     const page = await site.browser.newPage();
-    await page.goto(site.url);
-    await zoomIn(page);
+    await replayed(page, site.url, leg, [-112, 39.3], 9);
     await page.evaluate(async () => {
       const canvas = document.querySelector("canvas")!;
       const loss = canvas.getContext("webgl2")!.getExtension("WEBGL_lose_context")!;
@@ -124,9 +176,9 @@ describe("replay-prototype", () => {
       await new Promise((done) => canvas.addEventListener("webglcontextrestored", done));
     });
     // Lit ground first: a blank canvas is dark too.
-    const lit = async () => (await brightness(page, near)).min;
+    const lit = async () => (await brightness(page, offLeg(10))).min;
     await expect.poll(lit, { timeout: 10_000 }).toBeGreaterThan(LIT);
-    const dark = async () => (await brightness(page, away)).max;
+    const dark = async () => (await brightness(page, offLeg(30))).max;
     await expect.poll(dark, { timeout: 5_000 }).toBeLessThan(DARK);
     await page.close();
   });
@@ -157,47 +209,49 @@ describe("replay-prototype", () => {
     const first = await canvas.screenshot();
     const changed = async () => !first.equals(await canvas.screenshot());
     await expect.poll(changed, { timeout: 10_000 }).toBe(true);
-    expect(requests.some((u) => u.endsWith(".png"))).toBe(true); // terrain tiles
-    await zoomIn(page);
-    const { min, max } = await brightness(page, near);
-    expect(max - min, "hills shade the lit ground").toBeGreaterThan(10);
+    for (const name of ["state", "parks", "water", "roads", "towns"])
+      expect(requests).toContain(`${site.url}data/${name}.json`);
+    await page.evaluate(
+      (center) => void (globalThis as Handle).travelMap!.map.jumpTo({ center, zoom: 9 }),
+      points[0]!,
+    );
+    await drawn(page);
     const outside = requests.filter((u) => !u.startsWith(site.url) && !/^(data|blob):/.test(u));
     expect(outside).toEqual([]);
     expect(problems).toEqual([]);
   });
 
-  it("AC-3: ground midway along a jump stays dark while both ends are lit", async () => {
+  it("AC-3: ground midway along a jump stays dark while both ends are lit beside a faint arc", async () => {
     const page = await site.browser.newPage();
-    const [from, to] = [38.25, 38.8].map((lat) => ({ lon: -109.85, lat }));
-    // A 61 km flight, then 30 short hops, so the flight is over within seconds.
-    const hops = Array.from({ length: 31 }, (_, i) => ({ ...to!, lon: to!.lon + (i % 2) * 0.02 }));
-    const points = [from!, ...hops].map((place, i) => ({ ...place, time: i * 3_600_000 }));
-    await routed(page, { points, stops: [] });
-    await page.goto(site.url);
-    await page.waitForFunction(
-      (time) => ((globalThis as Handle).travelMap?.replay.position.time ?? -1) >= time,
-      points[1]!.time,
-      { timeout: 70_000 },
-    );
-    await page.evaluate(
-      () =>
-        void (globalThis as Handle).travelMap!.map.jumpTo({ center: [-109.85, 38.525], zoom: 9 }),
-    );
-    await drawn(page);
+    // A 122 km flight.
+    const [from, to] = [38.2, 39.3].map((lat) => ({ lon: -112, lat }));
+    await replayed(page, site.url, hopped(from!, to!), [-112, 38.75], 8);
     expect((await brightness(page, [...around(from!), ...around(to!)])).min).toBeGreaterThan(LIT);
-    const midway = [38.5, 38.525, 38.55].flatMap((lat) => around({ lon: -109.85, lat }));
+    const midway = [38.7, 38.75, 38.8].flatMap((lat) => around({ lon: -112, lat }));
     expect((await brightness(page, midway)).max).toBeLessThan(DARK);
+    // The arc bows west. These are corners of its straight pieces, away from both ends.
+    const arc = [8, 9, 10, 11, 12, 13, 14, 15, 16].map((k) => {
+      const [t, rise] = [k / 24, to!.lat - from!.lat];
+      return { lon: from!.lon - 0.6 * t * (1 - t) * rise, lat: from!.lat + t * rise };
+    });
+    const beside = arc.flatMap(({ lon, lat }) => [-1, 1].map((x) => ({ lon: lon + x / 40, lat })));
+    const faint = (await brightness(page, arc)).min;
+    expect(faint).toBeGreaterThan((await brightness(page, beside)).max + 15);
     await page.close();
   });
 
   /** Opens the site with something broken and returns what the alert says. */
-  async function alertAfter(breakIt: (page: Page) => Promise<unknown>) {
+  async function alertAfter(
+    breakIt: (page: Page) => Promise<unknown>,
+    then?: (page: Page) => Promise<unknown>,
+  ) {
     const page = await site.browser.newPage();
     await breakIt(page);
     await page.goto(site.url);
     const alert = page.getByRole("alert");
     await alert.waitFor({ state: "visible", timeout: 10_000 });
     const text = await alert.innerText();
+    await then?.(page);
     await page.close();
     return text;
   }
@@ -231,5 +285,78 @@ describe("replay-prototype", () => {
       }),
     );
     expect(text).toMatch(/needs WebGL 2/);
+  });
+
+  it("AC-6: says why when the dark layer's shader fails to link", async () => {
+    const text = await alertAfter((page) =>
+      page.addInitScript(() => {
+        const gl = WebGL2RenderingContext.prototype;
+        const real = gl.getProgramParameter;
+        gl.getProgramParameter = function (program, name) {
+          const ours = this.getAttachedShaders(program)?.some((shader) =>
+            this.getShaderSource(shader)?.includes("uniform vec4 edges;"),
+          );
+          return ours && name === this.LINK_STATUS ? false : real.call(this, program, name);
+        };
+      }),
+    );
+    expect(text).toMatch(/could not draw the map/);
+  });
+
+  it("AC-8: draws the state border, water, parks, roads and town names, all under the dark", async () => {
+    const page = await site.browser.newPage();
+    await page.goto(site.url);
+    await page.waitForFunction(() => (globalThis as Handle).travelMap);
+    await drawn(page);
+    const { order, layers } = await page.evaluate(() => {
+      const { map } = (globalThis as Handle).travelMap!;
+      return { order: map.getLayersOrder(), layers: map.getStyle().layers };
+    });
+    expect(order.at(-1)).toBe("overlay");
+    await setShown(page, ["overlay"], false); // no dark and no movement: a still picture
+    const full = await picture(page);
+    expect(await picture(page), "a still picture").toBe(full);
+    for (const source of ["state", "water", "parks", "roads", "towns"]) {
+      const ids = layers.flatMap((l) => ("source" in l && l.source === source ? [l.id] : []));
+      expect(ids, `layers of ${source}`).not.toEqual([]);
+      await setShown(page, ids, false);
+      expect(await picture(page), `pixels from ${source}`).not.toBe(full);
+      await setShown(page, ids, true);
+    }
+    await page.close();
+  });
+
+  it("AC-8: shows the map data credits on narrow and wide screens", async () => {
+    for (const width of [360, 1280]) {
+      const page = await site.browser.newPage({ viewport: { width, height: 720 } });
+      await page.goto(site.url);
+      await page.waitForFunction(() => (globalThis as Handle).travelMap);
+      await drawn(page);
+      for (const name of [/OpenStreetMap contributors/, /Overture Maps Foundation/, /TomTom/]) {
+        const credit = page.getByText(name).last();
+        const box = (await credit.isVisible()) ? await credit.boundingBox() : null;
+        const { x, y, width: wide, height } = box ?? { x: -1, y: -1, width: 0, height: 0 };
+        const inside = x >= 0 && y >= 0 && x + wide <= width && y + height <= 720;
+        expect(inside, `${name} shown in full at ${width} px`).toBe(true);
+      }
+      expect(await page.getByText(/USGS/).count()).toBe(0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      await page.close();
+    }
+  });
+
+  it("AC-8: says part of the map is missing, and carries on replaying", async () => {
+    for (const file of ["**/data/water.json", "**/data/roads.json"]) {
+      const text = await alertAfter(
+        (page) => page.route(file, (route) => route.fulfill({ status: 404 })),
+        async (page) => {
+          const position = () =>
+            page.evaluate(() => JSON.stringify((globalThis as Handle).travelMap?.replay.position));
+          const before = await position();
+          await expect.poll(position, { timeout: 5_000 }).not.toBe(before);
+        },
+      );
+      expect(text, file).toMatch(/part of the map could not be loaded/i);
+    }
   });
 });

@@ -30,5 +30,4 @@ docs/harness-bootstrap-prompt.md
 /.claude/workflows
 
 # Region data: fetched or generated, not hand-formatted.
-packages/web/public/data/terrain/
-packages/web/public/data/journey.json
+packages/web/public/data/*.json

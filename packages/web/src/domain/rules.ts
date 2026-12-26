@@ -1,9 +1,9 @@
 /** How long a replay lasts, whatever the journey's length. */
 export const REPLAY_SECONDS = 60;
 /** Ground this close to the travelled path is fully clear. */
-export const CLEAR_KM = 2;
+export const CLEAR_KM = 15;
 /** The clearing fades to dark at this distance. */
-export const EDGE_KM = 3;
+export const EDGE_KM = 25;
 /** A longer leg than this is a jump, such as a flight: it clears nothing. */
 export const JUMP_KM = 50;
 /** Points this close to where a stay began are part of it. */

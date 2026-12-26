@@ -6,7 +6,7 @@
 
 ## Status
 
-- **Exists:** `packages/web`, a dark map of Moab that clears as a made-up path replays. The harness, copied from `sam-bush-projects/ai-bootstrap`: specs, checks and CI, test tiers, subagents, skills, hooks, GitHub MCP server, PR loop, guardrails, learning loop, setup check and handoffs (see Architecture map).
+- **Exists:** `packages/web`, a dark map of Utah that clears as a made-up path replays. The harness, copied from `sam-bush-projects/ai-bootstrap`: specs, checks and CI, test tiers, subagents, skills, hooks, GitHub MCP server, PR loop, guardrails, learning loop, setup check and handoffs (see Architecture map).
 - **Planned:** the product, one approved spec at a time. Now: the rest of the replay prototype (`docs/specs/replay-prototype.md`).
 
 ## Commands
