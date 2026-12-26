@@ -347,12 +347,8 @@ describe("replay-prototype", () => {
 
   it("AC-8: says part of the map is missing, and carries on replaying", async () => {
     for (const file of ["**/data/water.json", "**/data/roads.json"]) {
-      let failures = 0; // only the first request fails
       const text = await alertAfter(
-        (page) =>
-          page.route(file, (route) =>
-            failures++ ? route.continue() : route.fulfill({ status: 404 }),
-          ),
+        (page) => page.route(file, (route) => route.fulfill({ status: 404 })),
         async (page) => {
           const position = () =>
             page.evaluate(() => JSON.stringify((globalThis as Handle).travelMap?.replay.position));
