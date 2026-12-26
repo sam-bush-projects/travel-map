@@ -21,4 +21,4 @@ Since: 2026-12-25
 | #115        | adapted | #32  | Slice 1 of `evidence-based-recommendations`. The exempt list names this repo's own specs.          |
 | #116        | adapted | #34  | Slice 2 of `evidence-based-recommendations`. Only docs differ: handoff, `docs/evidence.md`.        |
 | #117        | adapted | #36  | Slice 3 of `evidence-based-recommendations`. `retro` step 1 also covers a retro with no measures.  |
-| #104        | adapted |      | Rules only, with no red-run exception. `retro-collect-accuracy` (spec only) comes with #106.       |
+| #104        | adapted | #37  | Rules only, with no red-run exception. `retro-collect-accuracy` (spec only) comes with #106.       |
