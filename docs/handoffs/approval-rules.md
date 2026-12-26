@@ -19,7 +19,7 @@ Written and reviewed by the main session, 2026-12-26, from the merged diff of te
 
 | #   | State     | Branch                         | PR  |
 | --- | --------- | ------------------------------ | --- |
-| 1   | in review | `claude/project-thread-35wf6c` |     |
+| 1   | in review | `claude/project-thread-35wf6c` | #16 |
 
 ## Next session
 
