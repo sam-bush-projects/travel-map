@@ -14,11 +14,12 @@ export interface AgentRule {
 const READ = ["Read", "Grep", "Glob"];
 const EDIT = ["Edit", "Write"];
 
-/** The four agents from docs/specs/subagents.md. */
+/** The agents from docs/specs/subagents.md and docs/specs/refactor-step.md. */
 export const AGENT_RULES: Record<string, AgentRule> = {
   planner: { tools: READ, readOnly: true, maxTurns: 30 },
   "test-writer": { tools: [...READ, ...EDIT, "Bash"], readOnly: false, maxTurns: 40 },
   implementer: { tools: [...READ, ...EDIT, "Bash"], readOnly: false, maxTurns: 60 },
+  refactorer: { tools: [...READ, ...EDIT, "Bash"], readOnly: false, maxTurns: 30 },
   reviewer: { tools: [...READ, "Bash"], readOnly: true, maxTurns: 30 },
 };
 
