@@ -70,17 +70,17 @@ Each step is one pull request.
 
 ## Slices
 
-| #   | State       | Branch                       | PR  |
-| --- | ----------- | ---------------------------- | --- |
-| 1   | merged      | replay-prototype-slice-1     | #5  |
-| 2   | merged      | claude/project-thread-9pdq21 | #7  |
-| 3   | not started |                              |     |
-| 4   | not started |                              |     |
-| 5   | not started |                              |     |
+| #   | State       | Branch                           | PR  |
+| --- | ----------- | -------------------------------- | --- |
+| 1   | merged      | replay-prototype-slice-1         | #5  |
+| 2   | merged      | claude/project-thread-9pdq21     | #7  |
+| 3   | in review   | claude/project-thread-bljsjk-map |     |
+| 4   | not started |                                  |     |
+| 5   | not started |                                  |     |
 
 ## Next session
 
-Start line: `Build slice 3 of docs/specs/replay-prototype.md`, in a new session from latest main.
+Start line: `Build slice 4 of docs/specs/replay-prototype.md`, in a new session from latest main.
 
 Read: this file and the spec.
 
@@ -91,4 +91,6 @@ Lessons:
 - `positionAt()`, `clearnessAt()` and the overlay must agree when points share a time. Change them together.
 - Slice 4 should count `stops` as stays: `buildTimeline()` only looks at points today.
 - Slice 5 should pause the replay clock while the tab is hidden, so it doesn't jump ahead.
+- Slice 3 shipped as two PRs, because the tests, the data script and the look were about 660 lines together.
+- Town labels are dark text. Tests hide symbol layers before they sample brightness. Icons in slice 4 need the same.
 - Slice 1 broke the line cap because the overlay is about 230 lines. Expect the same for any drawing code.

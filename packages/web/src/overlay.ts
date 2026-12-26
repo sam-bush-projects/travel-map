@@ -54,8 +54,8 @@ void main() {
   if (trail) {
     vec2 line = texture(image, screen).rg;
     float glow = line.g * line.g * 0.75;
-    vec4 amber = vec4(vec3(1.0, 0.66, 0.24) * glow, glow);
-    color = vec4(vec3(1.0, 0.96, 0.88) * line.r, line.r) + amber * (1.0 - line.r);
+    vec4 halo = vec4(vec3(0.35, 0.62, 1.0) * glow, glow);
+    color = vec4(vec3(0.10, 0.45, 0.91) * line.r, line.r) + halo * (1.0 - line.r);
   } else {
     bool inside = uv == clamp(uv, 0.0, 1.0);
     float dark = 0.93 * (1.0 - (inside ? texture(image, uv).r : 0.0));
@@ -106,7 +106,10 @@ function canvas(gl: WebGL2RenderingContext) {
 export function overlay(map: Map, timeline: Timeline, second: () => number): CustomLayerInterface {
   const origin = mercator(timeline.points[0]!);
   const local = (place: Place) => mercator(place).map((v, i) => v - origin[i]!) as [number, number];
-  const kmUnit = kmPerUnit(timeline.points[0]!.lat);
+  // One scale for the whole map, taken at the path's middle latitude. Over Utah's 5 degrees the
+  // drawn clearing is off by about 4% at the north and south ends.
+  const lats = timeline.points.map((p) => p.lat);
+  const kmUnit = kmPerUnit((Math.min(...lats) + Math.max(...lats)) / 2);
   const nodes = timeline.points.map((p) => [...local(p), p.at]);
   // A jump clears as clearnessAt says: only its arrival, as a leg of no length. So does the start.
   const legs = nodes.flatMap((b, i) => [
@@ -224,7 +227,7 @@ export function overlay(map: Map, timeline: Timeline, second: () => number): Cus
       trail.clear(width, height);
       const px = 1 / (512 * 2 ** map.getZoom()); // one screen pixel in Mercator units
       const matrix = fromOrigin(args);
-      draw(matrix, 9 * px, [0.7 * px, 1.7 * px, 0, 9 * px]);
+      draw(matrix, 9 * px, [1.6 * px, 2.6 * px, 0, 9 * px]);
       draw(matrix, 3 * px, [-2, -1, -2.5 * px, 3 * px], jumps); // no solid line, a weak glow
       // The head: one leg of no length, at the current position.
       const head = local(positionAt(timeline, now));

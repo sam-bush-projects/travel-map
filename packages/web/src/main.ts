@@ -5,8 +5,9 @@ import { parseJourney } from "./domain/journey.js";
 import { buildTimeline, positionAt } from "./domain/replay.js";
 import { REPLAY_SECONDS } from "./domain/rules.js";
 import { overlay } from "./overlay.js";
+import { baseStyle } from "./style.js";
 
-const REGION: [number, number, number, number] = [-110.3, 38.1, -109.1, 39.0];
+const REGION: [number, number, number, number] = [-114.1, 36.95, -109.0, 42.05];
 // Absolute URLs: the site sits under a sub-path, and the blob worker can't resolve relative ones.
 const data = new URL("data/", document.baseURI).href;
 
@@ -60,8 +61,8 @@ const options: MapOptions = {
   container: "map",
   bounds: REGION,
   fitBoundsOptions: { padding: 16 },
-  minZoom: 7,
-  maxZoom: 13,
+  minZoom: 5,
+  maxZoom: 11,
   pixelRatio: Math.min(devicePixelRatio, 2),
   fadeDuration: 0,
   renderWorldCopies: false,
@@ -70,37 +71,13 @@ const options: MapOptions = {
   touchPitch: false,
   attributionControl: {
     compact: false,
-    customAttribution:
-      '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Terrain: Mapzen, USGS</a>',
+    customAttribution: [
+      '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>',
+      '<a href="https://overturemaps.org">Overture Maps Foundation</a>',
+      '<a href="https://docs.overturemaps.org/attribution/">TomTom</a>',
+    ].join(", "),
   },
-  style: {
-    version: 8,
-    sources: {
-      terrain: {
-        type: "raster-dem",
-        encoding: "terrarium",
-        tiles: [`${data}terrain/{z}/{x}/{y}.png`],
-        tileSize: 256,
-        minzoom: 8,
-        maxzoom: 11,
-        bounds: REGION,
-      },
-    },
-    layers: [
-      { id: "ground", type: "background", paint: { "background-color": "#8a7f68" } },
-      {
-        id: "hills",
-        type: "hillshade",
-        source: "terrain",
-        paint: {
-          "hillshade-exaggeration": 0.6,
-          "hillshade-shadow-color": "#3f3328",
-          "hillshade-highlight-color": "#d8c7a0",
-          "hillshade-accent-color": "#5a4a38",
-        },
-      },
-    ],
-  },
+  style: baseStyle(data),
 };
 let map: Map;
 try {
@@ -114,6 +91,14 @@ map.keyboard.disableRotation();
 let second = 0;
 const replay = { position: positionAt(timeline, 0) };
 Object.assign(globalThis, { travelMap: { map, replay } });
+
+// A map file that fails to load leaves a gap, and the replay carries on.
+map.on("error", (event) => {
+  console.error(event.error);
+  if (!("sourceId" in event) || failed) return;
+  alert.textContent = "Part of the map could not be loaded. Reload the page to try again.";
+  alert.hidden = false;
+});
 
 // Dark before the first paint, and again when a lost graphics context brings a new style.
 map.on("style.load", () => {
