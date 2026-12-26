@@ -24,7 +24,7 @@ Product-owner decisions that apply across layers. Spec-level decisions live in e
 | Date       | Decision                                                                                                                                  |
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
 | 2026-12-09 | The repo is a reusable harness template.                                                                                                  |
-| 2026-12-09 | Stack: TypeScript, Node 22, pnpm workspaces.                                                                                              |
+| 2026-12-09 | Stack: TypeScript, Node 22, pnpm workspaces. Node version superseded 2026-12-26.                                                          |
 | 2026-12-09 | AI reviewer: `anthropics/claude-code-action` with an `ANTHROPIC_API_KEY` secret. Superseded 2026-12-11.                                   |
 | 2026-12-11 | Reviews run in session. The CI reviewer is an opt-in example (`ai-review` label) on a subscription token (`CLAUDE_CODE_OAUTH_TOKEN`).     |
 | 2026-12-09 | CODEOWNERS `* @sbush92`; review requested, not required (single maintainer).                                                              |
@@ -38,6 +38,7 @@ Product-owner decisions that apply across layers. Spec-level decisions live in e
 | 2026-12-13 | Human setup lives in one ledger, `docs/setup.md`, with a verify command per step. A `setup-check` script is proposed to verify it.        |
 | 2026-12-25 | `travel-map` copied from `sam-bush-projects/ai-bootstrap` (template PR 91). Public repo in `sam-bush-projects`; TypeScript, Node, pnpm.   |
 | 2026-12-25 | Agent sessions run in claude.ai project threads and on the `claude` VM.                                                                   |
+| 2026-12-26 | Node 26 (active LTS) replaces Node 22, to match the template and the other projects.                                                      |
 
 ## Repository facts
 
