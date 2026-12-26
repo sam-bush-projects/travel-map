@@ -214,4 +214,36 @@ describe("evidence-based-recommendations", () => {
     for (const part of ["Trend source max age", "default:", "(recommended)", "Should fix"])
       expect(step).toContain(part);
   });
+
+  it("AC-7: the retro template tables each lesson's retro:collect measure and this week's value", () => {
+    const changes = flat(sectionText(read("docs/retros/_template.md"), "Changes made"));
+    expect(changes).toContain("| Lesson | Measure | This week |");
+    expect(changes, "the measure is a collector column").toContain("retro:collect");
+  });
+
+  it("AC-7: the retro template's Data compares each measure with the previous retro", () => {
+    const data = sectionText(read("docs/retros/_template.md"), "Data");
+    expect(flat(data)).toContain("| Lesson | Measure | Value then | Value now |");
+    const lines = data.split("\n");
+    const line = lines.find((text) => /\b(previous|last)\b[^.]*\bretro\b/i.test(text));
+    expect(line, "a Data line names the previous retro").toBeDefined();
+    expect(line).toMatch(/\bmeasure/i);
+  });
+
+  it.each([
+    [
+      "names each lesson's column and its value this week",
+      [/\blesson/i, /retro:collect/, /\bcolumn\b/i, /\bvalue\b/i, /\bthis week\b/i],
+    ],
+    [
+      "compares the value with the previous retro's",
+      [/\bcompare/i, /\b(previous|last)\b[^.]*\bretro\b/i, /\b(measure|value)/i],
+    ],
+  ])("AC-7: a retro step %s", (name, wanted) => {
+    const steps = sectionText(read(".claude/skills/retro/SKILL.md"), "Steps")
+      .split(/^(?=\d+\. )/m)
+      .map(flat);
+    const found = steps.some((step) => wanted.every((part) => part.test(step)));
+    expect(found, `one Steps item ${name}`).toBe(true);
+  });
 });
