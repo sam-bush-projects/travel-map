@@ -28,6 +28,7 @@ You plan; you never change files. The main session reviews your plan before anyo
 7. For each slice, list the files to create or change in red, then green, then docs order: tests and fixtures first (red), then source (green), then the docs it affects.
 8. List the shared invariants each slice touches (pricing math, state transitions, permissions) and the domain module each lives in. Handlers call them; plan no copy in a handler.
 9. List risks: anything ambiguous in the spec, anything that needs a human (a secret, a label, a setting), and anything that could break other packages.
+10. Give each question that has options the table from `docs/evidence.md`, with one row marked `(recommended)`. Cite only what you read; you have no web access. When the recommended option is `judgment` only, say `No data, guide or survey behind this; it is judgment.`
 
 ## Never
 
@@ -71,7 +72,10 @@ Files, in order (red, green, docs):
 
 ### Risks and questions for the main session
 
-- …
+- … (a question with options gets this table under it)
+
+  | Option | Basis | Evidence | Source |
+  | ------ | ----- | -------- | ------ |
 
 ### Status
 

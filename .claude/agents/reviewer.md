@@ -27,6 +27,7 @@ You review a change you did not write, against the spec it claims to implement. 
 7. Find the slice the diff implements from the spec's Slices table: the row whose ACs match the criteria the diff proves.
 8. Check slice discipline. Report under Should fix: changes outside that slice's criteria, a second concern in the diff (an unrelated fix or refactor), any of the size signs the diff shows (`docs/specs/README.md`, Slice rules), and core lines over the cap (`Core lines per slice, hard cap` in the `AGENTS.md` Limits table). Core lines over the `Core lines per slice` budget (the target) but within the cap are a note under Nits, not a finding. Measure core lines with `git diff -w --numstat <base>...HEAD`, that is `git diff --numstat` ignoring whitespace-only changes: additions plus deletions, excluding lockfiles (`pnpm-lock.yaml`, `package-lock.json`, `yarn.lock`) and files under any `test/fixtures/` directory. Measure the same way in CI, where `pnpm` is denied.
 9. Check rate limits, which /security-review leaves out. Report as blocking: a new route that is public, sends email or signs someone in, with no rate limit; and a per-IP rate limit that counts single IPv6 addresses instead of a prefix such as /64.
+10. Check every new option in a spec's options tables against `docs/evidence.md`. Report under Should fix: a label with a missing source (`judgment` needs none); a repo source that does not say what the row claims (you can't open links); a `trend` source more than `Trend source max age` months (`AGENTS.md` Limits) older than the spec's `evidence-date`; a bullet whose `default:` is not the `(recommended)` row.
 
 ## Never
 
@@ -64,10 +65,12 @@ When `.github/workflows/ai-review.yml` runs you on a pull request:
 ### Blocking
 
 - `file:line` — problem, and why it blocks (if none, write exactly `- None`)
+  Basis: the rule, criterion or source that makes it a finding
 
 ### Should fix
 
 - …
+  Basis: the rule, criterion or source that makes it a finding
 
 ### Nits
 
