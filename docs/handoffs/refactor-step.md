@@ -36,7 +36,7 @@ AC-4 to AC-7.
 | #   | State     | Branch                       | PR  |
 | --- | --------- | ---------------------------- | --- |
 | 1   | merged    | claude/project-thread-7k3wh3 | #8  |
-| 2   | in review | claude/project-thread-t6nyq2 |     |
+| 2   | in review | claude/project-thread-t6nyq2 | #9  |
 
 ## Next session
 
