@@ -60,7 +60,7 @@ Reviewed 2026-12-26 by the main session. Each starts from the template's merged 
 | 1   | merged      | in the template copy           |     |
 | 2   | merged      | `claude/project-thread-st6192` | #12 |
 | 3   | not started |                                |     |
-| 4   | in review   | `claude/project-thread-st6192` |     |
+| 4   | merged      | `claude/project-thread-st6192` | #13 |
 
 ## Next session
 
@@ -71,7 +71,7 @@ Read: the spec, `.github/workflows/ai-review.yml`, `.claude/agents/reviewer.md` 
 Lessons:
 
 - `AGENTS.md` has 199 lines and a test allows fewer than 200: the next added line needs one removed.
-- To do: condition 4 of `docs/specs/agent-queue.md` needs a note on the "newer success" rule, in its own PR.
+- AC-10 passed live on PR 13, 2026-12-26, commit `8dcfdec`. Without the `Reviewer (in session)` line the check went red ([run](https://github.com/sam-bush-projects/travel-map/actions/runs/51927659490)) and `pnpm pr:queue 13` printed `not queued: check "review-verdicts" finished as failure`. With the line back, a new run on the same commit was green ([run](https://github.com/sam-bush-projects/travel-map/actions/runs/51927756534)) and the command no longer named it. Slice 3 copies this into the spec's Live procedure results.
 - After a re-check with `--base` says "not needed", the PR line keeps its earlier verdict. Slice 2's check uses the whole branch, so it accepts that.
 - An agent in a project thread can start /security-review itself (seen while building slice 1, Claude Code 2.1.358).
 - AC-5 of slice 1 runs after merge: `docs/setup.md`, Pending live procedures.

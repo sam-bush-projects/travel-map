@@ -34,7 +34,7 @@ The merge queue is on, but only a human may use it: `AGENTS.md` says "agents nev
 1. The PR is open, not a draft, comes from the same repository and targets the default branch.
 2. The live rules for that branch include `merge_queue`. Without a queue, the same call could merge the PR directly, so the script refuses.
 3. The PR has no conflict with its base, and has the approving reviews the live rules require (`main` requires 0 today, but also sets `require_extra_approval_for_unattributed_changes`; slice 1's plan checks what that does before it fixes this rule).
-4. Every check run on the PR's head commit has finished as `success`, `neutral` or `skipped`, no commit status is pending or failing, and every required check is among them. This covers checks that are not required, which the queue would not wait for. One exception: a replaced `cancelled` run (Decisions, 2026-12-23).
+4. Every check run on the PR's head commit has finished as `success`, `neutral` or `skipped`, no commit status is pending or failing, and every required check is among them. This covers checks that are not required, which the queue would not wait for. Three exceptions: a replaced `cancelled` run (Decisions, 2026-12-23), a red run that a newer `success` replaced, and a `review-verdicts` check that only skipped, which does not pass (Decisions, 2026-12-26).
 
 It then queues the PR with GitHub's `enablePullRequestAutoMerge` mutation and the head commit it checked (`expectedHeadOid`). On a branch with a queue, GitHub adds a PR whose required checks passed to the queue; `gh pr merge` does the same. Cloud sessions refuse GraphQL, so there the script uses `PUT repos/{owner}/{repo}/pulls/<n>/ccr/auto_merge`, after reading the head commit again. If it changed, on either route, the script exits 1 with `pr-queue: not queued: head commit changed while checking`.
 
@@ -84,6 +84,8 @@ Product-owner decisions, dated.
   - The `merge` and `auto-merge` guard messages name `pnpm pr:queue` too (AC-6).
 - 2026-12-23: Slice 1 plan approved. A `cancelled` check run is ignored when a newer run with the same name and app finished as `success`, `neutral` or `skipped`; one with no such newer run still blocks, and an older failure blocks unless its job was re-run (GitHub then returns only the re-run). This narrows condition 4: `pr-conflicts.yml` cancels runs across PRs, so a green PR can carry a replaced cancelled run (#70).
 - 2026-12-23: `require_extra_approval_for_unattributed_changes` has no effect when 0 approvals are required (GitHub docs), as on `main`. Above 0, the script adds one approval for a PR opened by a bot, counts only reviews by an owner, member or collaborator, and refuses a PR with changes requested.
+
+- 2026-12-26: Two changes to condition 4 from `review-verdicts`. A finished red run no longer blocks when a newer run with the same name and app ended in `success` (its AC-9). This replaces "an older failure blocks" above; cancelled runs keep the 2026-12-23 rule. A PR not opened by Dependabot whose `review-verdicts` runs include no `success` is refused (its AC-14, approved by Sam 2026-12-26).
 
 ## Dependencies
 

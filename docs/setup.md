@@ -96,5 +96,5 @@ These rows came with the template. They prove the harness itself, and `sam-bush-
 | context-budget         | AC-5        | Read `merge-guard.mjs`; an `InstructionsLoaded` hook logs `hooks.md`         | done 2026-12-23 (container hook log, cloud thread)  |
 | grill-me               | AC-5        | `/grill-me <idea>` with a real idea in Claude Code in this repo, after merge | pending                                             |
 | review-verdicts        | AC-5        | A scratch branch with an unsafe workflow; start at `open-pr` step 7          | pending                                             |
-| review-verdicts        | AC-10       | Remove, then restore, the `Reviewer (in session)` line of an open PR         | pending                                             |
+| review-verdicts        | AC-10       | Remove, then restore, the `Reviewer (in session)` line of an open PR         | done 2026-12-26 (PR 13)                             |
 | refactor-step          | AC-8        | The next slice built with `/implement-spec`, after slice 1 merges            | done 2026-12-26                                     |
