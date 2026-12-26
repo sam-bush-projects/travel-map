@@ -96,13 +96,15 @@ function approvalsRequired(pr, rules) {
 }
 
 /**
- * Check runs and commit statuses that have not passed, and required checks that are missing.
+ * Check runs and commit statuses that have not passed, required checks that are missing, and a
+ * `review-verdicts` check that never succeeded.
+ * @param {any} pr
  * @param {any[]} rules
  * @param {any[]} runs
  * @param {any[]} statuses
  * @returns {string[]}
  */
-function checkReasons(rules, runs, statuses) {
+function checkReasons(pr, rules, runs, statuses) {
   // A red run does not block once a newer run of the same check by the same app succeeded, so an
   // edited PR description can clear `review-verdicts`. `pr-conflicts.yml` cancels runs across PRs,
   // so for a cancelled run any newer passing one will do.
@@ -115,12 +117,21 @@ function checkReasons(rules, runs, statuses) {
         (other.conclusion === "success" ||
           (run.conclusion === "cancelled" && PASSED.has(other.conclusion))),
     );
+  const blocks = (/** @type {any} */ run) =>
+    run.status !== "completed" || (!PASSED.has(run.conclusion) && !replaced(run));
   const reasons = [];
   for (const run of runs) {
     if (run.status !== "completed") reasons.push(`check "${run.name}" has not finished`);
-    else if (!PASSED.has(run.conclusion) && !replaced(run)) {
-      reasons.push(`check "${run.name}" finished as ${run.conclusion}`);
-    }
+    else if (blocks(run)) reasons.push(`check "${run.name}" finished as ${run.conclusion}`);
+  }
+  // A skipped `review-verdicts` run read no verdict line. The workflow always skips Dependabot; a
+  // red or running run already has its line above.
+  const verdicts = runs.filter((run) => run.name === "review-verdicts");
+  const unjudged = verdicts.every((run) => run.conclusion !== "success" && !blocks(run));
+  if (verdicts.length && unjudged && pr.user.login !== "dependabot[bot]") {
+    reasons.push(
+      'check "review-verdicts" never succeeded on this commit: edit the PR description to run it again',
+    );
   }
   for (const { context, state } of statuses) {
     if (state !== "success") reasons.push(`commit status "${context}" is ${state}`);
@@ -172,7 +183,7 @@ function notReadyReasons({ pr, rules, reviews, runs, statuses }) {
     const blocking = by("CHANGES_REQUESTED");
     if (blocking.length) reasons.push(`changes requested by ${blocking.join(", ")}`);
   }
-  return [...reasons, ...checkReasons(rules, runs, statuses)];
+  return [...reasons, ...checkReasons(pr, rules, runs, statuses)];
 }
 
 /**

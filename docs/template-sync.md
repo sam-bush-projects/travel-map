@@ -10,5 +10,6 @@ Since: 2026-12-25
 | #93         | adapted | #8   | Bootstrap prompt left out; the note on five agents is in `refactor-step.md`, not `subagents.md`.   |
 | #100        | adapted | #8   | Fixes #93, so it ships with it (Sam, 2026-12-26). Bootstrap prompt left out.                       |
 | #95         | adapted | #9   | `AGENTS.md` trimmed to fit its caps. The PR template and `open-pr` gain only the `Refactor:` line. |
-| #94         | adapted |      | Slice 2 of `review-verdicts`. The note in `agent-queue.md` follows in its own docs PR.             |
-| #102        | adapted |      | Ships with #94. Parser from job-alerts #179, plus comments on a bullet or in a quote.              |
+| #94         | adapted | #12  | Slice 2 of `review-verdicts`. The note in `agent-queue.md` follows in its own docs PR.             |
+| #102        | adapted | #12  | Ships with #94. Parser from job-alerts #179, plus comments on a bullet or in a quote.              |
+| #103        | ported  |      | Slice 4 of `review-verdicts`, its own PR: with #94 and #102 it passes the 600-line cap.            |

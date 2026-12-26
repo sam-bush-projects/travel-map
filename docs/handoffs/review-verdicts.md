@@ -58,15 +58,15 @@ Reviewed 2026-12-26 by the main session. Each starts from the template's merged 
 | #   | State       | Branch                         | PR  |
 | --- | ----------- | ------------------------------ | --- |
 | 1   | merged      | in the template copy           |     |
-| 2   | in review   | `claude/project-thread-st6192` |     |
+| 2   | merged      | `claude/project-thread-st6192` | #12 |
 | 3   | not started |                                |     |
-| 4   | not started |                                |     |
+| 4   | in review   | `claude/project-thread-st6192` |     |
 
 ## Next session
 
-Start line: `Build slice 4 of docs/specs/review-verdicts.md`, from latest main, after slice 2 has merged. Then slice 3, the port of template PR 96, in its own session.
+Start line: `Build slice 3 of docs/specs/review-verdicts.md`, in a new session from latest main, after slice 4 has merged. It ports template PR 96.
 
-Read: the spec, `scripts/pr-queue.mjs` and `packages/harness/test/pr-queue.test.ts`.
+Read: the spec, `.github/workflows/ai-review.yml`, `.claude/agents/reviewer.md` and `packages/harness/test/review-verdicts.test.ts`.
 
 Lessons:
 
