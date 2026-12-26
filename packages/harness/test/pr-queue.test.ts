@@ -290,4 +290,48 @@ describe("review-verdicts", () => {
   ])("AC-9: refuses when the newer run %s", (_, edit, ...reasons) =>
     expectRefused(run(edit), ...reasons),
   );
+
+  const verdicts = (id: number, conclusion: string | null) =>
+    check(id, conclusion, "review-verdicts");
+  const dependabot = pr({ user: { login: "dependabot[bot]", type: "Bot" } });
+  const onlySkipped = runs(verdicts(2, "skipped"));
+  const rerun = /"review-verdicts".*edit.*description/i;
+
+  it.each<[string, Edit]>([
+    ["only skipped", onlySkipped],
+    ["skipped more than once", runs(verdicts(3, "skipped"), verdicts(2, "skipped"))],
+    ["only neutral", runs(verdicts(2, "neutral"))],
+    ["cancelled, then skipped", runs(verdicts(3, "skipped"), verdicts(2, "cancelled"))],
+    ["only skipped, on another bot's PR", both(byBot, onlySkipped)],
+  ])("AC-14: refuses when the review-verdicts runs are %s", (_, edit) =>
+    expectRefused(run(edit), rerun),
+  );
+
+  it.each<[string, Edit]>([
+    ["succeeded, then skipped", runs(verdicts(3, "skipped"), verdicts(2, "success"))],
+    ["skipped, then succeeded", runs(verdicts(3, "success"), verdicts(2, "skipped"))],
+    ["only skipped, on Dependabot's PR", both(dependabot, onlySkipped)],
+    ["absent", runs()],
+  ])("AC-14: queues when the review-verdicts runs are %s", (_, edit) => expectQueued(run(edit)));
+
+  it.each<[string, Edit, RegExp]>([
+    [
+      "red, then skipped",
+      runs(verdicts(3, "skipped"), verdicts(2, "failure")),
+      /"review-verdicts" finished as failure/,
+    ],
+    [
+      "still running",
+      runs(verdicts(3, null), verdicts(2, "skipped")),
+      /"review-verdicts" has not finished/,
+    ],
+    ["cancelled", runs(verdicts(2, "cancelled")), /"review-verdicts" finished as cancelled/],
+    [
+      "red, on Dependabot's PR",
+      both(dependabot, runs(verdicts(2, "failure"))),
+      /"review-verdicts" finished as failure/,
+    ],
+  ])("AC-14: gives one reason when review-verdicts is %s", (_, edit, reason) =>
+    expectRefused(run(edit), reason),
+  );
 });
