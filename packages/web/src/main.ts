@@ -1,9 +1,9 @@
 import { Map, setWorkerUrl, type MapOptions } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerFile from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+import { replayControls } from "./controls.js";
 import { parseJourney } from "./domain/journey.js";
 import { buildTimeline, positionAt } from "./domain/replay.js";
-import { REPLAY_SECONDS } from "./domain/rules.js";
 import { iconLayer, type Landmark } from "./icons.js";
 import { overlay } from "./overlay.js";
 import { baseStyle } from "./style.js";
@@ -14,10 +14,12 @@ const data = new URL("data/", document.baseURI).href;
 
 const alert = document.querySelector<HTMLElement>('[role="alert"]')!;
 let failed = false;
+let player: ReturnType<typeof replayControls> | null = null; // made once there is a journey
 
 /** Says why there is no replay, and stops it. */
 function show(error: unknown) {
   failed = true;
+  player?.disable();
   const reason = error instanceof Error ? error.message : String(error);
   alert.textContent = `The replay can't be shown. ${reason}`;
   alert.hidden = false;
@@ -112,11 +114,15 @@ try {
 map.touchZoomRotate.disableRotation();
 map.keyboard.disableRotation();
 
-let second = 0;
-const replay = { position: positionAt(timeline, 0) };
+player = replayControls(timeline, (position) => {
+  replay.position = position;
+  icons.update();
+  map.triggerRepaint();
+});
+const replay = { position: positionAt(timeline, player.second()) };
 Object.assign(globalThis, { travelMap: { map, replay } });
 
-const icons = iconLayer(map, timeline, stops, () => second);
+const icons = iconLayer(map, timeline, stops, player.second);
 landmarks.then(icons.addLandmarks).catch(missing);
 
 // A map file that fails to load leaves a gap, and the replay carries on.
@@ -128,21 +134,12 @@ map.on("error", (event) => {
 // Dark before the first paint, and again when a lost graphics context brings a new style.
 map.on("style.load", () => {
   try {
-    drawing(() => map.addLayer(overlay(map, timeline, () => second)));
+    drawing(() => map.addLayer(overlay(map, timeline, player.second)));
     icons.add();
   } catch (error) {
     show(error);
   }
 });
 map.once("load", () => {
-  const start = performance.now();
-  const frame = () => {
-    if (failed) return;
-    second = Math.min(REPLAY_SECONDS, (performance.now() - start) / 1000);
-    replay.position = positionAt(timeline, second);
-    icons.update();
-    map.triggerRepaint();
-    if (second < REPLAY_SECONDS) requestAnimationFrame(frame);
-  };
-  requestAnimationFrame(frame);
+  if (!failed) player.start();
 });

@@ -84,7 +84,7 @@ Each step is one pull request, except 3 and 5, which are two each.
 ### Details for the agents
 
 - **Test titles:** inside `describe("replay-prototype")`, one `it("AC-n: …")` per criterion or case.
-- **Domain modules** (`packages/web/src/domain/`): `rules.ts` (constants), `geo.ts` (Mercator, km distance), `replay.ts` (`buildTimeline()`, `positionAt()`), `reveal.ts` (`clearness()`, `clearnessAt()`), `journey.ts` (`parseJourney()`, slice 2), `icons.ts` (`litFrom()`, `isLit()`, slice 4). No DOM, MapLibre or clock in them. `src/main.ts` owns the frame loop.
+- **Domain modules** (`packages/web/src/domain/`): `rules.ts` (constants), `geo.ts` (Mercator, km distance), `replay.ts` (`buildTimeline()`, `positionAt()`), `reveal.ts` (`clearness()`, `clearnessAt()`), `journey.ts` (`parseJourney()`, slice 2), `icons.ts` (`litFrom()`, `isLit()`, slice 4). No DOM, MapLibre or clock in them. `src/controls.ts` owns the frame loop.
 - **Overlay** (`src/overlay.ts`): one MapLibre custom WebGL2 layer. The path buffer is uploaded once. A mask pass draws travelled segments as soft capsules into a 1024×1024 texture with MAX blending, cleared and redrawn when the replay second changes. Then a dark quad with alpha `0.93 × (1 − mask)`, then the trail glow and head dot. Shader distances come from `rules.ts` as uniforms.
 - **Layer order:** base map, dark, arcs and trail, icons.
 - **Phone settings:** `pixelRatio` at most 2, antialias off, rotation, pitch and world copies off, `fadeDuration` 0. Repaint only while playing or dragging.
@@ -97,21 +97,19 @@ Each step is one pull request, except 3 and 5, which are two each.
 
 ## Slices
 
-| #   | State       | Branch                           | PR       |
-| --- | ----------- | -------------------------------- | -------- |
-| 1   | merged      | replay-prototype-slice-1         | #5       |
-| 2   | merged      | claude/project-thread-9pdq21     | #7       |
-| 3   | merged      | claude/project-thread-bljsjk-map | #10, #11 |
-| 4   | merged      | claude/project-thread-lhhe84     | #35      |
-| 5   | in progress | claude/project-thread-m2tgi8     |          |
+| #   | State     | Branch                           | PR       |
+| --- | --------- | -------------------------------- | -------- |
+| 1   | merged    | replay-prototype-slice-1         | #5       |
+| 2   | merged    | claude/project-thread-9pdq21     | #7       |
+| 3   | merged    | claude/project-thread-bljsjk-map | #10, #11 |
+| 4   | merged    | claude/project-thread-lhhe84     | #35      |
+| 5   | in review | claude/project-thread-m2tgi8     | #39      |
 
 ## Next session
 
-Start line: `Build slice 5 of docs/specs/replay-prototype.md`, in a new session from latest main.
+Start line: `Record the phone check (AC-11) of docs/specs/replay-prototype.md`, once Sam has watched a replay with the frame counter.
 
-The shared test helpers (`test/page.ts`) ship first. After that only the controls and their tests are left.
-
-Read: this file and the spec.
+Read: the spec's Live procedure results, which that session fills in with its row in `docs/setup.md`. No slice is left.
 
 Lessons:
 
@@ -119,8 +117,7 @@ Lessons:
 - The Utah map data is about 2 MB, under its 4 MB limit. `fetch/utah.py` asserts both that limit and the 50 km road legs.
 - `positionAt()`, `clearnessAt()` and the overlay must agree when points share a time. Change them together.
 - A name hidden by opacity still takes room and pushes town names away. Leave the name empty instead.
-- `icons.update()` runs with each frame. Slice 5 must call it after a drag too, so icons go dark again.
-- Slice 5 should pause the replay clock while the tab is hidden, so it doesn't jump ahead.
 - Slice 3 shipped as two PRs, because the tests, the data script and the look were about 660 lines together.
 - Town labels are dark text. Tests hide symbol layers before they sample brightness. They serve their own `landmarks.json`, so no icon sits on a sample.
+- Browser tests are the bulk of a slice with controls: slice 5 had 320 lines of them. Plan for two pull requests.
 - Slice 1 broke the line cap because the overlay is about 230 lines. Expect the same for any drawing code.
