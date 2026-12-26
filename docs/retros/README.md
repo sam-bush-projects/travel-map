@@ -5,8 +5,8 @@ The learning loop turns the harness's own mistakes into better rules. Spec: `doc
 ## How retros work
 
 1. Every Monday at 15:00 UTC, `.github/workflows/retro.yml` runs `scripts/retro-collect.mjs` over the PRs merged in the last 7 days and opens a `Retro: week of <date>` issue labelled `retro`. No AI model runs in CI.
-2. The maintainer runs the `retro` skill in a session. It reads the issue, asks which tasks the human fixed or steered by hand, and finds the root cause of each.
-3. The skill writes `docs/retros/<YYYY>-W<ww>.md` from `_template.md` (ISO week number).
+2. The maintainer runs the `retro` skill in a session. It reads the issue, compares the previous retro's measures with this week's, asks which tasks the human fixed or steered by hand, and finds the root cause of each hand fix, flagged PR and measure that did not improve.
+3. The skill writes `docs/retros/<YYYY>-W<ww>.md` from `_template.md` (ISO week number). Each lesson names the `retro:collect` column it should move, which the next retro checks.
 4. Small fixes (an `AGENTS.md` line, a skill step) go in the retro's own PR. Behaviour changes and new tests go through `write-spec`.
 5. Each lesson gets a row in the lessons log below, with where it was encoded and a link.
 

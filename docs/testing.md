@@ -33,6 +33,7 @@ Built in this template: **unit** and **e2e**. The **fixture** and **integration*
 
 - Name each test after its criterion, inside a `describe('<spec-slug>')`: `it('AC-3: …')`. Then `grep -rn "AC-3:" packages` finds the proof.
 - A test that spawns git or repo scripts passes `env: cleanEnv()` from `@ai-bootstrap/test-utils`. Git exports `GIT_DIR` and `GIT_INDEX_FILE` to hooks, so without it a test's temporary repo acts on the real one, and only under `git commit`.
+- Code that refuses or filters (a hook, the network guard, an input check) needs a test for what it must let through, as well as for what it must refuse. A guard that refuses everything passes every refusal test: job-alerts #44 fixed one that blocked every public website. Use an ordinary, real-world value in the "lets through" test.
 - Never break files in the real checkout. Drills use `copyRepo()` from `packages/harness/src/sandbox.ts`.
 
 ## Adding a package's tests

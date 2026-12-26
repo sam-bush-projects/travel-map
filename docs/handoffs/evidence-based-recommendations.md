@@ -21,20 +21,21 @@ Different from the template:
 
 ## Slices
 
-| #   | State       | Branch                         | PR  |
-| --- | ----------- | ------------------------------ | --- |
-| 1   | merged      | `claude/project-thread-fynsmu` | #32 |
-| 2   | in review   | `claude/project-thread-h5ybcz` | #34 |
-| 3   | not started |                                |     |
+| #   | State     | Branch                         | PR  |
+| --- | --------- | ------------------------------ | --- |
+| 1   | merged    | `claude/project-thread-fynsmu` | #32 |
+| 2   | merged    | `claude/project-thread-h5ybcz` | #34 |
+| 3   | in review | `claude/project-thread-xsm49e` | #36 |
 
 ## Next session
 
-Start line: `Build slice 3 of docs/specs/evidence-based-recommendations.md`, in a new session from latest main.
+Start line: none. No slice is left, and no live procedure. The spec is `implemented` once slice 3 is merged. The next template change to port is the lowest open `template-sync` issue, with the `port-template` skill.
 
-Read: the spec, this plan, `docs/evidence.md`, `.claude/skills/retro/SKILL.md`, `docs/retros/_template.md`, and template PR 117 through the `port-template` skill.
+Read: the spec and `docs/evidence.md`.
 
 Lessons:
 
 - `AGENTS.md` has 199 lines, and must stay under 200.
-- The template's skill, agent and test patches for slice 2 applied unchanged. `docs/evidence.md`, `packages/harness/AGENTS.md` and this file needed the edit by hand. Check slice 3's patch before you apply it.
+- The template's skill, agent and test patches for slice 2 applied unchanged. `docs/evidence.md`, `packages/harness/AGENTS.md` and this file needed the edit by hand. Slice 3's patch applied except to this file; `packages/harness/AGENTS.md` and one line of `retro` step 1 were then edited by hand.
 - `sectionText()` stops at the headings inside an agent's fenced report format: use `reportFormat()` in `evidence.test.ts`.
+- This project's first retro has nothing to compare: `docs/retros/2026-W50.md` came with the template copy and named no measures. It writes "None" and names the first ones.
