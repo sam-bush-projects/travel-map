@@ -1,0 +1,287 @@
+{
+  "pulls": [
+    {
+      "number": 301,
+      "title": "Agent then update branch",
+      "body": "## What changed and why\n\n- Fixture PR.\n",
+      "merged_at": "2026-12-15T10:00:00Z",
+      "head": {
+        "ref": "claude/accuracy-301"
+      }
+    },
+    {
+      "number": 302,
+      "title": "Agent then hand fix",
+      "body": "## What changed and why\n\n- Fixture PR.\n",
+      "merged_at": "2026-12-16T10:00:00Z",
+      "head": {
+        "ref": "claude/accuracy-302"
+      }
+    },
+    {
+      "number": 303,
+      "title": "Superseded run",
+      "body": "## What changed and why\n\n- Fixture PR.\n",
+      "merged_at": "2026-12-17T10:00:00Z",
+      "head": {
+        "ref": "claude/accuracy-303"
+      }
+    },
+    {
+      "number": 304,
+      "title": "Broken run",
+      "body": "## What changed and why\n\n- Fixture PR.\n",
+      "merged_at": "2026-12-18T10:00:00Z",
+      "head": {
+        "ref": "claude/accuracy-304"
+      }
+    },
+    {
+      "number": 305,
+      "title": "Agent then Dependabot",
+      "body": "## What changed and why\n\n- Fixture PR.\n",
+      "merged_at": "2026-12-19T10:00:00Z",
+      "head": {
+        "ref": "claude/accuracy-305"
+      }
+    },
+    {
+      "number": 306,
+      "title": "Escape a\\|b",
+      "body": "## What changed and why\n\n- Fixture PR.\n",
+      "merged_at": "2026-12-20T10:00:00Z",
+      "head": {
+        "ref": "claude/accuracy-306"
+      }
+    }
+  ],
+  "commits": {
+    "301": [
+      {
+        "sha": "7c947d3018c20b1e776e3d164d498fd244ed229e3b7708ed47bfb4a44bdbb1cc",
+        "commit": {
+          "message": "Add export button",
+          "author": {
+            "email": "noreply@anthropic.com"
+          }
+        },
+        "parents": [
+          {
+            "sha": "5c2f94c96548faa66c3c0f8859142b0d2bddb052b031b0ff9a8a5c3eb85b1406"
+          }
+        ]
+      },
+      {
+        "sha": "fc454dbf40ada35bc1f0ee9dda2ab5765b69c82e0444874ffc5f95c104487cd7",
+        "commit": {
+          "message": "Merge branch 'main' into claude/accuracy-301",
+          "author": {
+            "email": "dev@example.com"
+          }
+        },
+        "parents": [
+          {
+            "sha": "fab65d58921180ceaf2a2512163c14f0b37ed7ec9ae0e25d603fcc76aa8d92e9"
+          },
+          {
+            "sha": "36cd5e29442724cc6d65f9a6e518503f1d147e33d78992d43e54924439c8a588"
+          }
+        ]
+      }
+    ],
+    "302": [
+      {
+        "sha": "b02fc113d9bdd9257c6a117f42b14312778e592f2de983e3d1c822e9145c5a1c",
+        "commit": {
+          "message": "Add import button",
+          "author": {
+            "email": "noreply@anthropic.com"
+          }
+        },
+        "parents": [
+          {
+            "sha": "de7a42486238b05b47dc3f262701c69e4af7419372f465e364e95ea540645219"
+          }
+        ]
+      },
+      {
+        "sha": "2522d37b479b235ab898f5889478eb1245b0999c46a90efb39ae27e45ccc7c76",
+        "commit": {
+          "message": "Merge duplicate rows",
+          "author": {
+            "email": "dev@example.com"
+          }
+        },
+        "parents": [
+          {
+            "sha": "ba0b1d5d2e9c5e94b3faab9b53844f3d34123a29b9f2a027a7e3b683faca1e49"
+          }
+        ]
+      }
+    ],
+    "303": [
+      {
+        "sha": "8d12aac7ab02c360bbfc14fb9d4404788b208c9f2896df77ebc5a5fcd4acb1a8",
+        "commit": {
+          "message": "Add sort order",
+          "author": {
+            "email": "noreply@anthropic.com"
+          }
+        },
+        "parents": [
+          {
+            "sha": "2513eb793879a2abd02bd59cc03d22923997515a7eb5c93686e7784c87445539"
+          }
+        ]
+      }
+    ],
+    "304": [
+      {
+        "sha": "e8ce668ebd955e45015f7843c7deb9044603c0a236ed4b6f719aec54e990d4c9",
+        "commit": {
+          "message": "Add filter",
+          "author": {
+            "email": "noreply@anthropic.com"
+          }
+        },
+        "parents": [
+          {
+            "sha": "39cdf2d869f5ec1df8258595346634468316d3d2d54724a8e9ba371613135177"
+          }
+        ]
+      }
+    ],
+    "305": [
+      {
+        "sha": "bd44984bb3d0caebd285a1e6cf3f9beeee69faf9b11fef017bbc1a6bfea24908",
+        "commit": {
+          "message": "Add search box",
+          "author": {
+            "email": "noreply@anthropic.com"
+          }
+        },
+        "parents": [
+          {
+            "sha": "6534b5e1c4368d664dc3a3cf8db89421a79b8f753e5bb0ef66689e279a8433a8"
+          }
+        ]
+      },
+      {
+        "sha": "bd77e05fa8d032e7466d7e62283b36baf5e205ce943a694c079a7449d3abb210",
+        "commit": {
+          "message": "build(deps): bump vite",
+          "author": {
+            "email": "49699333+dependabot[bot]@users.noreply.github.com"
+          }
+        },
+        "parents": [
+          {
+            "sha": "d9eb6b52862bcfbcb53bbdd480bef949c5c87de5b29608069cd2d27ad08b1f14"
+          }
+        ]
+      },
+      {
+        "sha": "45552363e2f4192617e7c5741cf2447fc201e13d8e8043d5317864ac1a0db3ba",
+        "commit": {
+          "message": "build(deps): bump vitest",
+          "author": {
+            "email": "49699333+Dependabot[BOT]@Users.NoReply.GitHub.com"
+          }
+        },
+        "parents": [
+          {
+            "sha": "04dbeff8479d1d60f98899661da6a1cf5a2e1dcd956df4b3fffaf6ec9e6308ae"
+          }
+        ]
+      }
+    ],
+    "306": [
+      {
+        "sha": "0b87cb521060393ff4dbb21aac5c57b80a969d4491615be9c136dd7089e88a26",
+        "commit": {
+          "message": "Escape table cells",
+          "author": {
+            "email": "noreply@anthropic.com"
+          }
+        },
+        "parents": [
+          {
+            "sha": "346576532e1c06ded40f470a5a286bd8d4f2d08ddc84d6d73acf70ffde97cf5f"
+          }
+        ]
+      }
+    ]
+  },
+  "checkRuns": {
+    "7c947d3018c20b1e776e3d164d498fd244ed229e3b7708ed47bfb4a44bdbb1cc": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ],
+    "fc454dbf40ada35bc1f0ee9dda2ab5765b69c82e0444874ffc5f95c104487cd7": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ],
+    "b02fc113d9bdd9257c6a117f42b14312778e592f2de983e3d1c822e9145c5a1c": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ],
+    "2522d37b479b235ab898f5889478eb1245b0999c46a90efb39ae27e45ccc7c76": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ],
+    "8d12aac7ab02c360bbfc14fb9d4404788b208c9f2896df77ebc5a5fcd4acb1a8": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      },
+      {
+        "name": "check1",
+        "conclusion": "cancelled"
+      }
+    ],
+    "e8ce668ebd955e45015f7843c7deb9044603c0a236ed4b6f719aec54e990d4c9": [
+      {
+        "name": "check",
+        "conclusion": "failure"
+      },
+      {
+        "name": "check1",
+        "conclusion": "timed_out"
+      }
+    ],
+    "bd44984bb3d0caebd285a1e6cf3f9beeee69faf9b11fef017bbc1a6bfea24908": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ],
+    "bd77e05fa8d032e7466d7e62283b36baf5e205ce943a694c079a7449d3abb210": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ],
+    "45552363e2f4192617e7c5741cf2447fc201e13d8e8043d5317864ac1a0db3ba": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ],
+    "0b87cb521060393ff4dbb21aac5c57b80a969d4491615be9c136dd7089e88a26": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "comments": {},
+  "files": {}
+}

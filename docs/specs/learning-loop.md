@@ -44,9 +44,9 @@ The harness has rules, skills, hooks and checks, but nothing turns its own mista
   - each PR's issue comments.
 - For each merged PR, one table row:
   - number and title;
-  - **agent commits** and **human commits**. A commit is an agent commit when its message has a `Co-Authored-By: Claude` trailer or a `Claude-Session:` line. Every other commit is a human commit.
+  - **agent commits** and **human commits**. A commit is an agent commit when its message has a `Co-Authored-By: Claude` trailer or a `Claude-Session:` line. Every other commit is a human commit. Merge commits and bot commits count in neither (`docs/specs/retro-collect-accuracy.md`).
   - **CI runs**: check runs summed over the PR's own commit SHAs. They are never matched by branch name, because one branch name is reused across PRs (`claude/project-thread-alfdcq` served PRs #9 to #15).
-  - **red runs**: those check runs whose conclusion is `failure`, `timed_out` or `cancelled`.
+  - **red runs**: those check runs whose conclusion is `failure` or `timed_out`. A `cancelled` run was red until 2026-12-26 (`docs/specs/retro-collect-accuracy.md`).
   - **review rounds**: the number N in the PR body's `Reviewer (in session): … round N` line, or `?` if there is none.
   - **bot comments**: issue comments by a `[bot]` user.
   - a **flag**: `human fix` when a human commit comes after the first agent commit; `red CI` when red runs > 0.

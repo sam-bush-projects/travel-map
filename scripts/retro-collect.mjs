@@ -3,14 +3,19 @@
 // runs on those commits and their issue comments through `gh api` (REST), and
 // prints a Markdown summary. `--input` reads the same data from a JSON file and
 // never calls the network. Node built-ins only, so it runs before `pnpm install`.
-// Spec: docs/specs/learning-loop.md; agent commits: docs/specs/agent-commits.md.
+// Spec: docs/specs/learning-loop.md; agent commits: docs/specs/agent-commits.md;
+// what counts as a hand fix or a red run: docs/specs/retro-collect-accuracy.md.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { isCoreFile } from "./core-lines.mjs";
 
 /**
  * @typedef {{ number: number, title: string, body?: string | null, merged_at?: string | null }} Pull
- * @typedef {{ sha: string, commit: { message: string, author?: { email?: string | null } | null } }} Commit
+ * @typedef {{
+ *   sha: string,
+ *   parents?: { sha: string }[],
+ *   commit: { message: string, author?: { email?: string | null } | null },
+ * }} Commit
  * @typedef {{ name?: string, conclusion?: string | null }} CheckRun
  * @typedef {{ user?: { login?: string } | null }} Comment
  * @typedef {{ filename: string, additions?: number, deletions?: number }} PrFile
@@ -23,9 +28,10 @@ import { isCoreFile } from "./core-lines.mjs";
  * }} RetroData
  */
 
-const RED = new Set(["failure", "timed_out", "cancelled"]);
+const RED = new Set(["failure", "timed_out"]);
 const AGENT_COMMIT = [/^Co-Authored-By: Claude/im, /^Claude-Session:/m];
 const AGENT_AUTHORS = ["noreply@anthropic.com"];
+const BOT_AUTHOR_SUFFIX = "[bot]@users.noreply.github.com";
 
 class RetroError extends Error {}
 
@@ -38,6 +44,16 @@ function isAgentCommit(commit) {
   const email = commit?.author?.email?.toLowerCase();
   if (email && AGENT_AUTHORS.includes(email)) return true;
   return AGENT_COMMIT.some((re) => re.test(commit?.message ?? ""));
+}
+
+/**
+ * True for a merge commit or a bot's commit: neither an agent's work nor a person's.
+ * @param {Commit} entry
+ * @returns {boolean}
+ */
+function isUncounted({ parents, commit }) {
+  if ((parents?.length ?? 0) >= 2) return true;
+  return commit?.author?.email?.toLowerCase().endsWith(BOT_AUTHOR_SUFFIX) ?? false;
 }
 
 /**
@@ -255,7 +271,7 @@ function reviewRounds(body) {
  * @param {string} text
  */
 function cell(text) {
-  return text.replace(/\r?\n/g, " ").replace(/\|/g, "\\|");
+  return text.replace(/\r?\n/g, " ").replace(/\\/g, "\\\\").replace(/\|/g, "\\|");
 }
 
 /**
@@ -278,8 +294,9 @@ function render(data, since, today) {
     let agent = 0;
     let human = 0;
     let humanFix = false;
-    for (const { commit } of commits) {
-      if (isAgentCommit(commit)) agent++;
+    for (const entry of commits) {
+      if (isUncounted(entry)) continue;
+      if (isAgentCommit(entry.commit)) agent++;
       else {
         human++;
         if (agent > 0) humanFix = true;
