@@ -8,7 +8,7 @@ import { repoRoot } from "../src/repo.js";
 
 const agentsDir = join(repoRoot, ".claude/agents");
 const agentsMd = readFileSync(join(repoRoot, "AGENTS.md"), "utf8");
-const NAMES = ["planner", "test-writer", "implementer", "reviewer"] as const;
+const NAMES = ["planner", "test-writer", "implementer", "refactorer", "reviewer"] as const;
 const SECTIONS = ["Inputs", "Steps", "Never", "Stop and report if", "Report format"];
 
 /** A valid agent file for `name`, with optional overrides. */
@@ -31,7 +31,7 @@ describe("subagents", () => {
     for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
   });
 
-  it("AC-1: exactly the four agents exist, each with complete frontmatter", () => {
+  it("AC-1: exactly the five agents exist, each with complete frontmatter", () => {
     const errors = checkAgents(agentsDir, agentsMd).filter((e) =>
       /frontmatter|missing|unexpected/.test(e),
     );
@@ -116,7 +116,7 @@ describe("subagents", () => {
     const positions = NAMES.map((n) => section.indexOf(`\`${n}\``));
     expect(
       positions.every((p) => p >= 0),
-      "all four named",
+      "all five named",
     ).toBe(true);
     expect([...positions].sort((a, b) => a - b)).toEqual(positions);
     const lower = section.toLowerCase();

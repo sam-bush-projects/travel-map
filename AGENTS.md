@@ -6,7 +6,7 @@
 
 ## Status
 
-- **Exists:** `packages/web`, a dark map of Moab that clears as a made-up path replays. The harness, copied from `sam-bush-projects/ai-bootstrap`: the spec system, the check command and CI, `packages/harness` and `packages/test-utils`, the test tiers, subagents, skills, hooks, the read-only GitHub MCP server, the PR loop, the guardrails, the learning loop, the setup check, the golden slice and handoffs. The Architecture map says where they live.
+- **Exists:** `packages/web`, a dark map of Moab that clears as a made-up path replays. The harness, copied from `sam-bush-projects/ai-bootstrap`: specs, checks and CI, test tiers, subagents, skills, hooks, GitHub MCP server, PR loop, guardrails, learning loop, setup check and handoffs (see Architecture map).
 - **Planned:** the product, one approved spec at a time. Now: the rest of the replay prototype (`docs/specs/replay-prototype.md`).
 
 ## Commands
@@ -95,6 +95,7 @@ Every cap on an agent run lives here. Change it here and where it is set, togeth
 | `planner` maxTurns                                         | 30     | `.claude/agents/planner.md`                               |
 | `test-writer` maxTurns                                     | 40     | `.claude/agents/test-writer.md`                           |
 | `implementer` maxTurns                                     | 60     | `.claude/agents/implementer.md`                           |
+| `refactorer` maxTurns                                      | 30     | `.claude/agents/refactorer.md`                            |
 | `reviewer` maxTurns                                        | 30     | `.claude/agents/reviewer.md`                              |
 | CI reviewer `--max-turns`                                  | 30     | `.github/workflows/ai-review.yml`                         |
 | Stop-check blocks per stop                                 | 1      | `.claude/hooks/stop-check.mjs`                            |
@@ -111,18 +112,17 @@ Every cap on an agent run lives here. Change it here and where it is set, togeth
 
 ## Subagents
 
-Four agents in `.claude/agents/`, run by the main session in this order. Spec: `docs/specs/subagents.md`.
+Five agents in `.claude/agents/`, run by the main session in this order. Specs: `docs/specs/subagents.md`, `refactor-step.md`. The plan is approved once and saved in `docs/handoffs/<slug>.md`; steps 2–5 run once per slice.
 
 1. `planner` (read-only): gets the approved spec path, returns a plan with an AC → test map. **A human approves the plan** before step 2.
 2. `test-writer`: gets the spec, the plan and the slice, writes failing `AC-n:` tests and shows they fail for the right reason.
 3. `implementer`: gets the spec, the plan, the slice and the test report, changes source until `pnpm check` passes. Never edits tests, fixtures or criteria.
-4. `reviewer` (read-only): gets **only** the spec path and the base ref. Never pass it a summary, the plan or your reasoning.
-
-The plan is approved once and saved in `docs/handoffs/<slug>.md`. Steps 2–4 then run once per slice (see Sessions). Rules for the main session:
+4. `refactorer`: gets the spec, the slice and the base ref, no plan. Cleans up the slice's source, never tests. If it fails, undo and go on.
+5. `reviewer` (read-only): gets **only** the spec path and the base ref. Never pass it a summary, the plan or your reasoning.
 
 - `docs/models.md` sets each agent's model and effort, and the escalation rule. Pass neither otherwise. Subagents never start subagents.
 - Send blocking findings back to the `implementer`, or to the `test-writer` for test gaps. After **2 review rounds** that still have blocking findings, stop and ask a human.
-- An agent that hits its `maxTurns` gave partial output: report it and ask before going on. A report is a claim, not proof. Run `pnpm check` and read the diff yourself.
+- An agent that hits its `maxTurns` gave partial output: report it and ask before going on (`refactorer`: undo, go on). A report is a claim, not proof. Run `pnpm check` and read the diff yourself.
 
 ## Sessions
 
