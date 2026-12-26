@@ -4,6 +4,7 @@ import workerFile from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { parseJourney } from "./domain/journey.js";
 import { buildTimeline, positionAt } from "./domain/replay.js";
 import { REPLAY_SECONDS } from "./domain/rules.js";
+import { iconLayer, type Landmark } from "./icons.js";
 import { overlay } from "./overlay.js";
 import { baseStyle } from "./style.js";
 
@@ -28,6 +29,14 @@ function fail(error: unknown): never {
   throw error;
 }
 
+/** For a file whose loss leaves a gap: the replay carries on. */
+function missing(error: unknown) {
+  console.error(error);
+  if (failed) return;
+  alert.textContent = "Part of the map could not be loaded. Reload the page to try again.";
+  alert.hidden = false;
+}
+
 async function download(url: string, what: string): Promise<Response> {
   const response = await fetch(url).catch((cause: unknown) => {
     throw new Error(`The ${what} could not be loaded. Check your connection.`, { cause });
@@ -45,6 +54,17 @@ function drawing<T>(step: () => T): T {
   }
 }
 
+async function loadLandmarks(): Promise<Landmark[]> {
+  const response = await download(`${data}landmarks.json`, "landmarks");
+  const { features } = (await response.json()) as {
+    features: { properties: Omit<Landmark, "lon" | "lat">; geometry: { coordinates: number[] } }[];
+  };
+  return features.map(({ properties, geometry }) => {
+    const [lon, lat] = geometry.coordinates as [number, number];
+    return { ...properties, lon, lat };
+  });
+}
+
 async function load() {
   // The worker goes through a blob so it runs whatever type the host gives .mjs files.
   const worker = await (await download(workerFile, "map worker")).text();
@@ -53,14 +73,18 @@ async function load() {
   const json: unknown = await response.json().catch(() => {
     throw new Error("The journey file is not valid JSON.");
   });
-  return buildTimeline(parseJourney(json));
+  const journey = parseJourney(json);
+  return { timeline: buildTimeline(journey), stops: journey.stops };
 }
 
-const timeline = await load().catch(fail);
+// Asked for with the journey, but the map doesn't wait for it.
+const landmarks = loadLandmarks();
+landmarks.catch(() => {}); // handled below, once there is a map
+const { timeline, stops } = await load().catch(fail);
 const options: MapOptions = {
   container: "map",
   bounds: REGION,
-  fitBoundsOptions: { padding: 16 },
+  fitBoundsOptions: { padding: 24 }, // room for a name at the edge
   minZoom: 5,
   maxZoom: 11,
   pixelRatio: Math.min(devicePixelRatio, 2),
@@ -92,18 +116,20 @@ let second = 0;
 const replay = { position: positionAt(timeline, 0) };
 Object.assign(globalThis, { travelMap: { map, replay } });
 
+const icons = iconLayer(map, timeline, stops, () => second);
+landmarks.then(icons.addLandmarks).catch(missing);
+
 // A map file that fails to load leaves a gap, and the replay carries on.
 map.on("error", (event) => {
-  console.error(event.error);
-  if (!("sourceId" in event) || failed) return;
-  alert.textContent = "Part of the map could not be loaded. Reload the page to try again.";
-  alert.hidden = false;
+  if ("sourceId" in event) missing(event.error);
+  else console.error(event.error);
 });
 
 // Dark before the first paint, and again when a lost graphics context brings a new style.
 map.on("style.load", () => {
   try {
     drawing(() => map.addLayer(overlay(map, timeline, () => second)));
+    icons.add();
   } catch (error) {
     show(error);
   }
@@ -114,6 +140,7 @@ map.once("load", () => {
     if (failed) return;
     second = Math.min(REPLAY_SECONDS, (performance.now() - start) / 1000);
     replay.position = positionAt(timeline, second);
+    icons.update();
     map.triggerRepaint();
     if (second < REPLAY_SECONDS) requestAnimationFrame(frame);
   };

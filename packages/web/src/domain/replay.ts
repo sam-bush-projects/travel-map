@@ -12,6 +12,7 @@ export type Timeline = { points: (Point & { at: number; jump: boolean })[] };
 
 const ARC = 0.15; // how far a jump bows sideways, as a part of its length
 const apart = (a: Place, b: Place) => kmToLeg(a, b, b);
+const STAY_MS = STAY_HOURS * 3_600_000; // the shortest stay
 
 /** The points from one index to another, sharing at most `cap` seconds. */
 type Span = { from: number; to: number; ms: number; cap: number; stay: boolean };
@@ -26,7 +27,7 @@ function spansOf(points: Point[]): Span[] {
     };
     to = from;
     extend(first);
-    const stay = points[to]!.time - first.time >= STAY_HOURS * 3_600_000;
+    const stay = points[to]!.time - first.time >= STAY_MS;
     // The run may have started just before its stay, so finish it from inside the stay.
     if (stay) extend(points[to]!);
     else to = from + 1;
@@ -54,8 +55,22 @@ function share(spans: Span[]): number[] | undefined {
   return sum(seconds) > REPLAY_SECONDS - 1e-6 ? seconds : undefined;
 }
 
+/** The points, plus one at each end of every stop long enough to be a stay. */
+function withStops({ points, stops }: Journey): Point[] {
+  const [first, last] = [points[0]!.time, points.at(-1)!.time];
+  const stays = stops.filter(
+    (s) => s.end - s.start >= STAY_MS && s.start >= first && s.end <= last,
+  );
+  const at = (time: number, { lon, lat }: Stop) => ({ time, lon, lat });
+  // The sort is stable: at a shared time, a stop ends before the points there and starts after.
+  return [...stays.map((s) => at(s.end, s)), ...points, ...stays.map((s) => at(s.start, s))].sort(
+    (a, b) => a.time - b.time,
+  );
+}
+
 /** Days with no travel are shortened. Within a span, time is linear. */
-export function buildTimeline({ points }: Journey): Timeline {
+export function buildTimeline(journey: Journey): Timeline {
+  const points = withStops(journey);
   const last = points.length - 1;
   let spans = spansOf(points);
   // With nothing but stays and jumps, the jumps take the time that is left.
@@ -79,6 +94,11 @@ export function buildTimeline({ points }: Journey): Timeline {
       jump: i > 0 && apart(points[i - 1]!, p) > JUMP_KM,
     })),
   };
+}
+
+/** The ground legs, one arriving at each point. The start and a jump's landing have no length. */
+export function legsOf({ points }: Timeline) {
+  return points.map((b, i) => ({ a: i && !b.jump ? points[i - 1]! : b, b }));
 }
 
 /** A part `t` (0 to 1) of the way along the leg a–b. A jump bows into a gentle arc. */

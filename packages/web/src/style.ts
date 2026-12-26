@@ -2,7 +2,7 @@ import type { ExpressionSpecification, LayerSpecification, StyleSpecification } 
 
 const WATER = "#9fd3ea";
 // The device's own fonts, so no glyphs are fetched.
-const FONT = ["system-ui", "sans-serif"];
+export const FONT = ["system-ui", "sans-serif"];
 
 /** A road class as a casing under a fill. Highways are yellow. */
 function road(kind: string, width: number, highway: boolean): LayerSpecification[] {
@@ -67,20 +67,6 @@ export function baseStyle(data: string): StyleSpecification {
       ...road("primary", 0.9, false),
       ...road("trunk", 1.4, true),
       ...road("motorway", 1.9, true),
-      {
-        id: "park-names",
-        type: "symbol",
-        source: "parks",
-        minzoom: 6.3,
-        filter: ["==", ["get", "kind"], "national_park"],
-        layout: {
-          "text-field": ["get", "name"],
-          "text-font": FONT,
-          "text-size": 11,
-          "text-max-width": 7,
-        },
-        paint: { "text-color": "#2f7d46", "text-halo-color": "#fff", "text-halo-width": 1.2 },
-      },
       {
         id: "towns",
         type: "symbol",

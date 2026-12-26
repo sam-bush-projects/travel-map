@@ -1,6 +1,6 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map } from "maplibre-gl";
 import { kmPerUnit, mercator, type Place } from "./domain/geo.js";
-import { along, positionAt, type Timeline } from "./domain/replay.js";
+import { along, legsOf, positionAt, type Timeline } from "./domain/replay.js";
 import { CLEAR_KM, EDGE_KM } from "./domain/rules.js";
 
 const MASK_SIZE = 1024;
@@ -110,21 +110,18 @@ export function overlay(map: Map, timeline: Timeline, second: () => number): Cus
   // drawn clearing is off by about 4% at the north and south ends.
   const lats = timeline.points.map((p) => p.lat);
   const kmUnit = kmPerUnit((Math.min(...lats) + Math.max(...lats)) / 2);
-  const nodes = timeline.points.map((p) => [...local(p), p.at]);
-  // A jump clears as clearnessAt says: only its arrival, as a leg of no length. So does the start.
-  const legs = nodes.flatMap((b, i) => [
-    ...(i && !timeline.points[i]!.jump ? nodes[i - 1]! : b),
-    ...b,
-  ]);
+  const node = (p: Timeline["points"][number]) => [...local(p), p.at];
+  const nodes = timeline.points.map(node);
+  const legs = legsOf(timeline).flatMap(({ a, b }) => [...node(a), ...node(b)]);
   // Jumps are drawn apart, on the trail only.
   const arcs = timeline.points.flatMap((b, i) => {
     if (!b.jump) return [];
     const a = timeline.points[i - 1]!;
-    const node = (k: number) => {
+    const bend = (k: number) => {
       const t = k / ARC_LEGS;
       return [...local(along(a, b, t)), a.at + (b.at - a.at) * t];
     };
-    return Array.from({ length: ARC_LEGS }, (_, k) => [...node(k), ...node(k + 1)]).flat();
+    return Array.from({ length: ARC_LEGS }, (_, k) => [...bend(k), ...bend(k + 1)]).flat();
   });
 
   // The mask covers the path and everything it can clear.
