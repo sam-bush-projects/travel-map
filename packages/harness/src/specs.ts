@@ -86,7 +86,6 @@ export const LEGACY_UNSLICED = [
   "pr-loop",
   "guardrails",
   "learning-loop",
-  "setup-check",
 ] as const;
 
 // Core lines per slice: 400, Acceptance criteria per slice: 5 (AGENTS.md Limits; the checker reads them from there).
@@ -172,7 +171,6 @@ export const LEGACY_NO_EVIDENCE = [
   "replay-prototype",
   "review-verdicts",
   "session-per-slice",
-  "setup-check",
   "skills",
   "slice-sizing",
   "subagents",

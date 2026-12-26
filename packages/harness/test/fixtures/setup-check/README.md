@@ -1,6 +1,6 @@
 # setup-check fixtures
 
-Hand-written inputs for `scripts/setup-check.mjs`. Written on 2026-12-13 for `docs/specs/setup-check.md` (AC-1 to AC-5). Nothing here was fetched from GitHub. The repository is the made-up `o/r`; the shapes follow the GitHub REST responses `gh api` returns.
+Hand-written inputs for `scripts/setup-check.mjs`. Written on 2026-12-13 for `docs/specs/setup-check.md` (AC-1 to AC-5), and on 2026-12-26 for AC-8. Nothing here was fetched from GitHub. The repository is the made-up `o/r`; the shapes follow the GitHub REST responses `gh api` returns.
 
 ## Fake `gh`
 
@@ -12,26 +12,31 @@ Hand-written inputs for `scripts/setup-check.mjs`. Written on 2026-12-13 for `do
 
 The script calls:
 
-| Call                                               | File                                                  |
-| -------------------------------------------------- | ----------------------------------------------------- |
-| `gh api repos/o/r`                                 | `repos__o__r.json`                                    |
-| `gh api repos/o/r/rulesets`                        | `repos__o__r__rulesets.json` (summaries, no rules)    |
-| `gh api repos/o/r/rulesets/<id>`                   | `repos__o__r__rulesets__<id>.json`                    |
-| `gh api repos/o/r/labels`                          | `repos__o__r__labels.json`                            |
-| `gh api repos/o/r/actions/workflows/ai-review.yml` | `repos__o__r__actions__workflows__ai-review.yml.json` |
+| Call                                               | File                                                                             |
+| -------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `gh api repos/o/r`                                 | `repos__o__r.json`                                                               |
+| `gh api repos/o/r/rulesets`                        | `repos__o__r__rulesets.json` (summaries, no rules)                               |
+| `gh api repos/o/r/rulesets/<id>`                   | `repos__o__r__rulesets__<id>.json`                                               |
+| `gh api repos/o/r/labels`                          | `repos__o__r__labels.json`                                                       |
+| `gh api repos/o/r/rules/branches/main`             | `repos__o__r__rules__branches__main.json` (`[]` unless the scenario is for AC-8) |
+| `gh api repos/o/r/actions/workflows/ai-review.yml` | `repos__o__r__actions__workflows__ai-review.yml.json`                            |
 
 ## Scenarios (`scenarios/`)
 
-| Scenario              | What differs from `all-ok`                                                                                  | Criteria   |
-| --------------------- | ----------------------------------------------------------------------------------------------------------- | ---------- |
-| `all-ok`              | Nothing. Ruleset 1 matches `docs/github/ruleset-main.json`, plus GitHub's extra parameter keys (see below). | AC-1, AC-4 |
-| `ui-ruleset`          | Ruleset 7 only: `deletion` and `non_fast_forward`, bypass actor `RepositoryRole` 5 (admin), mode `always`.  | AC-2       |
-| `secret-scanning-off` | `secret_scanning.status` is `disabled`; push protection still `enabled`.                                    | AC-3       |
-| `not-template`        | `is_template: false`.                                                                                       | AC-3       |
-| `no-retro-label`      | Labels `bug` and `ai-review`, no `retro`.                                                                   | AC-3       |
-| `all-three-off`       | Secret scanning `disabled`, `is_template: false` and no `retro` label, together.                            | AC-3       |
-| `forbidden-repo`      | `repos/o/r` answers HTTP 403.                                                                               | AC-5       |
-| `forbidden-rulesets`  | `repos/o/r/rulesets` answers HTTP 403.                                                                      | AC-5       |
+| Scenario                  | What differs from `all-ok`                                                                                  | Criteria   |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------- |
+| `all-ok`                  | Nothing. Ruleset 1 matches `docs/github/ruleset-main.json`, plus GitHub's extra parameter keys (see below). | AC-1, AC-4 |
+| `ui-ruleset`              | Ruleset 7 only: `deletion` and `non_fast_forward`, bypass actor `RepositoryRole` 5 (admin), mode `always`.  | AC-2       |
+| `secret-scanning-off`     | `secret_scanning.status` is `disabled`; push protection still `enabled`.                                    | AC-3       |
+| `not-template`            | `is_template: false`.                                                                                       | AC-3       |
+| `no-retro-label`          | Labels `bug` and `ai-review`, no `retro`.                                                                   | AC-3       |
+| `all-three-off`           | Secret scanning `disabled`, `is_template: false` and no `retro` label, together.                            | AC-3       |
+| `queue-auto-merge-on`     | `main` has a `merge_queue` rule and `allow_auto_merge` is `true`.                                           | AC-8       |
+| `queue-auto-merge-off`    | The same rule, with `allow_auto_merge: false`.                                                              | AC-8       |
+| `no-queue-auto-merge-off` | `allow_auto_merge: false` and no `merge_queue` rule.                                                        | AC-8       |
+| `forbidden-repo`          | `repos/o/r` answers HTTP 403.                                                                               | AC-5       |
+| `forbidden-rulesets`      | `repos/o/r/rulesets` answers HTTP 403.                                                                      | AC-5       |
+| `forbidden-branch-rules`  | `repos/o/r/rules/branches/main` answers HTTP 403.                                                           | AC-5       |
 
 In every scenario the `ai-review` workflow is `disabled_manually`.
 
