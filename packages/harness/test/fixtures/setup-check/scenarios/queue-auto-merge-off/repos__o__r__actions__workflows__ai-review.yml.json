@@ -1,0 +1,6 @@
+{
+  "id": 55,
+  "name": "AI review",
+  "path": ".github/workflows/ai-review.yml",
+  "state": "disabled_manually"
+}

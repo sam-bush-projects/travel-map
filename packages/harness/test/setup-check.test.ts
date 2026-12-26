@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { sectionText } from "../src/markdown.js";
+import { sectionText, tableUnder } from "../src/markdown.js";
 import { repoRoot } from "../src/repo.js";
 
 const fixturesDir = join(import.meta.dirname, "fixtures/setup-check");
@@ -247,6 +247,11 @@ describe("setup-check", () => {
     expect(line).toContain("repos/o/r/rulesets");
   });
 
+  it("AC-5: a 403 on the branch rules call gives one setup-check: line naming repos/o/r/rules/branches/main, empty stdout, exit 2", () => {
+    const line = expectError(run("forbidden-branch-rules"));
+    expect(line).toContain("repos/o/r/rules/branches/main");
+  });
+
   it("AC-6: package.json has a setup:check script that runs scripts/setup-check.mjs", () => {
     const pkg = JSON.parse(readFileSync(join(repoRoot, "package.json"), "utf8")) as {
       scripts?: Record<string, string>;
@@ -274,5 +279,43 @@ describe("setup-check", () => {
     const steps = sectionText(skill, "Steps");
     expect(steps, "retro skill has a Steps section").not.toBe("");
     expect(steps).toContain("pnpm setup:check");
+  });
+
+  it("AC-8: a merge queue with auto-merge allowed gives ok auto-merge, exit 0", () => {
+    const r = run("queue-auto-merge-on");
+    expect(r.status, detail(r)).toBe(0);
+    expectLine(r, "ok", "auto-merge");
+    expect(summary(r).fail, detail(r)).toBe(0);
+  });
+
+  it("AC-8: a merge queue with auto-merge off is its own fail line naming allow_auto_merge, exit 1", () => {
+    const r = run("queue-auto-merge-off");
+    expect(r.status, detail(r)).toBe(1);
+    expect(expectLine(r, "fail", "auto-merge"), detail(r)).toContain("allow_auto_merge");
+    for (const check of OK_CHECKS) expectLine(r, "ok", check);
+    expect(summary(r).fail, detail(r)).toBe(1);
+  });
+
+  it("AC-8: with no merge queue, auto-merge off is one info line and exit stays 0", () => {
+    const r = run("no-queue-auto-merge-off");
+    expect(r.status, detail(r)).toBe(0);
+    expectLine(r, "info", "auto-merge");
+    expect(summary(r).fail, detail(r)).toBe(0);
+  });
+
+  it("AC-9: docs/setup.md has an Allow auto-merge row with its commands, and says setup:check checks auto-merge", () => {
+    const setup = readFileSync(join(repoRoot, "docs/setup.md"), "utf8");
+    const row = tableUnder(setup, "Repository settings").find((r) =>
+      r.Step?.startsWith("Allow auto-merge"),
+    );
+    expect(row, "a Repository settings row for Allow auto-merge").toBeDefined();
+    expect(row?.["Command (human)"]).toContain(
+      "gh api -X PATCH repos/{owner}/{repo} -F allow_auto_merge=true",
+    );
+    expect(row?.["Verify (anyone)"]).toContain("--jq .allow_auto_merge");
+    const checks = setup
+      .split("\n")
+      .find((l) => l.startsWith("- `pnpm setup:check --no-template` checks"));
+    expect(checks, "the setup:check line names auto-merge").toContain("auto-merge");
   });
 });

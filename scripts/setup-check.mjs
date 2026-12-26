@@ -1,7 +1,8 @@
 // Human setup check: `pnpm setup:check [--repo owner/name] [--no-template]`.
 // Read-only. Compares the repository's GitHub settings with what the harness
 // expects: the default-branch ruleset against docs/github/ruleset-main.json,
-// secret scanning and push protection, the template flag and the `retro` label.
+// secret scanning and push protection, the template flag, the `retro` label, and
+// auto-merge where the default branch has a merge queue.
 // Prints the ai-review workflow state and the pending live procedures from the
 // spec index as info. GitHub is read through `gh api` (REST). Node built-ins
 // only, so it runs before `pnpm install`. Exit 0: nothing fails; 1: a check
@@ -27,6 +28,7 @@ import { join } from "node:path";
  * @typedef {{
  *   default_branch?: string,
  *   is_template?: boolean,
+ *   allow_auto_merge?: boolean,
  *   security_and_analysis?: Record<string, { status?: string } | undefined> | null,
  * }} Repo
  * @typedef {{ kind: "ok" | "fail" | "info", name: string, text?: string }} Line
@@ -298,6 +300,31 @@ function checkLabels(repo) {
 }
 
 /**
+ * The `auto-merge` line. GitHub refuses `pnpm pr:queue` when the setting is off,
+ * even on a branch with a merge queue. With no queue there is nothing to check.
+ * @param {string} repo
+ * @param {string} defaultBranch
+ * @param {Repo} data
+ * @returns {Line}
+ */
+function checkAutoMerge(repo, defaultBranch, data) {
+  const name = "auto-merge";
+  const branch = defaultBranch.split("/").map(encodeURIComponent).join("/");
+  /** @type {Rule[]} */
+  const rules = ghApi(`repos/${repo}/rules/branches/${branch}?per_page=100`, true);
+  if (!rules.some((r) => r.type === "merge_queue")) {
+    return { kind: "info", name, text: `not checked: ${defaultBranch} has no merge queue` };
+  }
+  return data.allow_auto_merge === true
+    ? { kind: "ok", name }
+    : {
+        kind: "fail",
+        name,
+        text: `allow_auto_merge is ${data.allow_auto_merge ?? "missing"}, want true: pnpm pr:queue needs it`,
+      };
+}
+
+/**
  * The `ai-review` info line: the workflow's state.
  * @param {string} repo
  * @returns {Line}
@@ -360,7 +387,12 @@ function runChecks(repo, template) {
         : { kind: "fail", name: "template", text: "is_template is false, want true" },
     );
   }
-  lines.push(checkLabels(repo), checkAiReview(repo), ...checkLiveProcedures());
+  lines.push(
+    checkLabels(repo),
+    checkAutoMerge(repo, defaultBranch, data),
+    checkAiReview(repo),
+    ...checkLiveProcedures(),
+  );
   return lines;
 }
 
