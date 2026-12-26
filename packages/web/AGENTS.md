@@ -13,13 +13,13 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 
 ## Map
 
-| Path             | What it is                                                              |
-| ---------------- | ----------------------------------------------------------------------- |
-| `src/domain/`    | Constants, replay timing and clearing. No DOM, MapLibre or clock.       |
-| `src/overlay.ts` | One MapLibre custom WebGL2 layer: the dark, the clearing and the trail. |
-| `src/main.ts`    | The map, the frame loop and `globalThis.travelMap` for the e2e tests.   |
-| `public/data/`   | The journey and terrain tiles (its `README.md`).                        |
-| `fetch/`         | Scripts run by hand to download region data. A sensitive path.          |
+| Path             | What it is                                                                        |
+| ---------------- | --------------------------------------------------------------------------------- |
+| `src/domain/`    | Constants, journey checks, replay timing and clearing. No DOM, MapLibre or clock. |
+| `src/overlay.ts` | One MapLibre custom WebGL2 layer: the dark, the clearing and the trail.           |
+| `src/main.ts`    | The map, the frame loop and `globalThis.travelMap` for the e2e tests.             |
+| `public/data/`   | The journey and terrain tiles (its `README.md`).                                  |
+| `fetch/`         | Scripts run by hand to download region data. A sensitive path.                    |
 
 ## Gotchas
 
@@ -27,3 +27,4 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - MapLibre's worker is loaded through a blob, so hosts need not serve `.mjs` as JavaScript.
 - The region's bounds are in `src/main.ts` and `fetch/terrain.mjs`. Change both.
 - The shader repeats `clearness()` with `smoothstep`, and the path interpolation from `positionAt()`. Change both sides.
+- `src/overlay.ts` repeats the jump rule of `clearnessAt()` when it builds the legs. Change both sides.

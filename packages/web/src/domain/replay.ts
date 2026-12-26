@@ -1,27 +1,102 @@
-import type { Place } from "./geo.js";
-import { REPLAY_SECONDS } from "./rules.js";
+import { kmToLeg, type Place } from "./geo.js";
+import { JUMP_KM, REPLAY_SECONDS, STAY_HOURS, STAY_KM, STAY_SECONDS } from "./rules.js";
 
 export type Point = Place & { time: number };
 export type Stop = Place & { start: number; end: number; label: string };
 export type Journey = { points: Point[]; stops: Stop[] };
-/** The journey's points, each with the replay second at which the path reaches it. */
-export type Timeline = { points: (Point & { at: number })[] };
+/**
+ * The journey's points, each with the replay second at which the path reaches it,
+ * and whether the leg arriving there is a jump.
+ */
+export type Timeline = { points: (Point & { at: number; jump: boolean })[] };
 
-/** Replay time is linear in journey time. */
+const ARC = 0.15; // how far a jump bows sideways, as a part of its length
+const apart = (a: Place, b: Place) => kmToLeg(a, b, b);
+
+/** The points from one index to another, sharing at most `cap` seconds. */
+type Span = { from: number; to: number; ms: number; cap: number; stay: boolean };
+
+/** A stay or a jump is one short span; every other leg is a span of its own. */
+function spansOf(points: Point[]): Span[] {
+  const spans: Span[] = [];
+  for (let from = 0, to = 0; from < points.length - 1; from = to) {
+    const first = points[from]!;
+    const extend = (anchor: Point) => {
+      while (to + 1 < points.length && apart(anchor, points[to + 1]!) <= STAY_KM) to++;
+    };
+    to = from;
+    extend(first);
+    const stay = points[to]!.time - first.time >= STAY_HOURS * 3_600_000;
+    // The run may have started just before its stay, so finish it from inside the stay.
+    if (stay) extend(points[to]!);
+    else to = from + 1;
+    const capped = stay || apart(first, points[to]!) > JUMP_KM;
+    const ms = points[to]!.time - first.time;
+    spans.push({ from, to, ms, stay, cap: capped ? STAY_SECONDS : Infinity });
+  }
+  return spans;
+}
+
+const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
+
+/** Each span's seconds: one shared rate, except where a cap holds a span back. */
+function share(spans: Span[]): number[] | undefined {
+  let rate = REPLAY_SECONDS / sum(spans.map((s) => s.ms));
+  for (;;) {
+    const over = spans.filter((s) => s.ms * rate > s.cap);
+    const rest = sum(spans.filter((s) => !over.includes(s)).map((s) => s.ms));
+    const next = (REPLAY_SECONDS - sum(over.map((s) => s.cap))) / rest;
+    if (!(rest > 0 && next > rate)) break;
+    rate = next;
+  }
+  const seconds = spans.map((s) => Math.min(s.ms * rate, s.cap));
+  // Undefined when the caps leave the replay short.
+  return sum(seconds) > REPLAY_SECONDS - 1e-6 ? seconds : undefined;
+}
+
+/** Days with no travel are shortened. Within a span, time is linear. */
 export function buildTimeline({ points }: Journey): Timeline {
-  const start = points[0]!.time;
-  const length = points.at(-1)!.time - start || 1;
+  const last = points.length - 1;
+  let spans = spansOf(points);
+  // With nothing but stays and jumps, the jumps take the time that is left.
+  let seconds = share(spans) ?? share(spans.map((s) => (s.stay ? s : { ...s, cap: Infinity })));
+  if (!seconds) {
+    const ms = points[last]!.time - points[0]!.time;
+    spans = [{ from: 0, to: last, ms, stay: true, cap: Infinity }];
+    seconds = [ms ? REPLAY_SECONDS : 0];
+  }
+  const at = points.map(() => 0);
+  let start = 0;
+  spans.forEach(({ from, to, ms }, i) => {
+    for (let p = from + 1; p <= to; p++)
+      at[p] = start + seconds[i]! * ((points[p]!.time - points[from]!.time) / (ms || 1));
+    start += seconds[i]!;
+  });
   return {
-    points: points.map((p) => ({ ...p, at: ((p.time - start) / length) * REPLAY_SECONDS })),
+    points: points.map((p, i) => ({
+      ...p,
+      at: i && i === last ? REPLAY_SECONDS : Math.min(REPLAY_SECONDS, at[i]!),
+      jump: i > 0 && apart(points[i - 1]!, p) > JUMP_KM,
+    })),
+  };
+}
+
+/** A part `t` (0 to 1) of the way along the leg a–b. A jump bows into a gentle arc. */
+export function along(a: Point, b: Timeline["points"][number], t: number): Point {
+  const mix = (from: number, to: number) => from * (1 - t) + to * t;
+  const bow = b.jump ? ARC * 4 * t * (1 - t) : 0;
+  return {
+    time: mix(a.time, b.time),
+    lon: mix(a.lon, b.lon) - bow * (b.lat - a.lat),
+    lat: mix(a.lat, b.lat) + bow * (b.lon - a.lon),
   };
 }
 
 /** Where the path's head is at a replay second, and the journey time there. */
 export function positionAt({ points }: Timeline, second: number): Point {
-  const next = points.findIndex((p, i) => i > 0 && p.at >= second);
+  // The end is always the last point, even when the one before it shares its time.
+  const next = second < REPLAY_SECONDS ? points.findIndex((p, i) => i > 0 && p.at >= second) : -1;
   const b = points[next] ?? points.at(-1)!;
   const a = points[next - 1] ?? b;
-  const t = Math.min(1, Math.max(0, (second - a.at) / (b.at - a.at || 1)));
-  const mix = (from: number, to: number) => from * (1 - t) + to * t;
-  return { time: mix(a.time, b.time), lon: mix(a.lon, b.lon), lat: mix(a.lat, b.lat) };
+  return along(a, b, Math.min(1, Math.max(0, (second - a.at) / (b.at - a.at || 1))));
 }
