@@ -97,13 +97,13 @@ Each step is one pull request, except 3 and 5, which are two each.
 
 ## Slices
 
-| #   | State     | Branch                           | PR       |
-| --- | --------- | -------------------------------- | -------- |
-| 1   | merged    | replay-prototype-slice-1         | #5       |
-| 2   | merged    | claude/project-thread-9pdq21     | #7       |
-| 3   | merged    | claude/project-thread-bljsjk-map | #10, #11 |
-| 4   | merged    | claude/project-thread-lhhe84     | #35      |
-| 5   | in review | claude/project-thread-m2tgi8     | #39      |
+| #   | State     | Branch                           | PR        |
+| --- | --------- | -------------------------------- | --------- |
+| 1   | merged    | replay-prototype-slice-1         | #5        |
+| 2   | merged    | claude/project-thread-9pdq21     | #7        |
+| 3   | merged    | claude/project-thread-bljsjk-map | #10, #11  |
+| 4   | merged    | claude/project-thread-lhhe84     | #35       |
+| 5   | in review | claude/project-thread-m2tgi8     | #39, next |
 
 ## Next session
 
