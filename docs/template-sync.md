@@ -22,4 +22,4 @@ Since: 2026-12-25
 | #116        | adapted | #34  | Slice 2 of `evidence-based-recommendations`. Only docs differ: handoff, `docs/evidence.md`.        |
 | #117        | adapted | #36  | Slice 3 of `evidence-based-recommendations`. `retro` step 1 also covers a retro with no measures.  |
 | #104        | adapted | #37  | Rules only, with no red-run exception. `retro-collect-accuracy` (spec only) comes with #106.       |
-| #105        | adapted |      | `setup-check` also gets a Slices table and no longer needs its two exemptions.                     |
+| #105        | adapted | #38  | `setup-check` also gets a Slices table and no longer needs its two exemptions.                     |

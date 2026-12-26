@@ -62,7 +62,7 @@ The human-only steps (branch ruleset, secret scanning, labels, the template flag
 
 ## Open questions
 
-None. The three first asked were decided on 2026-12-13 (Decisions).
+None open. The three first asked were decided on 2026-12-13 (Decisions).
 
 ## Decisions
 
