@@ -64,6 +64,7 @@ Each step is one pull request.
 - **Phone settings:** `pixelRatio` at most 2, antialias off, rotation, pitch and world copies off, `fadeDuration` 0. Repaint only while playing or dragging.
 - **Relative URLs only:** the site is served under a sub-path. Vite `base: "./"`; data URLs built from `document.baseURI`, because a blob worker can't resolve relative ones.
 - **e2e:** `test/browser.ts` builds to a temp directory, serves it under a sub-path on 127.0.0.1, and launches Chrome from `CHROME_PATH`, or `/usr/bin/google-chrome`, with software WebGL2. The page exposes `globalThis.travelMap = { map, replay }`. No e2e test asserts frame rate.
+- **Sensitive path:** `packages/web/fetch/` needs `/security-review` before the push.
 - **Slice 1 timing** is linear in journey time. Slice 2 shortens stays.
 - **Root `AGENTS.md`** must stay under 200 lines and 18,000 bytes. Edit lines, add none.
 - **View:** still map first, showing the whole region. Following the path is judged after Sam tries slice 1.
@@ -89,6 +90,7 @@ Lessons:
 - Add the overlay on `style.load`, never on `load`: MapLibre paints before `load`, and it drops custom layers when the graphics context is lost.
 - The Utah map data is about 2 MB, under its 4 MB limit. `fetch/utah.py` asserts both that limit and the 50 km road legs.
 - `positionAt()`, `clearnessAt()` and the overlay must agree when points share a time. Change them together.
+- `fetch/utah.py` writes no `stops` and fetches no landmarks yet. Slice 4 needs both.
 - Slice 4 should count `stops` as stays: `buildTimeline()` only looks at points today.
 - Slice 5 should pause the replay clock while the tab is hidden, so it doesn't jump ahead.
 - Slice 3 shipped as two PRs, because the tests, the data script and the look were about 660 lines together.

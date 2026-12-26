@@ -92,6 +92,7 @@ const LIMIT_PATTERNS: Record<string, (text: string, n: number) => boolean> = {
   "`planner` maxTurns": maxTurns,
   "`test-writer` maxTurns": maxTurns,
   "`implementer` maxTurns": maxTurns,
+  "`refactorer` maxTurns": maxTurns,
   "`reviewer` maxTurns": maxTurns,
   "CI reviewer `--max-turns`": (text, n) => new RegExp(`--max-turns ${n}(?![0-9])`).test(text),
   "Stop-check blocks per stop": (text, n) =>
