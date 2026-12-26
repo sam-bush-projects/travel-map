@@ -23,17 +23,18 @@ Different from the template:
 
 | #   | State       | Branch                         | PR  |
 | --- | ----------- | ------------------------------ | --- |
-| 1   | in review   | `claude/project-thread-fynsmu` | #32 |
-| 2   | not started |                                |     |
+| 1   | merged      | `claude/project-thread-fynsmu` | #32 |
+| 2   | in review   | `claude/project-thread-h5ybcz` |     |
 | 3   | not started |                                |     |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/evidence-based-recommendations.md`, in a new session from latest main.
+Start line: `Build slice 3 of docs/specs/evidence-based-recommendations.md`, in a new session from latest main.
 
-Read: the spec, this plan, `docs/evidence.md`, and template PR 116 through the `port-template` skill (template-sync issue 30).
+Read: the spec, this plan, `docs/evidence.md`, `.claude/skills/retro/SKILL.md`, `docs/retros/_template.md`, and template PR 117 through the `port-template` skill.
 
 Lessons:
 
 - `AGENTS.md` has 199 lines, and must stay under 200.
-- The template's patches for slices 2 and 3 apply cleanly to the skills, agents and retro files as of 2026-12-26. Check again before you apply them.
+- The template's skill, agent and test patches for slice 2 applied unchanged. `docs/evidence.md`, `packages/harness/AGENTS.md` and this file needed the edit by hand. Check slice 3's patch before you apply it.
+- `sectionText()` stops at the headings inside an agent's fenced report format: use `reportFormat()` in `evidence.test.ts`.

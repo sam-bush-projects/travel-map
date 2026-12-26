@@ -48,6 +48,13 @@ async function run(text: string, agentsMd = LIMITS_MD, slug = "good"): Promise<s
 /** `good` without the first question's table. */
 const noTable = () => edit(good, /(?:^ +\|.*\n)+/m, "");
 
+/** Whitespace runs as one space, so rewrapping and table padding don't matter. */
+const flat = (text: string) => text.replace(/\s+/g, " ");
+
+/** The fenced template under an agent's `## Report format`, which has its own `##` headings. */
+const reportFormat = (path: string) =>
+  /^## Report format\n+```markdown\n([\s\S]*?)^```/m.exec(read(path))?.[1] ?? "";
+
 const Q1A = 'good: open question 1 row "A. Twelve months"';
 const Q2 = "good: open question 2";
 
@@ -166,5 +173,45 @@ describe("evidence-based-recommendations", () => {
       "| Option | Basis | Evidence | Source |",
     );
     expect(sectionText(read("AGENTS.md"), "Conventions")).toContain("docs/evidence.md");
+  });
+
+  it.each([
+    [".claude/skills/write-spec/SKILL.md", ["Steps", "Report"]],
+    [".claude/skills/implement-spec/SKILL.md", ["Steps"]],
+    [".claude/agents/planner.md", ["Steps"]],
+  ])("AC-5: %s asks with the evidence table and says when it is judgment", (path, sections) => {
+    const text = sections.map((name) => flat(sectionText(read(path), name)));
+    expect(text.join(), `${path} names the table's doc`).toContain("docs/evidence.md");
+    for (const part of text) {
+      expect(part, `${path} shows the table`).toMatch(/\b(options|the) table\b/);
+      expect(part, `${path} says judgment out loud`).toContain("it is judgment");
+    }
+  });
+
+  it("AC-5: the planner's report format has the options table", () => {
+    expect(flat(reportFormat(".claude/agents/planner.md"))).toContain(
+      "| Option | Basis | Evidence | Source |",
+    );
+  });
+
+  it.each(["Blocking", "Should fix"])(
+    "AC-6: the reviewer's report format has a Basis: line under %s",
+    (heading) => {
+      const part = reportFormat(".claude/agents/reviewer.md")
+        .split(/^### /m)
+        .find((text) => text.startsWith(`${heading}\n`));
+      expect(part, `the report format has ### ${heading}`).toBeDefined();
+      expect(part).toMatch(/^\s*(- )?Basis:/m);
+    },
+  );
+
+  it("AC-6: a reviewer step makes a bad source in a new spec option a Should fix", () => {
+    const steps = sectionText(read(".claude/agents/reviewer.md"), "Steps").split(/^(?=\d+\. )/m);
+    const step = flat(steps.find((text) => text.includes("docs/evidence.md")) ?? "");
+    expect(step, "a reviewer step names docs/evidence.md").not.toBe("");
+    expect(step).toMatch(/\bnew\b/i);
+    expect(step).toMatch(/\b(missing|no|without)\b[^.]*\bsource|\bsource\b[^.]*\bmissing\b/i);
+    for (const part of ["Trend source max age", "default:", "(recommended)", "Should fix"])
+      expect(step).toContain(part);
   });
 });

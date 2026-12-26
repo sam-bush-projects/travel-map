@@ -13,6 +13,7 @@ Every change starts as a spec. You draft it; a human approves it. Nothing is bui
 - `docs/specs/_template.md`: the sections every spec has.
 - `AGENTS.md` (in context): Conventions, Definition of done, Boundaries, and the golden slice (Golden slice): the file structure a new feature's first slice copies.
 - `docs/harness-plan.md` when the spec is a harness layer: the layer row and the product owner's decisions.
+- `docs/evidence.md`: basis labels, sources and the options table for open questions.
 - `docs/testing.md`: test tiers, so each criterion names a test file at the lowest tier that proves it.
 - Two or three existing specs in `docs/specs/`, for tone and size.
 
@@ -26,7 +27,7 @@ Every change starts as a spec. You draft it; a human approves it. Nothing is bui
    cp docs/specs/_template.md docs/specs/<slug>.md
    ```
 
-4. Fill in the frontmatter: `status: draft`, the phase, and the packages it touches.
+4. Fill in the frontmatter: `status: draft`, the phase, the packages it touches, and `evidence-date` (the day you read the sources).
 5. Write **Problem** (two or three sentences, for whom), **Scope** (In, and Out with where each item goes instead) and **Behaviour** (inputs, outputs, errors, seen from outside).
 6. Write the **Acceptance criteria**:
    - number them AC-1, AC-2, …; never renumber;
@@ -39,13 +40,13 @@ Every change starts as a spec. You draft it; a human approves it. Nothing is bui
    - slice 1 is the walking skeleton: the thinnest end-to-end path; its What ships starts with `Walking skeleton:`;
    - check each slice against the size signs in `docs/specs/README.md`, then split or merge it, or say in its Slices row why it stays;
    - each slice stays within the target (`Core lines per slice`) and `Acceptance criteria per slice` in `AGENTS.md` Limits; split one that doesn't.
-8. Write **Open questions**, each with a default that applies if nobody answers. Write **Dependencies**. From an agreed brief, copy its decisions under **Decisions**, turn each of its assumptions into an open question with its default, and link the brief under **Dependencies**.
+8. Write **Open questions**, each with a default that applies if nobody answers, and under each the options table from `docs/evidence.md`. Write **Dependencies**. From an agreed brief, copy its decisions under **Decisions**, turn each of its assumptions into an open question with its default, and link the brief under **Dependencies**.
 9. Add a row to the index in `docs/specs/README.md` with status `draft`, in slug order, on one line with single spaces around cells and no padding.
 10. Run `pnpm format`, then `pnpm check`. The spec index test fails if the row and the file disagree, or the row is out of slug order or padded; the slice check fails on a bad Slices table.
 11. Ask the human to approve. Show:
     - the spec path and a one-paragraph summary;
     - the Slices table, so the human approves the slice order and slice 1;
-    - each open question with its options and your recommended default;
+    - each open question with its options table (`docs/evidence.md`) and your recommended default; when the recommended option is `judgment` only, say `No data, guide or survey behind this; it is judgment.`
     - any human-only step the spec needs (a secret, a label, a repository setting), with the exact commands the human will run.
 12. When the human approves, set `status: approved`, write their answers under **Decisions** with today's date (YYYY-MM-DD), update the index row, and run `pnpm check` again.
 13. If the human asks for changes, edit the spec, keep it `draft`, and ask again.
@@ -73,6 +74,6 @@ Tell the human, in this order:
 - the spec path and its status (`draft`, waiting for approval; or `approved` with the decision date);
 - the acceptance criteria, one line each;
 - the Slices table;
-- the open questions, each with options and the recommended default;
+- the open questions, each with its options table and the recommended default, and `No data, guide or survey behind this; it is judgment.` when the recommended option is `judgment` only;
 - human-only steps, each with the exact commands to run;
 - the last line of `pnpm check`.
