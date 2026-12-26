@@ -17,4 +17,4 @@ Since: 2026-12-25
 | #98         | skipped |      | Records the template's own AC-13 live check. Ours is pending in `docs/setup.md`.                   |
 | #99         | adapted | #16  | Bootstrap prompt, README and the template's own `pr-loop` AC-8 result left out.                    |
 | #118        | adapted | #31  | Fixes slice 2 of `review-verdicts`. Only three fixes: the rest of the parser came with #12.        |
-| #115        | adapted |      | Slice 1 of `evidence-based-recommendations`. The exempt list names this repo's own specs.          |
+| #115        | adapted | #32  | Slice 1 of `evidence-based-recommendations`. The exempt list names this repo's own specs.          |

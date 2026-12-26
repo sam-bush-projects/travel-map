@@ -23,7 +23,7 @@ Different from the template:
 
 | #   | State       | Branch                         | PR  |
 | --- | ----------- | ------------------------------ | --- |
-| 1   | in review   | `claude/project-thread-fynsmu` |     |
+| 1   | in review   | `claude/project-thread-fynsmu` | #32 |
 | 2   | not started |                                |     |
 | 3   | not started |                                |     |
 
