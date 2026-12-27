@@ -51,14 +51,14 @@ Each skill:
 
 ## Acceptance criteria
 
-- **AC-1:** Given `.claude/skills/`, when parsed, then exactly the seven skills `write-spec`, `implement-spec`, `add-package`, `open-pr`, `retro`, `port-template` and `grill-me` exist (amended 2026-12-11 and 2026-12-25, see Decisions), each with a `SKILL.md` whose frontmatter `name` equals its directory and whose `description` contains "Use when". — `packages/harness/test/skills.test.ts`
+- **AC-1:** Given `.claude/skills/`, when parsed, then exactly the eight skills `write-spec`, `implement-spec`, `add-package`, `open-pr`, `retro`, `port-template`, `grill-me` and `resume` exist (amended 2026-12-11, 2026-12-25 and 2026-12-27, see Decisions), each with a `SKILL.md` whose frontmatter `name` equals its directory and whose `description` contains "Use when". — `packages/harness/test/skills.test.ts`
 - **AC-2:** Given every `SKILL.md`, then it has the five `##` sections listed in Behaviour. — same file
 - **AC-3:** Given every `SKILL.md`, when each backticked repo path is resolved (a path containing `/` or ending in `.md`, `.ts`, `.json`, `.yml` or `.mjs`, without `<`, `*` or spaces), then the file or directory exists. — same file
 - **AC-4:** Given a fake skills directory with a name that differs from its directory, a missing section and a path to a missing file, when the checker runs, then it reports all three, each naming its skill. — same file
 - **AC-5:** Given `open-pr`, then its Never section forbids merging, approving, enabling auto-merge, force-pushing and pushing to `main`; its Steps cap CI fix rounds at 2; its Steps commit with `git commit -F -` and check the commit afterwards; and the Limits table's "CI fix rounds" row says 2 and is set in `.claude/skills/open-pr/SKILL.md`. — same file
 - **AC-6:** Given `open-pr` and `write-spec`, then each tells the agent to give the human exact commands for human-only steps, and `open-pr` tells it to list human setup under Risks. — same file
 - **AC-7:** Given `implement-spec`, then its Steps name `planner`, `test-writer`, `implementer` and `reviewer` in that order, say the reviewer gets only the spec path and base ref, and cap review rounds at 2. — same file
-- **AC-8:** Given `AGENTS.md`, then the Skills section names each of the seven skills (amended 2026-12-11 and 2026-12-25, see Decisions). — same file
+- **AC-8:** Given `AGENTS.md`, then the Skills section names each of the eight skills (amended 2026-12-11, 2026-12-25 and 2026-12-27, see Decisions). — same file
 - **AC-9 (live procedure):** This spec is built with `implement-spec`, so its run also records subagents AC-9. The results (plan approved, tests failing before implementation, review findings and rounds) are recorded in both specs.
 
 ## Open questions
@@ -78,6 +78,7 @@ Each skill:
 - 2026-12-11: AC-1 and AC-8 amended from four skills to five, adding `retro`, as approved in `docs/specs/learning-loop.md`. AC numbers are unchanged.
 - 2026-12-25: AC-1 and AC-8 amended from five skills to seven, adding `port-template` (approved in `docs/specs/template-sync.md`) and `grill-me` (approved in `docs/specs/grill-me.md`). AC numbers are unchanged.
 - 2026-12-26 (`approval-rules`): `implement-spec` no longer waits for a human to approve the plan, and an approved spec covers the commit, push and PR of its slices. "`open-pr` asks before watching a PR" was already replaced by `session-per-slice`. See `docs/specs/approval-rules.md`.
+- 2026-12-27: AC-1 and AC-8 amended from seven skills to eight, adding `resume` (approved in `docs/specs/usage-handoff.md`). AC numbers are unchanged.
 
 ## Dependencies
 

@@ -16,6 +16,7 @@
     "test": "pnpm -r run test",
     "test:e2e": "pnpm -r --if-present run test:e2e",
     "conflict:autofix": "node scripts/conflict-autofix.mjs",
+    "handoffs": "node scripts/handoffs.mjs",
     "pr:conflicts": "node scripts/pr-conflicts.mjs",
     "pr:queue": "node scripts/pr-queue.mjs",
     "review:verdicts": "node scripts/review-verdicts.mjs",

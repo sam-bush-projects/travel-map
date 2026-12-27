@@ -44,7 +44,7 @@ You take a finished, checked change to an open pull request. An approved spec th
 
    `--no-track` matters: the sandbox makes the repository's git config read-only, so a tracking branch fails halfway. Uncommitted changes move with you. If the session must keep its own branch name and that branch's previous PR is merged, first check that `git log --oneline origin/main..HEAD` prints nothing, then reset that branch to main with `git switch --no-track -C <session-branch> origin/main`. If it prints commits, stop and ask the human.
 
-4. If the change builds a slice and `docs/handoffs/<slug>.md` exists, update it before the commit: set the slice's row to `in review` with this branch (the PR cell stays empty until step 8), and write `Next session` with the start line for the next slice or task. Stage it with the change.
+4. If the change builds a slice and `docs/handoffs/<slug>.md` exists, update it before the commit: set the slice's row to `in review` with this branch (the PR cell stays empty until step 8), and write `Next session` with the start line for the next slice or task and the `Now:` line (branch, uncommitted files, last `pnpm check` result, next action). Stage it with the change.
 
    Stage the files by name. Never stage everything:
 

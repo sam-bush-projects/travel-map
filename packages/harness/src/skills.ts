@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { headings, parseFrontmatter } from "./markdown.js";
 
-/** The skills from docs/specs/skills.md, plus retro (learning-loop), port-template (template-sync) and grill-me. */
+/** The skills from docs/specs/skills.md, plus retro (learning-loop), port-template (template-sync), grill-me and resume (usage-handoff). */
 export const SKILL_NAMES = [
   "write-spec",
   "implement-spec",
@@ -11,6 +11,7 @@ export const SKILL_NAMES = [
   "retro",
   "port-template",
   "grill-me",
+  "resume",
 ];
 
 /** Paths a skill may name although only projects that copy the template have them. */
