@@ -92,14 +92,20 @@ Third parser fix, 2026-12-27 (template PR 130, #60). The file is still the same 
 - A fence or heading inside an HTML block (`<details>`, `<div>`) is read as text, and a comment mark inside a tag opens no comment.
 - An empty bullet ends at a blank line, so an indented comment mark or fence after it no longer hides a second verdict line.
 
-Fourth parser fix, 2026-12-27 (template PR 133). The file now differs from the template's in one place, the last point:
+Fourth parser fix, 2026-12-27 (template PR 133, #63):
 
 - A comment also ends at `--!>`, as in HTML, so a contradicting line after it counts.
 - A comment that outlives its HTML block or list item, or a tag with an unclosed quote, stays open as on GitHub. Verdict lines after it no longer pass.
 - A name with `<?x?>`, `<!X>` or CDATA inside it counts. A `<!--` that is escaped or in a tag's title hides nothing.
-- Our own fix: only a tag that Markdown accepts can hold a comment mark or a backtick (`TAG`). The template's looser pattern let a stray backtick in a tag hide a second line, found by /security-review. The template needs the same fix.
+- Only a tag that Markdown accepts can hold a comment mark or a backtick (`TAG`). This was our own fix; the template has it since its PR 135.
 
-Known gaps, each needing unusual input: a `<!--` in inline code that spans lines, or a tag left open across a blank line, then a fence or heading, can hide a second line. The rest are under Risks in template PR 133.
+Fifth parser fix, 2026-12-27 (template PR 135). The file is again the same as the template's:
+
+- The template's version of `TAG` replaces ours.
+- A backtick inside a comment opens no code after it, and a comment that ends in `--->` counts as text.
+- A `<!--` inside inline `<? ?>`, `<!X >` or CDATA hides nothing. A backtick in a link in angle brackets, or an escaped one before code, opens no code.
+
+Known gaps, each needing unusual input, are under Risks in template PR 135. Don't chase them in a port.
 
 Lessons:
 
