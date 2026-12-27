@@ -117,7 +117,7 @@ These rows came with the template. They prove the harness itself, and `sam-bush-
 | review-verdicts        | AC-13       | CI reviewer on; a human labels `ai-review` a PR that breaks a criterion      | pending                                             |
 | refactor-step          | AC-8        | The next slice built with `/implement-spec`, after slice 1 merges            | done 2026-12-26                                     |
 | approval-rules         | AC-5        | The next approved spec built in a cloud thread, after merge                  | pending                                             |
-| replay-prototype       | AC-11       | The owner's phone, the prototype link with `?fps=1` added, after merge       | pending                                             |
+| replay-prototype       | AC-11       | The owner's phone, the prototype link with `?fps=1` added, after merge       | done 2026-12-26 (60 fps, counter always on)         |
 | retro-collect-accuracy | AC-5        | `pnpm retro:collect --since 2026-12-25` after merge, `gh` signed in          | done 2026-12-27                                     |
 | commit-conventions     | AC-7        | `pr-title` required (row above); a human opens a draft PR with a bad title   | pending                                             |
 | usage-handoff          | AC-6        | Trusted local Pro or Max session, after merge; `check` fails at 1: restore   | pending                                             |

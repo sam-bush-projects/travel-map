@@ -7,7 +7,7 @@
 ## Status
 
 - **Exists:** `packages/web`, a dark map of Utah that clears as a made-up path replays, with controls. The harness, guardrails included, copied from `sam-bush-projects/ai-bootstrap`.
-- **Planned:** the product, one approved spec at a time. Now: the replay prototype's phone check, AC-11 (`docs/specs/replay-prototype.md`).
+- **Planned:** the product, one approved spec at a time. Next: a `timeline-import` spec (reading Google Timeline files).
 
 ## Commands
 
