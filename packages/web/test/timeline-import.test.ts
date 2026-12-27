@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
-import { fileURLToPath } from "node:url";
+import { copyFile, mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { describe, expect, it } from "vitest";
 import { buildTimeline, type Point } from "../src/domain/replay.js";
@@ -40,7 +41,7 @@ describe("timeline-import", () => {
     expect(buildTimeline(journey).points.at(-1)!.at).toBe(60);
   });
 
-  it("AC-3: git ignores the export's usual file names in any folder, and nothing else here", () => {
+  it("AC-3: git ignores the export's usual file names in any folder, and nothing else here", async () => {
     const names = ["Timeline", "location-history"].flatMap((n) => [`${n}.json`, `${n} (1).json`]);
     const exports = ["", "docs/", "packages/web/test/fixtures/timeline/"].flatMap((folder) =>
       names.map((name) => folder + name),
@@ -49,16 +50,15 @@ describe("timeline-import", () => {
       "packages/web/public/data/journey.json",
       "packages/web/test/fixtures/timeline/android.json",
     ];
-    const git = spawnSync(
-      "git",
-      // Only the repo's own rules count, not the person's.
-      ["-c", "core.excludesFile=/dev/null", "check-ignore", "--no-index", ...exports, ...kept],
-      {
-        cwd: fileURLToPath(new URL("../../..", import.meta.url)),
-        env: cleanEnv(),
-        encoding: "utf8",
-      },
-    );
+    // A new repo holding only the root .gitignore, so this also runs in a copy without .git.
+    const cwd = await mkdtemp(join(tmpdir(), "timeline-ignore-"));
+    await copyFile(new URL("../../../.gitignore", import.meta.url), join(cwd, ".gitignore"));
+    const run = (...args: string[]) =>
+      spawnSync("git", args, { cwd, env: cleanEnv(), encoding: "utf8" });
+    run("init", "-q", "--template=");
+    // Only the repo's own rules count, not the person's.
+    const git = run("-c", "core.excludesFile=/dev/null", "check-ignore", ...exports, ...kept);
+    await rm(cwd, { recursive: true });
     expect(git.stderr).toBe("");
     expect(git.stdout.split("\n").filter(Boolean)).toEqual(exports);
   });
