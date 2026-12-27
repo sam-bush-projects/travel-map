@@ -65,7 +65,7 @@ Agents open PRs, CI runs `pnpm check`, and a human merges. Today the PR body liv
 - The action loads `.claude/` and `AGENTS.md` from the **base branch**: a change to the reviewer reaches CI only after it merges. Its comments may describe base-branch files as changes; check against the committed diff.
 - Hooks: the project's hooks load in the action as in any session. The reviewer only reads, but the action restores `.claude/` and `AGENTS.md` from the base branch, so on a PR that changes them the tree is dirty and `stop-check` may run `pnpm check` (no `node_modules` in this job) and block the stop once. On PR #9 the job still ended 16 s after the review comment. Skipping `stop-check` in CI, if wanted, is its own PR.
 
-**Ruleset (`docs/github/ruleset-main.json`)** for the default branch: block deletion and force-push (`non_fast_forward`), require a pull request (0 approvals: one maintainer), and require the `check` status check to pass on an up-to-date branch. No bypass actors. The maintainer applies it with:
+**Ruleset (`docs/github/ruleset-main.json`)** for the default branch: block deletion and force-push (`non_fast_forward`), require a pull request (0 approvals: one maintainer), and require the `check` and `pr-title` status checks to pass on an up-to-date branch. No bypass actors. The maintainer applies it with:
 
 ```sh
 gh api -X POST repos/sbush92/ai-bootstrap/rulesets --input docs/github/ruleset-main.json
@@ -103,7 +103,7 @@ All test files are in `packages/harness/test/`.
   — `pr-loop.test.ts`
 
 - **AC-5:** Given `.github/CODEOWNERS`, then it has exactly one rule, `* @sbush92`. — `pr-loop.test.ts`
-- **AC-6:** Given `docs/github/ruleset-main.json`, then it targets the default branch, is `active`, has no bypass actors, and has rules `deletion`, `non_fast_forward`, `pull_request` (0 required approvals) and `required_status_checks` with exactly `check` and strict (up-to-date) on. — `pr-loop.test.ts`
+- **AC-6:** Given `docs/github/ruleset-main.json`, then it targets the default branch, is `active`, has no bypass actors, and has rules `deletion`, `non_fast_forward`, `pull_request` (0 required approvals) and `required_status_checks` with exactly `check` and `pr-title` and strict (up-to-date) on. — `pr-loop.test.ts`
 - **AC-7:** Given `AGENTS.md`, then the Pull requests section names the template, the AI reviewer, CODEOWNERS and the ruleset command; says the default review runs in session and the CI reviewer is opt-in with the `ai-review` label and the `CLAUDE_CODE_OAUTH_TOKEN` secret (amended 2026-12-11); says to merge only after every check has finished; says the reviewer loads `.claude/` from the base branch; and the Limits table's CI reviewer row has a number and `.github/workflows/ai-review.yml`. — `pr-loop.test.ts`
 - **AC-8 (live procedure):** After merge, with the reviewer's repository secret set. Cases 1 to 3 ran on `ANTHROPIC_API_KEY` and the old triggers, before the 2026-12-11 amendment; case 4 checks the amended workflow:
   1. Open a PR with a valid `Spec:` line → the `ai-review` job succeeds and posts exactly one comment in the reviewer's report format.
@@ -128,7 +128,7 @@ All test files are in `packages/harness/test/`.
 
 Each has a default answer that applies if nobody answers.
 
-- Is the AI review a **required** check in the ruleset? → default: no. Only `check` is required. The AI review is advisory, so a missing secret or an API outage never blocks a merge; the human reads its comment before merging.
+- Is the AI review a **required** check in the ruleset? → default: no. The AI review is advisory, so a missing secret or an API outage never blocks a merge; the human reads its comment before merging.
 - What does the AI reviewer do on a PR without a valid `Spec:` line? → default: the job fails, with the `pr-spec-path:` message. Every PR needs a spec (Definition of done), so a red review job is the right signal.
 - Pin `claude-code-action` to a major tag (`@v1`) or a commit SHA? → default: the major tag, like the other actions in this repo. Guardrails (Layer 10) can move all actions to SHAs together.
 - Do the project's hooks run inside the AI reviewer? → default: yes, unchanged. The guards are useful there, and `stop-check` finds a clean tree. If CI shows a problem, it is fixed in its own PR.
@@ -138,6 +138,7 @@ Each has a default answer that applies if nobody answers.
 
 Product-owner decisions, dated.
 
+- 2026-12-27: `pr-title` joins `check` as a required status check (AC-6), ported from template PR 110. The product owner approved this in `docs/specs/commit-conventions.md` (AC-6, 2026-12-17). The entries below that say only `check` is required are from before it; the AI review stays advisory.
 - 2026-12-26: The product owner approved AC-12, ported from template PR 101: agents tick the PR checklist.
   - The agent that opens the PR ticks each item it has checked itself. An item that isn't true, that it couldn't check, or that only a human can confirm stays empty, with a short reason on the same line.
   - "Every check has finished and is green" is ticked only after `pnpm pr:queue` reports the PR queued. An earlier edit starts the `review-verdicts` check again, which makes `pr:queue` refuse the PR. A human who queues or merges the PR ticks it themselves.

@@ -28,10 +28,10 @@ AC → test map. All in `packages/harness/test/`, `describe("commit-conventions"
 
 ## Slices
 
-| #   | State     | Branch                         | PR  |
-| --- | --------- | ------------------------------ | --- |
-| 1   | merged    | `claude/project-thread-yh75xi` | #44 |
-| 2   | in review | `claude/project-thread-5y4k7c` |     |
+| #   | State  | Branch                         | PR  |
+| --- | ------ | ------------------------------ | --- |
+| 1   | merged | `claude/project-thread-yh75xi` | #44 |
+| 2   | merged | `claude/project-thread-5y4k7c` | #45 |
 
 States: `not started`, `in progress`, `in review`, `merged`.
 
@@ -45,6 +45,5 @@ Then: record the result in the spec, set the spec and its index row to `implemen
 
 Lessons:
 
-- `docs/specs/pr-loop.md` still says the ruleset requires only `check`. That text changes in its own PR (template #110; one spec per PR).
 - Worktrees share one hooks directory. After `pnpm install` here, a commit in an older worktree fails until it merges main.
 - `guardrails.test.ts` pins the names of the `AGENTS.md` Limits rows, so they can't be shortened to save bytes.
