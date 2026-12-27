@@ -1,9 +1,12 @@
+import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import type { GeoJSONSource } from "maplibre-gl";
 import type { Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { kmToLeg } from "../src/domain/geo.js";
+import type { Journey } from "../src/domain/replay.js";
 import { openSite } from "./browser.js";
+import { android, ELSEWHERE, HOME_JAPAN, HOME_UTAH, path } from "./made-up-timeline.js";
 import {
   brightness,
   DARK,
@@ -13,6 +16,7 @@ import {
   journey,
   leg,
   LIT,
+  mapBox,
   offLeg,
   type Handle,
 } from "./page.js";
@@ -44,6 +48,103 @@ const restore = (loss: Awaited<ReturnType<typeof lose>>) =>
   });
 
 const loseAndRestore = async (page: Page) => restore(await lose(page));
+
+const japanData = await readFile(
+  new URL("../public/data/japan/journey.json", import.meta.url),
+  "utf8",
+);
+const span = ({ points }: Journey) => [points[0]!.time, points.at(-1)!.time] as const;
+const demoSpans = { utah: span(journey), japan: span(JSON.parse(japanData) as Journey) };
+
+const MARKER = "Zyzzyva";
+const utahDays = [
+  path("2019-03-01T10:00:00-07:00", HOME_UTAH),
+  path("2019-03-02T10:00:00-07:00", HOME_UTAH),
+];
+const japanDay = path("2019-03-10T10:00:00+09:00", HOME_JAPAN);
+const elsewhereDay = path("2019-03-20T10:00:00Z", ELSEWHERE);
+const texts = {
+  notJson: `${MARKER} {`,
+  takeout: JSON.stringify({ timelineObjects: [{ note: MARKER }] }),
+  noTravel: JSON.stringify({ note: MARKER }),
+  japanOnly: android(japanDay),
+  utahOnly: android(...utahDays),
+  neither: android(elsewhereDay),
+  partly: android(...utahDays, japanDay, elsewhereDay, { startTime: MARKER, visit: {} }),
+};
+
+type Slowed = { slow?: number; leap?: number };
+
+/** A page, and what a visitor does and sees on it. */
+async function visit(page: Page, url: string) {
+  // When asked, reading takes a long time once, and the replay's leap across it is noted.
+  await page.addInitScript(() => {
+    const parse = JSON.parse;
+    JSON.parse = (...args: Parameters<typeof parse>) => {
+      const held = globalThis as Slowed;
+      const wait = held.slow;
+      if (wait) {
+        delete held.slow;
+        const slider = document.querySelector<HTMLInputElement>("#controls input")!;
+        const before = Number(slider.value);
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => (held.leap = Number(slider.value) - before)),
+        );
+        for (const until = performance.now() + wait; performance.now() < until;);
+      }
+      return parse(...args) as unknown;
+    };
+  });
+  await page.goto(url);
+  const button = page.getByRole("button", { name: "Use my Timeline", exact: true });
+  await button.click({ trial: true, timeout: 30_000 });
+  const status = page.locator('[role="status"]');
+  const slider = page.getByRole("slider", { name: "Replay position" });
+  const second = async () => Number(await slider.inputValue());
+  const time = () => page.evaluate(() => (globalThis as Handle).travelMap!.replay.position.time);
+
+  /** Chooses a file, and waits until it has been read. */
+  async function choose(text: string) {
+    const chooser = page.waitForEvent("filechooser");
+    await button.click();
+    const buffer = Buffer.from(text);
+    await (await chooser).setFiles({ name: "made-up.json", mimeType: "application/json", buffer });
+    await expect.poll(() => button.isEnabled()).toBe(true);
+    return status.innerText();
+  }
+
+  /** Chooses a file that isn't replayed, and checks that the replay before it carries on. */
+  async function refused(text: string, [from, to]: readonly [number, number], slow = false) {
+    await slider.fill("0");
+    await page.getByRole("button", { name: "Play", exact: true }).click();
+    await expect.poll(second).toBeGreaterThan(0);
+    const before = await second();
+    if (slow) await page.evaluate(() => void ((globalThis as Slowed).slow = 4000));
+    const said = await choose(text);
+    if (slow) {
+      const leap = () => page.evaluate(() => (globalThis as Slowed).leap);
+      await expect.poll(leap).toBeDefined();
+      expect(await leap(), "seconds the replay leapt while reading").toBeLessThan(2.5);
+    }
+    expect(await page.getByRole("button", { name: "Pause", exact: true }).isVisible()).toBe(true);
+    const after = await second();
+    expect(after).toBeGreaterThanOrEqual(before);
+    await expect.poll(second).toBeGreaterThan(after);
+    expect(await time()).toBeGreaterThanOrEqual(from);
+    expect(await time()).toBeLessThanOrEqual(to);
+    expect(said).not.toContain(MARKER);
+    return said;
+  }
+
+  /** No sideways scroll, and on a phone the map keeps at least half the height. */
+  async function fits() {
+    const { width, height } = page.viewportSize()!;
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    if (width === 360) expect((await mapBox(page)).height).toBeGreaterThanOrEqual(height / 2);
+  }
+
+  return { button, status, choose, refused, fits, time };
+}
 
 describe("timeline-import", () => {
   let site: Awaited<ReturnType<typeof openSite>>;
@@ -209,6 +310,103 @@ describe("timeline-import", () => {
     await drawn(page);
     await expect.poll(async () => (await brightness(page, offLeg(10))).min).toBeGreaterThan(LIT);
     await expect.poll(async () => (await brightness(page, offLeg(30))).max).toBeLessThan(DARK);
+    await page.close();
+  });
+
+  it.each([
+    [360, 640],
+    [1280, 720],
+  ])(
+    "AC-6: at %i px wide, says why a file isn't replayed and carries on",
+    async (width, height) => {
+      const page = await site.browser.newPage({ viewport: { width, height } });
+      const problems: string[] = [];
+      page.on("pageerror", (error) => problems.push(error.message));
+      const { choose, refused, fits, time } = await visit(page, site.url);
+
+      const why: string[] = [];
+      for (const text of [texts.notJson, texts.takeout, texts.noTravel]) {
+        const said = await refused(text, demoSpans.utah, text === texts.notJson);
+        expect(said, "whose travel is on the map").toMatch(/made[ -]up/i);
+        why.push(said);
+        await fits();
+      }
+      expect(new Set(why).size, why.join(" | ")).toBe(3);
+      expect(why[1]).toMatch(/older|takeout/i);
+
+      const japanOnly = await refused(texts.japanOnly, demoSpans.utah, true);
+      expect(japanOnly).toMatch(/Japan/);
+      expect(japanOnly).toMatch(/made[ -]up/i);
+      await fits();
+
+      const neither = await refused(texts.neither, demoSpans.utah);
+      expect(neither).toMatch(/either|neither|both/i);
+      expect(neither).toMatch(/made[ -]up/i);
+      await fits();
+
+      // Two of the file's four days are in Utah, and one entry can't be read.
+      const partly = await choose(texts.partly);
+      expect(partly).toMatch(/\b2 of (your |the )?4 days\b/i);
+      expect(partly).toMatch(/skipped\D*1\b|\b1\b[^.]*skipped/i);
+      expect(partly).not.toMatch(/made[ -]up/i);
+      const own = [Date.parse(utahDays[0]!.startTime), Date.parse(utahDays[1]!.endTime)] as const;
+      await expect.poll(time).toBeGreaterThanOrEqual(own[0]);
+      await expect.poll(time).toBeLessThanOrEqual(own[1]);
+      await fits();
+
+      // Now the earlier replay is the visitor's own.
+      const later = await refused(texts.notJson, own);
+      expect(later).toMatch(/your travel/i);
+      expect(later).not.toMatch(/made[ -]up/i);
+      await fits();
+      expect(await page.getByRole("alert").allInnerTexts()).toEqual([]);
+      expect(problems).toEqual([]);
+      await page.close();
+
+      const other = await site.browser.newPage({ viewport: { width, height } });
+      const japan = await visit(other, `${site.url}?region=japan`);
+      const utahOnly = await japan.refused(texts.utahOnly, demoSpans.japan);
+      expect(utahOnly).toMatch(/Utah/);
+      expect(utahOnly).toMatch(/made[ -]up/i);
+      await japan.fits();
+      await other.close();
+    },
+  );
+
+  it("AC-6: a map that can't draw the file's travel says so, and doesn't blame the file", async () => {
+    const page = await site.browser.newPage();
+    const problems: string[] = [];
+    page.on("pageerror", (error) => problems.push(error.message));
+    const { button, status } = await visit(page, site.url);
+    await drawn(page);
+    // From now on no new drawing program can be made.
+    await page.evaluate(() => {
+      const gl = WebGL2RenderingContext.prototype;
+      const real = gl.getProgramParameter;
+      gl.getProgramParameter = function (made, name) {
+        return name === this.LINK_STATUS ? false : (real.call(this, made, name) as unknown);
+      };
+    });
+    const chooser = page.waitForEvent("filechooser");
+    await button.click();
+    const buffer = Buffer.from(texts.utahOnly);
+    await (await chooser).setFiles({ name: "made-up.json", mimeType: "application/json", buffer });
+
+    const alert = page.getByRole("alert");
+    await expect.poll(() => alert.isVisible()).toBe(true);
+    expect(await alert.innerText()).toMatch(/WebGL/i);
+    await expect.poll(() => status.innerText()).not.toMatch(/reading/i);
+    expect(await status.innerText()).not.toMatch(
+      /could not be used|can't be used|not a Timeline|choose the/i,
+    );
+    expect(await button.isEnabled()).toBe(false);
+    // Frames go on being painted, with nothing thrown by the layer that never got set up.
+    await page.evaluate(async () => {
+      const { map } = (globalThis as Handle).travelMap!;
+      for (let frame = 0; frame < 3; frame++)
+        await new Promise((done) => void (map.once("render", done), map.triggerRepaint()));
+    });
+    expect(problems).toEqual([]);
     await page.close();
   });
 });

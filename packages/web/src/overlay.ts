@@ -168,7 +168,7 @@ export function overlay(
     return new Float32Array(m);
   };
 
-  let setUp: ReturnType<typeof create>;
+  let setUp: ReturnType<typeof create> | undefined; // stays so when the setup fails
   let maskedAt = -1;
   let size = "";
   const create = (gl: WebGL2RenderingContext) => {
@@ -202,7 +202,9 @@ export function overlay(
     onAdd(_map, gl) {
       setUp = create(gl as WebGL2RenderingContext);
     },
+    // MapLibre keeps a layer whose onAdd threw, and goes on calling it.
     onRemove(_map, context) {
+      if (!setUp) return;
       const { leg, cover, path, jumps, bare, mask, trail } = setUp;
       const gl = context as WebGL2RenderingContext;
       [path.array, jumps.array, bare].forEach((array) => gl.deleteVertexArray(array));
@@ -211,6 +213,7 @@ export function overlay(
       [mask, trail].forEach(({ free }) => free());
     },
     prerender(gl, args) {
+      if (!setUp) return;
       const { leg, path, jumps, bare, ends, mask, trail } = setUp;
       const now = second();
       const [width, height] = [gl.drawingBufferWidth, gl.drawingBufferHeight];
@@ -258,6 +261,7 @@ export function overlay(
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     },
     render(gl, args) {
+      if (!setUp) return;
       const { cover, bare, mask, trail } = setUp;
       gl.useProgram(cover.made);
       gl.bindVertexArray(bare);

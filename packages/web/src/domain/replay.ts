@@ -17,7 +17,7 @@ const STAY_MS = STAY_HOURS * 3_600_000; // the shortest stay
 /** The points from one index to another, sharing at most `cap` seconds. */
 type Span = { from: number; to: number; ms: number; cap: number; stay: boolean };
 
-/** A stay or a jump is one short span; every other leg is a span of its own. */
+/** A stay, a jump or a long gap is one short span; every other leg is a span of its own. */
 function spansOf(points: Point[]): Span[] {
   const spans: Span[] = [];
   for (let from = 0, to = 0; from < points.length - 1; from = to) {
@@ -31,8 +31,10 @@ function spansOf(points: Point[]): Span[] {
     // The run may have started just before its stay, so finish it from inside the stay.
     if (stay) extend(points[to]!);
     else to = from + 1;
-    const capped = stay || apart(first, points[to]!) > JUMP_KM;
     const ms = points[to]!.time - first.time;
+    // A long gap, a stay included, is shortened even when it ends near where it began, as after
+    // days out of region.
+    const capped = ms >= STAY_MS || apart(first, points[to]!) > JUMP_KM;
     spans.push({ from, to, ms, stay, cap: capped ? STAY_SECONDS : Infinity });
   }
   return spans;
@@ -74,7 +76,7 @@ export function buildTimeline(journey: Journey): Timeline {
   const points = withStops(journey);
   const last = points.length - 1;
   let spans = spansOf(points);
-  // With nothing but stays and jumps, the jumps take the time that is left.
+  // With nothing but stays, jumps and long gaps, the last two take the time that is left.
   let seconds = share(spans) ?? share(spans.map((s) => (s.stay ? s : { ...s, cap: Infinity })));
   if (!seconds) {
     const ms = points[last]!.time - points[0]!.time;

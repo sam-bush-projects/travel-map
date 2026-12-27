@@ -3,11 +3,14 @@ import type { Journey, Point } from "./replay.js";
 
 // Reads an Android phone's Timeline export. Errors are fixed words: none may quote the file.
 
-const REFUSED = "This is not a Timeline file that can be replayed.";
+const CHOOSE = "Choose the Timeline.json file exported from Google Maps on an Android phone.";
+const NOT_JSON = `This file is not JSON. ${CHOOSE}`;
+const TAKEOUT = `This is an older Google Takeout file. ${CHOOSE}`;
+const NO_TRAVEL = `This file has no travel that can be read. ${CHOOSE}`;
 
 type Fields = Record<string, unknown>;
 const fields = (value: unknown): Fields => {
-  if (typeof value !== "object" || value === null) throw new Error(REFUSED);
+  if (typeof value !== "object" || value === null) throw new Error(NO_TRAVEL);
   return value as Fields;
 };
 
@@ -15,7 +18,7 @@ const fields = (value: unknown): Fields => {
 function point(where: unknown, when: unknown): Point {
   const found = /^\s*(-?[\d.]+)°?\s*,\s*(-?[\d.]+)°?\s*$/.exec(String(where));
   const time = Date.parse(String(when));
-  if (!found || Number.isNaN(time)) throw new Error(REFUSED);
+  if (!found || Number.isNaN(time)) throw new Error(NO_TRAVEL);
   return { time, ...place({ lat: Number(found[1]), lon: Number(found[2]) }, "A point") };
 }
 
@@ -23,7 +26,7 @@ function point(where: unknown, when: unknown): Point {
 function pointsOf(entry: unknown): Point[] {
   const { startTime, endTime, timelinePath, visit, activity } = fields(entry);
   if (timelinePath !== undefined) {
-    if (!Array.isArray(timelinePath)) throw new Error(REFUSED);
+    if (!Array.isArray(timelinePath)) throw new Error(NO_TRAVEL);
     return timelinePath.map((step) => {
       const { point: where, time } = fields(step);
       return point(where, time);
@@ -48,10 +51,11 @@ export function readTimeline(text: string): { journey: Journey; skipped: number 
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error(REFUSED); // the parser's own message quotes the file
+    throw new Error(NOT_JSON); // the parser's own message quotes the file
   }
-  const { semanticSegments } = fields(data);
-  if (!Array.isArray(semanticSegments)) throw new Error(REFUSED);
+  const { semanticSegments, locations, timelineObjects } = fields(data);
+  if (locations !== undefined || timelineObjects !== undefined) throw new Error(TAKEOUT);
+  if (!Array.isArray(semanticSegments)) throw new Error(NO_TRAVEL);
   const points: Point[] = [];
   let skipped = 0;
   for (const entry of semanticSegments) {
@@ -61,7 +65,7 @@ export function readTimeline(text: string): { journey: Journey; skipped: number 
       skipped++;
     }
   }
-  if (!points.length) throw new Error(REFUSED);
+  if (!points.length) throw new Error(NO_TRAVEL);
   points.sort((a, b) => a.time - b.time); // stable
   return { journey: { points, stops: [] }, skipped };
 }

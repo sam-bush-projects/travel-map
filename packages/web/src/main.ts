@@ -4,7 +4,7 @@ import workerFile from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { replayControls } from "./controls.js";
 import { parseJourney } from "./domain/journey.js";
 import { regionFrom } from "./domain/regions.js";
-import { buildTimeline, positionAt } from "./domain/replay.js";
+import { buildTimeline, positionAt, type Journey } from "./domain/replay.js";
 import { iconLayer, type Landmark } from "./icons.js";
 import { fileChooser } from "./import.js";
 import { overlay } from "./overlay.js";
@@ -24,12 +24,13 @@ const data = new URL(region.folder, document.baseURI).href;
 const alert = document.querySelector<HTMLElement>('[role="alert"]')!;
 let failed = false;
 let player: ReturnType<typeof replayControls> | null = null; // made once there is a journey
+let chooser: ReturnType<typeof fileChooser> | null = null; // its button is off until then
 
 /** Says why there is no replay, and stops it. */
 function show(error: unknown) {
   failed = true;
   player?.disable();
-  document.querySelector<HTMLButtonElement>("#import button")!.disabled = true;
+  chooser?.disable();
   const reason = error instanceof Error ? error.message : String(error);
   alert.textContent = `The replay can't be shown. ${reason}`;
   alert.hidden = false;
@@ -142,15 +143,28 @@ function darken() {
   drawing(() => map.addLayer(overlay(map, timeline, player!.second, region.distances), under));
 }
 
-// All in one task, so no frame shows parts of two journeys.
-const enableChooser = fileChooser((journey) => {
+/** Changes what is on screen to another journey. */
+function swap(journey: Journey) {
   const next = buildTimeline(journey);
   [timeline, stops] = [next, journey.stops];
   icons.load(timeline, stops);
   // With the graphics lost, as behind a phone's file picker, there is no style: a new one brings the dark.
   if (map.getLayer("overlay")) darken();
   player!.load(timeline);
-});
+}
+
+chooser = fileChooser(
+  region,
+  // All in one task, so no frame shows parts of two journeys.
+  (journey) => {
+    try {
+      drawing(() => swap(journey));
+    } catch (error) {
+      show(error);
+    }
+  },
+  () => player!.restartClock(),
+);
 
 // A map file that fails to load leaves a gap, and the replay carries on.
 map.on("error", (event) => {
@@ -170,5 +184,5 @@ map.on("style.load", () => {
 map.once("load", () => {
   if (failed) return;
   player.start();
-  void marked.then(enableChooser);
+  void marked.then(chooser!.enable);
 });

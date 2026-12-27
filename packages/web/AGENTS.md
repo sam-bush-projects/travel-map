@@ -13,18 +13,18 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 
 ## Map
 
-| Path              | What it is                                                                                              |
-| ----------------- | ------------------------------------------------------------------------------------------------------- |
-| `src/domain/`     | Regions, constants, journey checks, replay timing, clearing and icon timing. No DOM, MapLibre or clock. |
-| `src/overlay.ts`  | One MapLibre custom WebGL2 layer: the dark, the clearing and the trail.                                 |
-| `src/icons.ts`    | Stop and landmark icons: one symbol layer above the dark, reset when one lights.                        |
-| `src/controls.ts` | The replay clock and frame loop, the button, slider and date, and the `?fps=1` counter.                 |
-| `src/import.ts`   | The button that reads a Timeline file, and the words about it.                                          |
-| `src/main.ts`     | The map, the wiring and `globalThis.travelMap` for the e2e tests.                                       |
-| `src/style.ts`    | The light street-map look: layers for the region's files in `public/data/`.                             |
-| `index.html`      | The page's frame, styles and the link to the other region (`main.ts` turns it round on Japan).          |
-| `public/data/`    | Each region's journey and map data, generated (its `README.md`).                                        |
-| `fetch/`          | Scripts run by hand to download region data. A sensitive path.                                          |
+| Path              | What it is                                                                                                                  |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `src/domain/`     | Regions, constants, journey checks, travel in a region, replay timing, clearing and icon timing. No DOM, MapLibre or clock. |
+| `src/overlay.ts`  | One MapLibre custom WebGL2 layer: the dark, the clearing and the trail.                                                     |
+| `src/icons.ts`    | Stop and landmark icons: one symbol layer above the dark, reset when one lights.                                            |
+| `src/controls.ts` | The replay clock and frame loop, the button, slider and date, and the `?fps=1` counter.                                     |
+| `src/import.ts`   | The button that reads a Timeline file, and the words about it.                                                              |
+| `src/main.ts`     | The map, the wiring and `globalThis.travelMap` for the e2e tests.                                                           |
+| `src/style.ts`    | The light street-map look: layers for the region's files in `public/data/`.                                                 |
+| `index.html`      | The page's frame, styles and the link to the other region (`main.ts` turns it round on Japan).                              |
+| `public/data/`    | Each region's journey and map data, generated (its `README.md`).                                                            |
+| `fetch/`          | Scripts run by hand to download region data. A sensitive path.                                                              |
 
 ## Gotchas
 
@@ -49,4 +49,7 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - Overture gives Takamatsu, Marugame and Sakaide the same population, so the last two names are drawn too large. The data is left as it is.
 - A chosen file must cause no request. The button waits for the map and the landmarks. Never add a Worker file or a dynamic `import()`: each is a request.
 - Errors from `readTimeline()` are fixed words. Never show or log an error that could quote the file.
+- A failure while putting a file's travel on the map goes to `show()`, never to the file's words. `show()` turns the file button off for good.
+- MapLibre keeps a custom layer whose `onAdd` threw, so the overlay's other methods do nothing until its setup has finished.
+- After work that holds the page up, call `restartClock()`. Chrome may stamp the next frame with a time from before the work ended.
 - A long history has 100,000s of points: never spread them into a function call, or search all of them for each one.

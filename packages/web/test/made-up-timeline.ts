@@ -1,0 +1,23 @@
+// Builds made-up Android Timeline files in the tests. All travel is made up.
+import type { Place } from "../src/domain/geo.js";
+
+export const HOME_UTAH = { lon: -112, lat: 39.1 };
+export const HOME_JAPAN = { lon: 139.7, lat: 35.7 };
+export const ELSEWHERE = { lon: -0.12, lat: 51.5 }; // in neither region
+
+/** A path entry: a point each hour from `start` (ISO 8601), running north from a place. */
+export function path(start: string, from: Place, hours = 3) {
+  const times = Array.from({ length: hours }, (_, i) =>
+    new Date(Date.parse(start) + i * 3_600_000).toISOString(),
+  );
+  return {
+    startTime: times[0]!,
+    endTime: times.at(-1)!,
+    timelinePath: times.map((time, i) => ({
+      point: `${(from.lat + i * 0.05).toFixed(4)}°, ${from.lon}°`,
+      time,
+    })),
+  };
+}
+
+export const android = (...semanticSegments: unknown[]) => JSON.stringify({ semanticSegments });
