@@ -18,7 +18,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 | `src/specs.ts`                | `checkSpecIndex()`, `checkSpecSlices()`, `checkSpecEvidence()`, `checkGoldenSlice()`.         |
 | `src/packages.ts`             | Package checks: network guard loaded, one `cleanEnv`, no harness imports.                     |
 | `src/models.ts`               | `checkModels()`: agents and Claude workflows match `docs/models.md`.                          |
-| `src/handoffs.ts`             | `checkHandoffs()`: `docs/handoffs/*.md` spec, sections and slice rows (states, branches).     |
+| `src/handoffs.ts`             | `checkHandoffs()`: handoff spec, sections, slice rows; `spec: none` needs `Now:`.             |
 | `src/skills.ts`               | `checkSkills()`: skill frontmatter, sections, backticked repo paths exist.                    |
 | `src/mcp.ts`                  | `checkMcpConfig()`: per-server read-only rules for `.mcp.json`.                               |
 | `src/credentials.ts`          | `TOKEN_SHAPES` and `scanCredentials()`. `mcp.ts` takes its prefixes from here.                |
@@ -73,7 +73,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/grill-me.md` → `test/grill-me.test.ts`, `test/skills.test.ts` (skill: `grill-me`; template: `docs/briefs/_template.md`)
 - `docs/specs/context-budget.md` → `test/context-budget.test.ts` (checkers: `src/context-budget.ts`, `src/guardrails.ts`)
 - `docs/specs/commit-conventions.md` → `test/commit-subject.test.ts`, `test/skills.test.ts`, `test/retro-collect.test.ts`, `test/pr-title-workflow.test.ts` (script: `scripts/commit-subject.mjs`; hook: `commit-msg` in `package.json`; skill: `open-pr`; workflow: `.github/workflows/pr-title.yml`)
-- `docs/specs/usage-handoff.md` → `test/usage-watch.test.ts` (hooks: `usage-watch`, `statusline`)
+- `docs/specs/usage-handoff.md` → `test/usage-watch.test.ts`, `test/handoffs.test.ts` (checker: `src/handoffs.ts`; hooks: `usage-watch`, `statusline`)
 - `docs/specs/test-pyramid.md` → `test/testing-doc.test.ts`, `test/test-config.test.ts`, `test/ci.test.ts`
 - `docs/specs/evidence-based-recommendations.md` → `test/evidence.test.ts` (checker: `src/specs.ts`; files: `docs/evidence.md`, `docs/retros/_template.md`; skills: `write-spec`, `implement-spec`, `retro`; agents: `planner`, `reviewer`)
 

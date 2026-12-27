@@ -40,7 +40,8 @@ function sliceProblems(handoff: string, specText: string): string[] {
 /**
  * Checks every `docs/handoffs/*.md` under `root` (not `_template.md`): `spec:`
  * names an existing file, the Plan, Slices and Next session sections exist, and
- * the slice table follows sliceProblems().
+ * the slice table follows sliceProblems(). A task without a spec (`spec: none`)
+ * needs only a Next session section with a filled `Now:` line.
  * Returns one `handoffs: docs/handoffs/<file>: <problem>` string per problem.
  */
 export function checkHandoffs(root: string): string[] {
@@ -52,6 +53,12 @@ export function checkHandoffs(root: string): string[] {
     const fail = (problem: string) => errors.push(`handoffs: docs/handoffs/${file}: ${problem}`);
     const text = readFileSync(join(dir, file), "utf8");
     const spec = String(parseFrontmatter(text).data.spec ?? "").trim();
+    if (spec === "none") {
+      if (!/^Now:[ \t]*\S/m.test(sectionText(text, "Next session"))) {
+        fail("spec: none needs a Now: line in Next session");
+      }
+      continue;
+    }
     if (spec === "") fail("frontmatter `spec:` is missing or empty");
     else if (!existsSync(join(root, spec))) fail(`spec file ${spec} does not exist`);
     for (const name of HANDOFF_SECTIONS) {
