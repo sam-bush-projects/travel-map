@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import { checkGuardrails } from "../src/guardrails.js";
-import { tableUnder } from "../src/markdown.js";
+import { sectionText, tableUnder } from "../src/markdown.js";
 import { repoRoot } from "../src/repo.js";
 import { runHook, stdoutJson, type HookResult } from "./hooks-helpers.js";
 
@@ -197,5 +197,34 @@ describe("usage-handoff", () => {
     );
     expect(row?.["Value"]).toBe("85");
     expect(checkGuardrails(text)).toEqual([]);
+  });
+
+  it("AC-4: Sessions keeps the handoff current and hands off at the usage threshold, and the template has a Now: line", () => {
+    const read = (path: string) => readFileSync(join(repoRoot, path), "utf8");
+
+    // One bullet (spec, Dependencies: AGENTS.md is near its size cap).
+    const rules = [
+      /handoff/i,
+      /\bafter (every|each) (finished )?step\b/i,
+      /\bhand off\b/i,
+      /\busage threshold\b/i,
+    ];
+    const bullets = sectionText(read("AGENTS.md"), "Sessions")
+      .split("\n")
+      .filter((l) => l.startsWith("- "));
+    expect
+      .soft(
+        bullets.filter((b) => rules.every((r) => r.test(b))),
+        "one Sessions bullet: update the handoff after every step, hand off at the usage threshold",
+      )
+      .toHaveLength(1);
+
+    const now = sectionText(read("docs/handoffs/_template.md"), "Next session")
+      .split("\n")
+      .filter((l) => l.startsWith("Now:"));
+    expect(now, "the template's Next session has one Now: line").toHaveLength(1);
+    for (const part of [/\bbranch\b/i, /\buncommitted\b/i, /\bcheck\b/i, /\bnext action\b/i]) {
+      expect.soft(now[0], "the Now: line").toMatch(part);
+    }
   });
 });
