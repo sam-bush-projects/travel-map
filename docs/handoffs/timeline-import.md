@@ -69,7 +69,7 @@ Reviewed 2026-12-27 by the main session. Paths are under `packages/web/`. Unit t
 
 Start line: `Build slice 2 of docs/specs/timeline-import.md`, in a new session from latest main, once slice 1 is merged.
 
-Now: branch `claude/project-thread-relm0y`, uncommitted none once the slice 1 PR is open, last `pnpm check` passed, next action mark the slice 1 PR ready and queue it once every check is green (CI fix round 1 of 2 done).
+Now: branch `claude/project-thread-relm0y`, uncommitted none once the slice 1 PR is open, last `pnpm check` passed, next action mark the slice 1 PR ready and queue it once every check is green (CI fix round 2 of 2 done).
 
 Read: this file, the spec and `packages/web/AGENTS.md`.
 
@@ -78,6 +78,7 @@ Lessons:
 - MapLibre keeps a loaded source's data, so a restored graphics context downloads nothing. A map file that failed to load is asked for again, whether or not a file was chosen.
 - A phone may drop the graphics while its file picker is open. Then the map has no style, and adding a layer makes an empty one: leave the dark to `style.load`.
 - CI runs `pnpm check` in a copy of the repo with no `.git` (`packages/harness/test/check.e2e.test.ts`). A test that needs git makes its own repo.
+- `brightness()` can take over a second on a CI runner. To try a browser test on a slow machine, pin it to one busy core with `taskset`.
 - Chrome logs a `willReadFrequently` warning that comes from `brightness()` in `test/page.ts`, not from the site.
 - `src/import.ts` has one refusal message, and leaves the earlier replay running. Slice 2 splits it.
 - The words beside the button take six lines at 360 px. Shorten them when slice 2 adds more.
