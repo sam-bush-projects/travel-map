@@ -134,12 +134,25 @@ def roads(japan):
         lines = [p.simplify(tolerance) for p in merged if p.length > 0.02]
         yield feature(shapely.MultiLineString(one_of_each_pair(lines)), **{"class": kind})
 
+# South of Shinjo, no name in Overture's rows says that the Yamagata Shinkansen runs here.
+SHINJO_GAP = (140.31, 38.65, 140.37, 38.70)
+
+def shinkansen(row):
+    """Whether a railway is drawn as part of a Shinkansen line."""
+    names = row.get("names") or {}
+    others = [*dict(names.get("common") or []).values(),
+              *(rule["value"] for rule in names.get("rules") or [])]
+    # "shinkansen" counts only in the primary name: one commuter line's other names have it too.
+    return (any("新幹線" in (name or "") for name in [row["name"], *others])
+            or "shinkansen" in (row["name"] or "").lower()
+            or row["shape"].within(shapely.box(*SHINJO_GAP)))
+
 def rail(segments):
-    """The Shinkansen lines: the railways with that word in their names."""
+    """The Shinkansen lines."""
     shapes = [r["shape"] for r in segments
-              if r["shape"].geom_type == "LineString" and "新幹線" in (r["name"] or "")]
+              if r["shape"].geom_type == "LineString" and shinkansen(r)]
     merged = shapely.get_parts(linemerge(shapely.MultiLineString(shapes)))
-    lines = [p.simplify(0.004) for p in merged if p.length > 0.03]
+    lines = [p.simplify(0.004) for p in merged if p.length > 0.005]
     yield feature(shapely.MultiLineString(lines))
 
 def towns():

@@ -90,7 +90,7 @@ About 320 core lines. The look and the links ship together, as the approved tabl
 
 Start line: `Close docs/specs/japan-replay.md`, in a new session from latest main, once slice 2's PR is merged: mark the spec `implemented` in its frontmatter and in the index, move the lessons below that still hold to `packages/web/AGENTS.md`, and delete this handoff.
 
-Now: slice 2 is built and in review on `claude/project-thread-6mvbkw`, last `pnpm check` passed. Next action: once its PR is merged, close the spec.
+Now: slice 2 is built on `claude/project-thread-6mvbkw`, last `pnpm check` passed. Review round 2 found holes in the Shinkansen lines; they are fixed, with a test. Next action: Sam decides whether a third review round may run, then push and open the PR. Once it is merged, close the spec.
 
 Read: this file and the spec.
 
@@ -98,6 +98,7 @@ Lessons:
 
 - `fetch/japan.py` takes about 2.5 minutes. It fails if a kept row comes from a provider the page doesn't credit.
 - Overture has no usable row for some well-known places under an exact name. Himeji and Matsumoto castles are found by their castle parks.
+- The Shinkansen's rows are named in several ways, so `rail()` looks at every name. `japan.test.ts` checks that the lines have no holes: run it after making the data again.
 - Overture gives Takamatsu, Marugame and Sakaide the same population. The data is left as it is.
 
 From the deleted `replay-prototype` handoff (its spec is `implemented`; git history keeps the rest):
