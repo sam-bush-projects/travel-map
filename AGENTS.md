@@ -6,7 +6,7 @@
 
 ## Status
 
-- **Exists:** `packages/web`, a dark map of Utah that clears as a made-up path replays, with controls. The harness, copied from `sam-bush-projects/ai-bootstrap`: specs, checks and CI, test tiers, subagents, skills, hooks, GitHub MCP server, PR loop, guardrails, learning loop, setup check and handoffs.
+- **Exists:** `packages/web`, a dark map of Utah that clears as a made-up path replays, with controls. The harness, guardrails included, copied from `sam-bush-projects/ai-bootstrap`.
 - **Planned:** the product, one approved spec at a time. Now: the replay prototype's phone check, AC-11 (`docs/specs/replay-prototype.md`).
 
 ## Commands
@@ -14,13 +14,14 @@
 ```sh
 pnpm install  # deps and git hooks; first in a new worktree and after adding a package
 pnpm check  # packages → format → lint → typecheck → test; stops at first failure
-pnpm format  # fix formatting (Prettier)
-pnpm test:e2e  # every package's e2e tests; also in CI
-grep -rn "AC-3:" packages # find the test that proves a criterion
+pnpm handoffs  # open handoffs and the next action of each
+pnpm format  # Prettier fix
+pnpm test:e2e  # e2e tests; also in CI
+grep -rn "AC-3:" packages # a criterion's test
 pnpm template:sync [--open]  # list (or open issues for) unported template PRs
-pnpm retro:collect --since YYYY-MM-DD  # retro data for PRs merged since a date (needs gh signed in)
-pnpm setup:check  # check GitHub settings against docs/setup.md; exit 1 on a fail (needs gh signed in)
-pnpm pr:conflicts origin/pr/<n> ...  # scripts/pr-conflicts.mjs: simulate merging this branch with other open PRs; exit 1 on a conflict
+pnpm retro:collect --since YYYY-MM-DD  # retro data for PRs merged since a date (needs gh)
+pnpm setup:check  # GitHub settings vs docs/setup.md; exit 1 on a fail (needs gh)
+pnpm pr:conflicts origin/pr/<n> ...  # scripts/pr-conflicts.mjs: simulate merging with other open PRs; exit 1 on a conflict
 pnpm conflict:autofix --list < prs.json  # scripts/conflict-autofix.mjs, for conflict-autofix.yml
 pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; exit 1 over cap or >1 spec
 pnpm refactor:check --start | <tree> | --undo <tree>  # guard or undo a refactor
@@ -31,7 +32,7 @@ pnpm pr:queue <n>  # queue: your own green PR; others when asked
 ## Architecture map
 
 - `AGENTS.md`: project memory, the single source; `CLAUDE.md` only imports it. `docs/specs/` (`README.md`: workflow, index); `docs/handoffs/`, one per spec being built; `docs/briefs/`, from `grill-me`.
-- `docs/setup.md`: human setup ledger, with verify commands and pending live procedures. `docs/harness-plan.md`: layer plan and the owner's harness decisions.
+- `docs/setup.md`: human setup ledger, with verify commands and pending live procedures. `docs/harness-plan.md`: layer plan, owner's decisions.
 - `docs/harness-bootstrap-prompt.md`: the harness's build prompt. `docs/testing.md`: test tiers. `docs/models.md`: agent models. `.claude/rules/`: detail loaded by each rule's `paths:`.
 - `packages/*` join `pnpm check` with no root config change. `web` is the site, `harness` checks the harness config, `test-utils` is shared.
 - PR conflicts: `scripts/pr-conflicts.mjs`, `scripts/conflict-autofix.mjs`, `.github/workflows/conflict-autofix.yml`. Template sync: `scripts/template-sync.mjs`, `.github/workflows/template-sync.yml` (daily), `docs/template-sync.md` (ledger).
@@ -129,14 +130,14 @@ Five agents in `.claude/agents/`, run by the main session in this order. Specs: 
 Spec: `docs/specs/session-per-slice.md`.
 
 - One session per task or slice: write a spec, build one slice, fix one CI round, run one retro.
-- A building session ends at a handoff: `docs/handoffs/<slug>.md` holds the reviewed plan, the slice states and the `Next session` start line (`pnpm check` checks it). The next session starts from latest main with that start line and reads the handoff. The plan is not reviewed again.
+- A building session ends at a handoff: `docs/handoffs/<slug>.md` holds the reviewed plan, the slice states and the `Next session` start line (`pnpm check` checks it). The next session starts from latest main with that start line and reads the handoff; it, or a session with no task named, follows `resume`. The plan is not reviewed again.
 - Never poll, watch or sleep on CI in a building session. `open-pr` gives the PR link and the CI state, then the session ends. A red check is a new session's task.
 - Keep the handoff current: update its `Now:` line after every finished step. Hand off and end at the usage threshold (`usage-watch`), as after a compaction.
 - End at a handoff when the slice's PR is open, after any compaction, or when the context passes half the window; if summarized mid-slice, finish the current step first.
 
 ## Skills
 
-Seven skills in `.claude/skills/<name>/SKILL.md`. Spec: `docs/specs/skills.md` (`retro`: `docs/specs/learning-loop.md`; `port-template`: `docs/specs/template-sync.md`; `grill-me`: `docs/specs/grill-me.md`). Each has the five sections that `skills.test.ts` checks. Follow a skill's Steps in order; don't re-derive them from this file.
+Eight skills in `.claude/skills/<name>/SKILL.md`. Spec: `docs/specs/skills.md` (`retro`: `docs/specs/learning-loop.md`; `port-template`: `docs/specs/template-sync.md`; `grill-me`: `docs/specs/grill-me.md`; `resume`: `docs/specs/usage-handoff.md`). Each has the five sections that `skills.test.ts` checks. Follow a skill's Steps in order; don't re-derive them from this file.
 
 | Skill            | Use when                                                                    |
 | ---------------- | --------------------------------------------------------------------------- |
@@ -147,10 +148,11 @@ Seven skills in `.claude/skills/<name>/SKILL.md`. Spec: `docs/specs/skills.md` (
 | `retro`          | The weekly `Retro:` issue opens, or the human asks for a retro.             |
 | `port-template`  | Porting a `template-sync` issue.                                            |
 | `grill-me`       | A human wants to plan or think through an idea before a spec.               |
+| `resume`         | A session starts from a handoff start line, or with no task named.          |
 
 ## Hooks
 
-Seven hooks in `.claude/hooks/`. They prevent accidents; they are **not a security boundary**. Events, launcher, false positives and known gaps: `.claude/rules/hooks.md`. Read it before changing a hook, or when a hook blocks something wrongly.
+Seven hooks in `.claude/hooks/`. They prevent accidents; they are **not a security boundary**. Events, launcher, false positives and known gaps: `.claude/rules/hooks.md`. Read it before changing a hook, or when one blocks wrongly.
 
 | Hook            | Does                                               |
 | --------------- | -------------------------------------------------- |
@@ -168,10 +170,8 @@ Seven hooks in `.claude/hooks/`. They prevent accidents; they are **not a securi
 
 One MCP server in `.mcp.json`. Spec, with its headers and approval: `docs/specs/mcp.md`.
 
-- `github`: GitHub's hosted server, **read-only**, to check facts (files, issues, PRs, Actions logs). Toolsets: `repos,issues,pull_requests,actions`.
-- Writes: `gh` only, as Boundaries allow, else only if a human asks.
-- It needs `GITHUB_MCP_PAT` (human only, `docs/setup.md`), or it does not connect. Never put the token in a file or `~/.bashrc`.
-- A new server needs its own read-only rule set in `packages/harness/src/mcp.ts`.
+- `github`: GitHub's hosted server, **read-only**, to check facts (files, issues, PRs, Actions logs). Toolsets: `repos,issues,pull_requests,actions`. It needs `GITHUB_MCP_PAT` (human only, `docs/setup.md`), or it does not connect. Never put the token in a file or `~/.bashrc`.
+- Writes: `gh` only, as Boundaries allow, else only if a human asks. A new server needs its own read-only rule set in `packages/harness/src/mcp.ts`.
 
 ## Pull requests
 

@@ -18,6 +18,7 @@ const NAMES = [
   "retro",
   "port-template",
   "grill-me",
+  "resume",
 ] as const;
 const SECTIONS = ["Read first", "Steps", "Never", "Stop and report if", "Report"];
 
@@ -59,7 +60,7 @@ describe("skills", () => {
     return { root, dir };
   }
 
-  it('AC-1: exactly the seven skills exist, each with name equal to its directory and a "Use when" description', async () => {
+  it('AC-1: exactly the eight skills exist, each with name equal to its directory and a "Use when" description', async () => {
     for (const name of NAMES) {
       const text = skill(name);
       expect(text, `.claude/skills/${name}/SKILL.md exists`).not.toBe("");
@@ -124,6 +125,7 @@ describe("skills", () => {
       retro: skillFile("retro"),
       "port-template": skillFile("port-template"),
       "grill-me": skillFile("grill-me"),
+      resume: skillFile("resume"),
     });
     expect(checkSkills(good.dir, good.root)).toEqual([]);
 
@@ -216,7 +218,7 @@ describe("skills", () => {
     expect(steps).toContain("2 review rounds");
   });
 
-  it("AC-8: AGENTS.md Skills section names the seven skills", () => {
+  it("AC-8: AGENTS.md Skills section names the eight skills", () => {
     const section = sectionText(agentsMd, "Skills");
     for (const name of NAMES) {
       expect(section, `Skills section names ${name}`).toContain(`\`${name}\``);
@@ -316,5 +318,60 @@ describe("commit-conventions", () => {
     expect(step(5)).not.toContain("<Imperative summary");
     expect(step(8)).toContain(`title='${format}'`);
     expect(step(8)).not.toContain("<Imperative summary");
+  });
+});
+
+describe("usage-handoff", () => {
+  /** The text of a skill's numbered step `n`, up to the next step or the end of Steps. */
+  function step(name: string, n: number): string {
+    const steps = sectionText(skill(name), "Steps");
+    const start = steps.search(new RegExp(`^${n}\\. `, "m"));
+    expect(start, `${name} Steps has a step ${n}`).toBeGreaterThanOrEqual(0);
+    const rest = steps.slice(start);
+    const end = rest.search(new RegExp(`^${n + 1}\\. `, "m"));
+    return end < 0 ? rest : rest.slice(0, end);
+  }
+
+  it('AC-10: resume is a required skill with the five sections and "Use when"', async () => {
+    const text = skill("resume");
+    expect(text, ".claude/skills/resume/SKILL.md exists").not.toBe("");
+    const { data, body } = parseFrontmatter(text);
+    expect(data.name).toBe("resume");
+    expect(String(data.description ?? "")).toContain("Use when");
+    expect(headings(body, 2)).toEqual(expect.arrayContaining(SECTIONS));
+    const { checkSkills, SKILL_NAMES } = await load();
+    expect(SKILL_NAMES).toContain("resume");
+    expect(checkSkills(skillsDir, repoRoot).filter((e) => e.startsWith("resume"))).toEqual([]);
+  });
+
+  it("AC-10: resume Steps name pnpm handoffs, the Now: line and git branch -d", () => {
+    const steps = sectionText(skill("resume"), "Steps");
+    for (const needle of ["pnpm handoffs", "`Now:` line", "git branch -d"]) {
+      expect(steps, `Steps name ${needle}`).toContain(needle);
+    }
+  });
+
+  it("AC-10: resume Never forbids git branch -D, deleting remote branches and re-approving a plan", () => {
+    const never = sectionText(skill("resume"), "Never");
+    expect(never).toContain("git branch -D");
+    expect(never).toMatch(/remote branch/i);
+    expect(never).toMatch(/re-approv/i);
+  });
+
+  it("AC-10: the AGENTS.md Skills table lists resume and Commands lists pnpm handoffs", () => {
+    const rows = tableUnder(agentsMd, "Skills").map((r) => r.Skill);
+    expect(rows, "Skills table has a resume row").toContain("`resume`");
+    expect(sectionText(agentsMd, "Commands")).toMatch(/^pnpm handoffs\b/m);
+  });
+
+  it("AC-10: implement-spec step 9 and open-pr step 4, which write Next session, name the Now: line", () => {
+    for (const [name, n] of [
+      ["implement-spec", 9],
+      ["open-pr", 4],
+    ] as const) {
+      const text = step(name, n);
+      expect(text, `${name} step ${n} writes Next session`).toContain("Next session");
+      expect(text, `${name} step ${n} names the Now: line`).toContain("`Now:` line");
+    }
   });
 });
