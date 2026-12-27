@@ -24,3 +24,4 @@ Since: 2026-12-25
 | #104        | adapted | #37  | Rules only, with no red-run exception. `retro-collect-accuracy` (spec only) comes with #106.       |
 | #105        | adapted | #38  | `setup-check` also gets a Slices table and no longer needs its two exemptions.                     |
 | #129        | adapted | #40  | Ported ahead of #106. Only the names of the other projects differ.                                 |
+| #106        | adapted | #42  | Also brings #104's `retro-collect-accuracy` spec, own numbers. Bootstrap prompt left out.          |

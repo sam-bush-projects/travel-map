@@ -35,14 +35,14 @@ const collect = (args: string[]) =>
 const detail = (r: ReturnType<typeof collect>) =>
   `status: ${r.status}\nstdout: ${JSON.stringify(r.stdout)}\nstderr: ${JSON.stringify(r.stderr)}`;
 
-/** Splits a Markdown table line into trimmed cells. */
-const cells = (line: string) =>
-  line
-    .trim()
-    .replace(/^\|/, "")
-    .replace(/\|$/, "")
-    .split("|")
-    .map((c) => c.trim());
+/**
+ * Splits a Markdown table line into trimmed cells, left escaped. `\` and the
+ * character after it are one unit, so `\|` stays in its cell and `\\|` ends one.
+ */
+const cells = (line: string) => {
+  const inner = line.trim().replace(/^\|/, "").replace(/\|$/, "");
+  return (`${inner}|`.match(/(?:\\.|[^\\|])*\|/g) ?? []).map((c) => c.slice(0, -1).trim());
+};
 
 /** The output's table: its header cells and one object per row, keyed by header. */
 function table(stdout: string): { header: string[]; rows: Array<Record<string, string>> } {
@@ -84,7 +84,7 @@ describe("learning-loop", () => {
     const out = result.stdout;
     expect(out, detail(result)).toMatch(HEADING);
     expect(out, detail(result)).toContain(
-      "Totals: 4 PRs, 5 agent commits, 2 human commits, 9 CI runs, 2 red runs, 1 bot comments, 2 flagged.",
+      "Totals: 4 PRs, 5 agent commits, 2 human commits, 9 CI runs, 1 red runs, 1 bot comments, 2 flagged.",
     );
 
     const { header, rows } = table(out);
@@ -95,7 +95,7 @@ describe("learning-loop", () => {
 
     const expected = {
       101: ["Add widget check", "2", "0", "3", "0", "2", "0"],
-      102: ["Fix spec index parser", "1", "1", "3", "2", "1", "0"],
+      102: ["Fix spec index parser", "1", "1", "3", "1", "1", "0"],
       103: ["Docs: clarify hook unlock", "1", "1", "2", "0", "?", "1"],
       104: ["Record vertical-slices AC-12 results", "1", "0", "1", "0", "?", "0"],
     };
@@ -239,5 +239,58 @@ describe("agent-commits", () => {
     expect(r?.["Agent commits"], `#204 agent commits\n${detail(result)}`).toBe("2");
     expect(r?.["Human commits"], "#204 human commits").toBe("0");
     expect(NO_FLAG, `#204 flag\n${detail(result)}`).toContain(r?.Flag);
+  });
+});
+
+describe("retro-collect-accuracy", () => {
+  /** The row for PR `n` of accuracy.json. */
+  const accuracyRow = (n: number) => {
+    const result = collectOk("accuracy.json");
+    const r = row(result.stdout, n);
+    expect(r, `row for #${n}\n${detail(result)}`).toBeDefined();
+    return { r, result };
+  };
+
+  it("AC-1: a two-parent commit by a human counts in neither column and sets no `human fix`", () => {
+    const { r, result } = accuracyRow(301);
+    expect(r?.["Agent commits"], `#301 agent commits\n${detail(result)}`).toBe("1");
+    expect(r?.["Human commits"], `#301 human commits\n${detail(result)}`).toBe("0");
+    expect(NO_FLAG, `#301 flag\n${detail(result)}`).toContain(r?.Flag);
+    expect(r?.["CI runs"], "#301: check runs on the merge commit still count").toBe("2");
+  });
+
+  it("AC-1: a one-parent human commit titled `Merge duplicate rows` counts as human, flagged `human fix`", () => {
+    const { r, result } = accuracyRow(302);
+    expect(r?.["Agent commits"], `#302 agent commits\n${detail(result)}`).toBe("1");
+    expect(r?.["Human commits"], `#302 human commits\n${detail(result)}`).toBe("1");
+    expect(r?.Flag, `#302 flag\n${detail(result)}`).toBe("human fix");
+  });
+
+  it("AC-2: a cancelled run counts under CI runs but is not red", () => {
+    const { r, result } = accuracyRow(303);
+    expect(r?.["CI runs"], `#303 CI runs\n${detail(result)}`).toBe("2");
+    expect(r?.["Red runs"], `#303 red runs\n${detail(result)}`).toBe("0");
+    expect(NO_FLAG, `#303 flag\n${detail(result)}`).toContain(r?.Flag);
+  });
+
+  it("AC-2: `failure` and `timed_out` are both red and set `red CI`", () => {
+    const { r, result } = accuracyRow(304);
+    expect(r?.["Red runs"], `#304 red runs\n${detail(result)}`).toBe("2");
+    expect(r?.Flag, `#304 flag\n${detail(result)}`).toBe("red CI");
+  });
+
+  it("AC-3: a Dependabot commit after an agent commit counts in neither column, in any email case", () => {
+    const { r, result } = accuracyRow(305);
+    expect(r?.["Agent commits"], `#305 agent commits\n${detail(result)}`).toBe("1");
+    expect(r?.["Human commits"], `#305 human commits\n${detail(result)}`).toBe("0");
+    expect(NO_FLAG, `#305 flag\n${detail(result)}`).toContain(r?.Flag);
+  });
+
+  it("AC-4: a backslash before a pipe in a title is escaped; the row has as many cells as the header", () => {
+    const { r, result } = accuracyRow(306);
+    expect(r?.Title, `#306 title\n${detail(result)}`).toBe(String.raw`Escape a\\\|b`);
+    // Counted on the raw line: `table()` drops cells past the header's.
+    const line = result.stdout.split(/\r?\n/).find((l) => l.startsWith("| #306 |")) ?? "";
+    expect(cells(line), `#306 cells\n${detail(result)}`).toHaveLength(COLUMNS.length);
   });
 });
