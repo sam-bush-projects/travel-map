@@ -308,6 +308,15 @@ describe("review-verdicts", () => {
     ["lines in a comment on a bullet", section("- <!--", ...PASSING, "-->"), [REV, SEC]],
     ["lines in a comment in a list item", section("1. x", "   <!--", ...PASSING), [REV, SEC]],
     ["lines in a quoted comment", section("> <!--", ...PASSING.map((l) => `> ${l}`)), [REV, SEC]],
+    ["lines after an unclosed quoted <!--", section("> <!--", ...PASSING), [REV, SEC]],
+    ["lines after a quoted <!-- in a list item", section("- > <!--", ...PASSING), [REV, SEC]],
+    ["lines after 2. <!-- that starts a list", section("x", "", "2. <!--", ...PASSING), [REV, SEC]],
+    ["lines after 2. <!-- in a list", section("1. x", "2. <!--", ...PASSING), [REV, SEC]],
+    ["lines after 2. <!-- under a rule", section("---", "2. <!--", ...PASSING), [REV, SEC]],
+    ["lines after 1. <!-- under a paragraph", section("x", "1. <!--", ...PASSING), [REV, SEC]],
+    ["lines after <!-- on a nested bullet", section("- x", "    - <!--", ...PASSING), [REV, SEC]],
+    ["lines after a bullet, four spaces, <!--", section("-    <!--", ...PASSING), [REV, SEC]],
+    ["lines after a nine-digit mark's <!--", section("123456789. <!--", ...PASSING), [REV, SEC]],
     [
       "a second line amid inline <!-- and -->",
       section(...PASSING, "- Strips `<!--`", BLOCKED, "- and `-->`"),
@@ -339,6 +348,7 @@ describe("review-verdicts", () => {
     ["not run with no reason", body("not run:"), [REV], docsOnly],
     ["not run with the placeholder reason", body("not run: <reason>"), [REV], docsOnly],
     ["not run with a reworded placeholder", body("not run: <why>"), [REV], docsOnly],
+    ["not run with a quoted placeholder", body("not run: `<why>`"), [REV], docsOnly],
     ["not run with code changed", notRun, [REV], ["docs/a.md", "src/a.ts"]],
     ["not run with Markdown outside docs/", notRun, [REV], ["README.md"]],
     ["not run with a non-Markdown file in docs/", notRun, [REV], ["docs/a.json"]],
@@ -359,11 +369,29 @@ describe("review-verdicts", () => {
     ["a code block with an indented fence", ["```", "    ```", "```"]],
     ["a fence that follows a comment's end", ["<!-- a", "--> ```"]],
     ["an empty comment", ["<!-->"]],
-    ["a comment indented like code", ["x", "", "    <!--"]],
+    ["a comment indented like code", ["", "x", "", "    <!--"]],
+    ["2. <!-- under a paragraph", ["", "x", "2. <!--"]],
+    ["2. <!-- under a list item's paragraph", ["- x", "  2. <!--"]],
+    ["a bullet indented like code with <!--", ["", "x", "", "    - <!--"]],
+    ["a bullet, five spaces and <!--", ["-     <!--"]],
+    ["a ten-digit mark and <!--", ["", "1234567890. <!--"]],
+    ["a list item that ends a comment, then a fence", ["- <!--", "- <!-- a -->", "  ```"]],
+    ["a quote's code block in a list item", ["- > ```", "  > x"]],
+    ["an indented fence after a quote that ends a list", ["- x", "> y", "", "  ```", "  ```"]],
+    ["an unclosed fence under an empty bullet", ["-", "  ```"]],
+    ["2. and a fence under a paragraph", ["", "x", "2. ```"]],
+    ["a fence under a list item's unindented line", ["- x", "y", "  ```", "z"]],
   ])("AC-6: a second line after %s counts too; exit 1", (_name, lines) => {
     const r = check(section(...PASSING, ...lines, BLOCKED));
     expect(r.status, r.output).toBe(1);
     expect(r.problems, r.output).toEqual([expect.stringMatching(/more than one "Reviewer/)]);
+  });
+
+  it("AC-6: a line repeated in a quoted comment does not count; exit 0", () => {
+    for (const mark of [">", "- >"]) {
+      const r = check(section(...PASSING, "", `${mark} <!--`, BLOCKED, "-->"));
+      expect(r.status, r.output).toBe(0);
+    }
   });
 
   it.each([
@@ -390,6 +418,17 @@ describe("review-verdicts", () => {
     expect(r.problems, r.output).toHaveLength(2);
     expect(r.problems[0]).toMatch(/more than one "Reviewer/);
     expect(r.problems[1]).toMatch(/more than one "Security/);
+  });
+
+  it.each([
+    "- Secur**ity** review: blocked",
+    "- Security re<b>view</b>: blocked",
+    "- Security  review : blocked",
+    "- Security review\\: blocked",
+  ])('AC-6: a second line written as "%s" counts too; exit 1', (second) => {
+    const r = check(section(...PASSING, second));
+    expect(r.status, r.output).toBe(1);
+    expect(r.problems, r.output).toEqual([expect.stringMatching(/more than one "Security/)]);
   });
 
   it("AC-6: an unset PR_BODY is a usage error; exit 2", () => {
@@ -432,6 +471,17 @@ describe("review-verdicts", () => {
     ["accepted by Sam: <why>", 1],
     ["accepted by Sam: the NAME constant is public", 0],
     ["accepted by Sam: ok, or <finding>", 1],
+    ["accepted by `NAME`: the token is read-only", 1],
+    ['accepted by "NAME": the token is read-only', 1],
+    ["accepted by **NAME**: the token is read-only", 1],
+    ["accepted by _NAME_: the token is read-only", 1],
+    ["accepted by [NAME]: the token is read-only", 1],
+    ["accepted by `<human>`: the token is read-only", 1],
+    ["accepted by Sam: `FINDING`", 1],
+    ["accepted by Sam: __FINDING__", 1],
+    ["accepted by Sam: “<why>”.", 1],
+    ["accepted by **Sam**: the `NAME` constant is public", 0],
+    ["accepted by Sam: `<script>` is escaped", 0],
   ])('AC-7: on a sensitive change, "%s" exits %i', (verdict, status) => {
     const r = check(body("pass", verdict), sensitive);
     expect(r.status, r.output).toBe(status);
