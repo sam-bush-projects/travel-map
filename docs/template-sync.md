@@ -37,3 +37,4 @@ Since: 2026-12-25
 | #114        | adapted | #50  | Ships with #111: corrects a sentence that #111 adds.                                                     |
 | #112        | adapted | #51  | Slice 2 of `usage-handoff`. Code and tests unchanged; own `AGENTS.md` trims and handoff.                 |
 | #113        | adapted | #52  | Slice 3 of `usage-handoff`. Script, skill and tests unchanged; own `AGENTS.md` trims and handoff.        |
+| #119        | adapted | #55  | Docs only: same cleanup rules and deletions. Own dates and handoff notes; parser port notes left out.    |
