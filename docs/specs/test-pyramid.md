@@ -79,6 +79,7 @@ Agents need to know which kind of test proves a criterion, and their unit tests 
   - `pnpm test:harness-e2e` becomes `pnpm test:e2e`;
   - no per-test opt-out of the network guard (real services go in the integration tier);
   - the guard blocks connections, not DNS lookups.
+- 2026-12-27 (agent's port of template #127, listed under its PR's Risks): unit tests and their setup hooks in `packages/harness` and `packages/test-utils` get 30 s each instead of Vitest's defaults (5 s and 10 s). Many start `git`, `sh` or `node`, and in the template's CI run 52001112500 (attempt 1) the hooks AC-2 test took 8.6 s although the same kind of start took under 0.1 s right after it. The criteria are unchanged.
 
 ## Dependencies
 
