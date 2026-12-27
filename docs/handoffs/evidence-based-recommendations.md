@@ -10,7 +10,7 @@ Reviewed 2026-12-26 by the main session. A port of template PRs 115, 116 and 117
 
 All tests are in `packages/harness/test/evidence.test.ts`, under `describe("evidence-based-recommendations")`, and run in `pnpm check`.
 
-- **Slice 1 (AC-1 to AC-4), template PR 115:** `checkSpecEvidence()` and `LEGACY_NO_EVIDENCE` in `packages/harness/src/specs.ts`, `parseTable()` in `packages/harness/src/markdown.ts`, `docs/evidence.md`, the spec template, the spec README and `AGENTS.md`.
+- **Slice 1 (AC-1 to AC-4), template PR 115:** `checkSpecEvidence()` and `LEGACY_NO_EVIDENCE` in `packages/harness/src/specs.ts`, `parseTable()` in `packages/harness/src/markdown.ts`, `docs/evidence.md`, the spec template, the spec README and `AGENTS.md`. Fixed after the merge by template PR 128: a `None open.` line below plain text, such as the template's guide text, means no open questions.
 - **Slice 2 (AC-5, AC-6), template PR 116:** the `write-spec` and `implement-spec` skills, the `planner` and `reviewer` agents. Keep the exact `- None` under `### Blocking` in `reviewer`: the `review-record` hook reads it. Then take the template's last paragraph of "What `pnpm check` checks" in `docs/evidence.md`, which says what the `reviewer` does.
 - **Slice 3 (AC-7), template PR 117:** the `retro` skill, `docs/retros/_template.md` and `docs/retros/README.md`. Set the spec to `implemented`.
 
@@ -21,15 +21,15 @@ Different from the template:
 
 ## Slices
 
-| #   | State     | Branch                         | PR  |
-| --- | --------- | ------------------------------ | --- |
-| 1   | merged    | `claude/project-thread-fynsmu` | #32 |
-| 2   | merged    | `claude/project-thread-h5ybcz` | #34 |
-| 3   | in review | `claude/project-thread-xsm49e` | #36 |
+| #   | State  | Branch                         | PR  |
+| --- | ------ | ------------------------------ | --- |
+| 1   | merged | `claude/project-thread-fynsmu` | #32 |
+| 2   | merged | `claude/project-thread-h5ybcz` | #34 |
+| 3   | merged | `claude/project-thread-xsm49e` | #36 |
 
 ## Next session
 
-Start line: none. No slice is left, and no live procedure. The spec is `implemented` once slice 3 is merged. The next template change to port is the lowest open `template-sync` issue, with the `port-template` skill.
+Start line: none. No slice is left, and no live procedure. The spec is `implemented`. The next template change to port is the lowest open `template-sync` issue, with the `port-template` skill.
 
 Read: the spec and `docs/evidence.md`.
 

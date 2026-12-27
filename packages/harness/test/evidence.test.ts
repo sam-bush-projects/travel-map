@@ -74,13 +74,36 @@ describe("evidence-based-recommendations", () => {
     expect(await run(none)).toEqual([]);
   });
 
-  it.each(["1. Which cap?", "* Which cap?", "Which cap?"])(
-    "AC-1: a question that is not a `- ` bullet (%s) is not skipped",
-    async (question) => {
-      const text = `---\nevidence-date: 2026-12-17\n---\n\n## Open questions\n\n${question}\n`;
-      expect(await run(text)).toEqual(["good: open question 1 has no options table"]);
-    },
-  );
+  it("AC-1: `None open.` below the template's guide text is no open question", async () => {
+    const guide = sectionText(read("docs/specs/_template.md"), "Open questions")
+      .split(/^- /m)[0]
+      ?.trim();
+    expect(guide, "the template has guide text above its first question").toContain("None open.");
+    const text = `---\nstatus: approved\n---\n\n## Open questions\n\n${guide}\n`;
+    expect(await run(`${text}\nNone open.\n`)).toEqual([]);
+    expect(await run(text), "the guide text alone doesn't answer").toContain(
+      "good: open question 1 has no options table",
+    );
+  });
+
+  it.each([
+    "1. Which cap?",
+    "* Which cap?",
+    "Which cap?",
+    "1. Which cap\n\nNone open.",
+    "2) Which cap\n\nNone open.",
+    "* Which cap\n\nNone open.",
+    "+ Which cap\n\nNone open.",
+    "Guide text.\n\n  - Which cap\n\nNone open.",
+    "### Which cap\n\nNone open.",
+    "| Option | Basis |\n\nNone open.",
+    "**Which cap?**\n\nNone open.",
+    "**Cap value.** → default: A.\n\nNone open.",
+    "Guide text.\n\nNone open except the cap.",
+  ])("AC-1: a question that is not a `- ` bullet (%j) is not skipped", async (question) => {
+    const text = `---\nevidence-date: 2026-12-17\n---\n\n## Open questions\n\n${question}\n`;
+    expect(await run(text)).toEqual(["good: open question 1 has no options table"]);
+  });
 
   it("AC-1: the repo's specs pass, exempt only by name, this spec not among them", async () => {
     const { check, legacy } = await load();

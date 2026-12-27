@@ -184,12 +184,18 @@ const BASIS_LABELS = ["data", "practice", "trend", "judgment"];
 
 /**
  * Each column-0 bullet under Open questions, as its lines up to the next one.
- * Text with no bullet is one question, unless it starts with "None", so that
- * questions in another form don't pass unchecked.
+ * Text with no bullet is one question, so that questions in another form don't
+ * pass unchecked, unless it says there are none: it starts with "None", or it is
+ * plain text with a "None open." line, such as the template's guide text.
  */
 function openQuestions(spec: string): string[][] {
   const text = sectionText(spec, "Open questions").trim();
-  if (!/^- /m.test(text)) return text === "" || /^None\b/.test(text) ? [] : [text.split("\n")];
+  if (!/^- /m.test(text)) {
+    // A list item, heading, table row, default or line that ends in "?" may be a question.
+    const asks = /^\s*(?:[-*+]|\d+[.)]|#+|\|)\s|default:|\?\W*$/im.test(text);
+    const none = text === "" || /^None\b/.test(text) || (!asks && /^None open\.?\s*$/m.test(text));
+    return none ? [] : [text.split("\n")];
+  }
   const questions: string[][] = [];
   for (const line of text.split("\n")) {
     if (line.startsWith("- ")) questions.push([line]);
