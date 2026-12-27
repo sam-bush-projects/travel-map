@@ -374,4 +374,30 @@ describe("usage-handoff", () => {
       expect(text, `${name} step ${n} names the Now: line`).toContain("`Now:` line");
     }
   });
+
+  /** A section's top-level and nested list items, each with its continuation lines, on one line. */
+  function items(text: string): string[] {
+    return text.split(/\n(?=\s*(?:-|\d+\.) )/).map((item) => item.replace(/\s+/g, " "));
+  }
+
+  it("AC-10: resume asks before it removes a worktree, and removes worktrees before branches", () => {
+    const steps = sectionText(skill("resume"), "Steps");
+    const item = items(steps).find((i) => i.includes("git worktree remove")) ?? "";
+    const before = item.slice(0, item.indexOf("git worktree remove"));
+    expect(before, `asks before git worktree remove: ${item}`).toMatch(/\bask\b|after a yes/i);
+    expect(steps.indexOf("git worktree remove")).toBeLessThan(steps.indexOf("git branch -d"));
+
+    const never = items(sectionText(skill("resume"), "Never"));
+    expect(
+      never.filter((i) => /worktree/i.test(i) && /\bask/i.test(i)),
+      "a Never item forbids removing a worktree without asking",
+    ).not.toEqual([]);
+  });
+
+  it("AC-10: resume gives the human the git branch -D command for a branch git refuses to delete", () => {
+    const steps = items(sectionText(skill("resume"), "Steps"));
+    const item = steps.find((i) => i.includes("git branch -D")) ?? "";
+    expect(item, "Steps name git branch -D for a refused branch").toMatch(/refuse/i);
+    expect(item, "the command is for the human").toMatch(/human/i);
+  });
 });

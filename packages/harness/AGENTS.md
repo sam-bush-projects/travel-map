@@ -18,7 +18,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 | `src/specs.ts`                | `checkSpecIndex()`, `checkSpecSlices()`, `checkSpecEvidence()`, `checkGoldenSlice()`.         |
 | `src/packages.ts`             | Package checks: network guard loaded, one `cleanEnv`, no harness imports.                     |
 | `src/models.ts`               | `checkModels()`: agents and Claude workflows match `docs/models.md`.                          |
-| `src/handoffs.ts`             | `checkHandoffs()`: handoff spec, sections, slice rows; `spec: none` needs `Now:`.             |
+| `src/handoffs.ts`             | `checkHandoffs()`: handoff spec, sections, slice rows; `spec: none` needs `Now:`; none stale. |
 | `src/skills.ts`               | `checkSkills()`: skill frontmatter, sections, backticked repo paths exist.                    |
 | `src/mcp.ts`                  | `checkMcpConfig()`: per-server read-only rules for `.mcp.json`.                               |
 | `src/credentials.ts`          | `TOKEN_SHAPES` and `scanCredentials()`. `mcp.ts` takes its prefixes from here.                |

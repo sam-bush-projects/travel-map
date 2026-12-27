@@ -43,8 +43,9 @@ You carry on where an earlier session stopped, from what it wrote down, not from
 
 3. Nothing open: do the `cleanup:` items `pnpm handoffs` lists. With none listed, there is nothing to clean up.
    - A stale handoff file: delete it in the working tree. Ask the human once to commit the deletions, in their own PR (`open-pr`).
-   - A clean worktree whose branch is merged: `git worktree remove <path>`. Leave one with uncommitted files, and name it.
-   - Merged local branches: list them and ask once. Only after a yes, run `git branch -d <name>` for each. It refuses an unmerged branch: report that and leave it.
+   - Merged worktrees, before their branches (git won't delete a checked-out branch): list those with no uncommitted files and ask once. Only after a yes, run `git worktree remove <path>` for each. Name the ones with uncommitted files and leave them. A worktree with no commits yet also counts as merged, so another session may be using it.
+   - Merged local branches: list them and ask once. Only after a yes, run `git branch -d <name>` for each.
+   - A branch git refuses to delete (usual after a squash merge): report it and give the human the `git branch -D <name>` command to run. Never run it yourself. If it is still checked out in a worktree that stays, `-D` fails too: name the worktree instead.
 
 4. Report.
 
@@ -53,7 +54,7 @@ You carry on where an earlier session stopped, from what it wrote down, not from
 - Never run `git branch -D`, and never delete a remote branch.
 - Never re-approve a handoff's plan, or plan its slices again.
 - Never force a worktree removal, or delete the handoff of a spec that is still open.
-- Never delete a branch without asking first.
+- Never remove a worktree or delete a branch without asking first.
 - Never commit, push or open a PR that neither the approved spec nor the human's ask covers.
 
 ## Stop and report if

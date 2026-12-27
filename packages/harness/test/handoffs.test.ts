@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { checkHandoffs } from "../src/handoffs.js";
+import { repoRoot } from "../src/repo.js";
 
 const NOW = "Now: branch claude/fix-ci, nothing uncommitted, pnpm check passed; re-run CI.";
 
@@ -84,5 +85,38 @@ describe("usage-handoff", () => {
       'handoffs: docs/handoffs/c-no-plan.md: missing section "Plan"',
       "handoffs: docs/handoffs/d-no-spec.md: spec file docs/specs/missing.md does not exist",
     ]);
+  });
+
+  it("AC-9: a handoff of an implemented or superseded spec fails with that one error", () => {
+    const sliced = {
+      Plan: "Reviewed 2026-12-26.",
+      Slices: "| # | State | Branch | PR |\n| - | - | - | - |\n| 1 | merged | b1 | |",
+      "Next session": NOW,
+    };
+    const dir = root({
+      "a-done.md": handoff("docs/specs/done.md", sliced),
+      "b-old.md": handoff("docs/specs/old.md", sliced),
+      // Broken in other ways too: deleting it is the only thing to do.
+      "c-broken.md": handoff("docs/specs/done.md", { Slices: "| # | State |\n| - | - |" }),
+      "d-open.md": handoff("docs/specs/demo.md", sliced),
+      "e-draft.md": handoff("docs/specs/draft.md", sliced),
+    });
+    const specs = {
+      "done.md": "implemented # draft | approved | implemented | superseded",
+      "old.md": "superseded",
+      "draft.md": "draft",
+    };
+    for (const [file, status] of Object.entries(specs)) {
+      writeFileSync(join(dir, "docs/specs", file), `---\nstatus: ${status}\n---\n\n# x\n`);
+    }
+    const stale = (file: string, status: string) =>
+      `handoffs: docs/handoffs/${file}: spec is ${status}; delete this handoff`;
+
+    expect(checkHandoffs(dir)).toEqual([
+      stale("a-done.md", "implemented"),
+      stale("b-old.md", "superseded"),
+      stale("c-broken.md", "implemented"),
+    ]);
+    expect(checkHandoffs(repoRoot), "the repo's own handoffs pass").toEqual([]);
   });
 });
