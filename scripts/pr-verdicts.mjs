@@ -26,7 +26,7 @@ const PLACEHOLDER = new RegExp(
 // What can sit between the letters and signs of a name, written in any case: `**Security review**:`,
 // `Secur**ity** review :`, `<b>Security review</b>:`. The search allows tags instead of removing
 // them first: CodeQL reads the removal as an incomplete HTML sanitizer.
-const GAP = "(?:[\\s*_`~\\\\]|</?[a-z][^<>]*>)*";
+const GAP = "(?:[\\s*_`~\\\\]|<[/!?a-z][^<>]*>)*";
 
 const QUOTE = /^ {0,3}> ?/;
 const LIST_ITEM = /^(?<mark> {0,3}(?:[-*+]|(?<number>\d{1,9})[.)]))(?<gap> *)(?<rest>.*)$/;
@@ -40,16 +40,18 @@ const TAG_NAMES =
   "section|source|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul";
 // Only spaces: tabs are expanded, and Markdown reads a no-break space as text.
 const BLANK = /^ *$/;
+// CodeQL wants a tab after a tag's name too, although `expandTabs` leaves none.
 /**
  * What starts a block of HTML, and what is on its last line. Markdown is not read inside one.
- * @type {[start: RegExp, end: RegExp][]}
+ * @type {[start: RegExp, end: RegExp | string][]}
  */
 const HTML_BLOCKS = [
-  [/^ {0,3}<(?:script|pre|style|textarea)(?:[ \v\f>]|$)/i, /<\/(?:script|pre|style|textarea)>/i],
-  [/^ {0,3}<!--/, /-->/],
-  [/^ {0,3}<\?/, /\?>/],
-  [/^ {0,3}<![A-Z]/, />/],
-  [/^ {0,3}<!\[CDATA\[/i, /\]\]>/],
+  [/^ {0,3}<(?:script|pre|style|textarea)(?:[ \t\v\f>]|$)/i, /<\/(?:script|pre|style|textarea)>/i],
+  // Only `-->` ends the block, although `--!>` ends the comment itself (`commentEnd`).
+  [/^ {0,3}<!--/, "-->"],
+  [/^ {0,3}<\?/, "?>"],
+  [/^ {0,3}<![A-Z]/, ">"],
+  [/^ {0,3}<!\[CDATA\[/i, "]]>"],
   [new RegExp(`^ {0,3}</?(?:${TAG_NAMES})(?:[ \\v\\f]|/?>|$)`, "i"), BLANK],
 ];
 // Any other tag alone on its line starts one too, up to a blank line, but not in a paragraph.
@@ -60,7 +62,9 @@ const RULE = /^ {0,3}([-*_])(?: *\1){2,} *$/;
 const HEADING = /^ {0,3}#{1,6}(?: |$)/;
 // Right under a paragraph, this makes it a heading.
 const UNDERLINE = /^ {0,3}(?:=+|-+) *$/;
-const INLINE_CODE_OR_COMMENT = /(?<!`)(?<ticks>`+)(?!`).*?(?<!`)\k<ticks>(?!`)|<!--/g;
+// A comment mark, or what can hold one as text: an escape, inline code or a tag.
+const INLINE =
+  /\\.|(?<!`)(?<ticks>`+)(?!`).*?(?<!`)\k<ticks>(?!`)|<\/?[a-z](?:[^<>"']|"[^"]*"|'[^']*')*>|<!--/gi;
 
 /**
  * The line with each tab as the spaces up to the next tab stop.
@@ -73,20 +77,32 @@ const expandTabs = (line) =>
     .join("");
 
 /**
- * The Markdown text without its comments. Comment marks in inline code are text, and so is a
- * comment that does not end on its line.
+ * Where the text goes on after a comment whose content starts at `start`; -1 if the comment does
+ * not end. HTML ends a comment at `--!>` too, and reads `<!-->` as a whole comment.
+ * @param {string} text
+ * @param {number} start
+ */
+function commentEnd(text, start) {
+  const plain = text.indexOf("-->", Math.max(start - 2, 0));
+  const bang = text.indexOf("--!>", start);
+  if (bang >= 0 && (plain < 0 || bang < plain)) return bang + 4;
+  return plain < 0 ? -1 : plain + 3;
+}
+
+/**
+ * The Markdown text without its comments. Comment marks in inline code or a tag are text, and so is
+ * an escaped one, and a comment that does not end on its line.
  * @param {string} text
  */
 function withoutComments(text) {
   let shown = "";
   let from = 0;
-  for (const { 0: mark, index } of text.matchAll(INLINE_CODE_OR_COMMENT)) {
+  for (const { 0: mark, index } of text.matchAll(INLINE)) {
     if (mark !== "<!--" || index < from) continue;
-    // From the first `-`: `<!-->` is a whole comment.
-    const end = text.indexOf("-->", index + 2);
-    if (end < 0) break;
+    // Markdown itself needs a `-->`.
+    if (!text.includes("-->", index + 2)) break;
     shown += text.slice(from, index);
-    from = end + 3;
+    from = commentEnd(text, index + 4);
   }
   return shown + text.slice(from);
 }
@@ -132,7 +148,7 @@ function placeAfter(place, char) {
 
 // The tags that GitHub shows as text.
 const TAG_AS_TEXT =
-  /^<\/?(?:iframe|noembed|noframes|plaintext|script|style|textarea|title|xmp)(?:[ \v\f>]|\/>|$)/i;
+  /^<\/?(?:iframe|noembed|noframes|plaintext|script|style|textarea|title|xmp)(?:[ \t\v\f>]|\/>|$)/i;
 
 /**
  * The text a line of HTML shows, without tags and comments, whether its last comment is still open,
@@ -147,10 +163,9 @@ function readHtml(text, place) {
     const char = text.charAt(i);
     const start = place === "text" && char === "<" ? text.slice(i, i + 13) : "";
     if (start.startsWith("<!--")) {
-      // From the first `-`: `<!-->` is a whole comment.
-      const end = text.indexOf("-->", i + 2);
+      const end = commentEnd(text, i + 4);
       if (end < 0) return { shown, open: true, place };
-      i = end + 2;
+      i = end - 1;
       continue;
     }
     if (place !== "text") place = placeAfter(place, char);
@@ -242,11 +257,11 @@ function commandsRun(body) {
   /** @type {string[]} */
   const lines = [];
   let inside = false;
-  /** Whether GitHub hides the text up to the next `-->`. */
+  /** Whether GitHub hides the text up to the end of a comment. */
   let comment = false;
   /**
    * What ends the open block of HTML, which also ends with its container.
-   * @type {RegExp | undefined}
+   * @type {RegExp | string | undefined}
    */
   let html;
   /**
@@ -298,9 +313,12 @@ function commandsRun(body) {
       if (!(under && paragraph)) containers = [...containers.slice(0, depth), ...start.containers];
     }
     if (comment) {
-      const end = line.indexOf("-->");
-      if (end >= 0) ({ shown: line, open: comment, place } = readHtml(line.slice(end + 3), place));
-      else line = "";
+      const end = code ? -1 : commentEnd(line, 0);
+      comment = end < 0;
+      line = comment ? "" : line.slice(end);
+      if (html && !comment) ({ shown: line, open: comment, place } = readHtml(line, place));
+      // The comment outlived its block of HTML. Then `-->` is only text, unless a tag holds it.
+      else if (!comment) place = "unsure";
     } else if (code) {
       line = "";
     } else {
@@ -312,9 +330,10 @@ function commandsRun(body) {
     }
     const heading = html ? null : /^##? +(.*?)\s*$/.exec(line);
     if (heading) inside = heading[1] === "Commands run";
-    else if (inside) lines.push(line);
+    // GitHub may hide a line that is "unsure": it can contradict a verdict, but not be one.
+    else if (inside) lines.push(place === "unsure" ? `? ${line}` : line);
     // The rest of the line that ends a block of HTML is HTML too.
-    if (html?.test(text)) html = undefined;
+    if (typeof html === "string" ? text.includes(html) : html?.test(text)) html = undefined;
   }
   return lines;
 }

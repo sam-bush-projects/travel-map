@@ -41,3 +41,6 @@ Since: 2026-12-25
 | #121        | adapted | #57  | Docs only: a finished handoff is deleted, in `session-per-slice` and the spec workflow. Own dates.       |
 | #124        | adapted | #59  | Slice 4 of `usage-handoff`. Scripts, skill and tests unchanged; own handoff, no `grill-me` note.         |
 | #130        | adapted | #60  | Follow-up to #120. Script and test cases as in the template; own handoff note.                           |
+| #131        | skipped |      | Spec of the `harness-eval` pilot, which tests the template itself. The spec says it is not ported.       |
+| #132        | skipped |      | Slice 1 of `harness-eval`: same reason as #131.                                                          |
+| #133        | adapted |      | Follow-up to #130. Script and test cases as in the template; own handoff note.                           |
