@@ -1,4 +1,4 @@
-import type { GeoJSONSource, Map } from "maplibre-gl";
+import type { ExpressionSpecification, GeoJSONSource, Map } from "maplibre-gl";
 import type { Place } from "./domain/geo.js";
 import { isLit, landmarkLitFrom, stopLitFrom } from "./domain/icons.js";
 import type { Region } from "./domain/regions.js";
@@ -6,9 +6,23 @@ import type { Stop, Timeline } from "./domain/replay.js";
 import { FONT } from "./style.js";
 
 export type Landmark = Place & { name: string; kind: string };
-type Icon = Landmark & { litFrom: number };
+type Icon = Landmark & { litFrom: number; edge?: boolean };
 
 const SIZE = 22; // CSS pixels
+const EDGE = 0.1; // the part of the region's width, from the west, where a name on the left is cut off
+
+// Where a name goes, in ems from its icon: the first place with room.
+const PLACES = ["top", [0, 1.1], "bottom", [0, -1.1], "right", [-1.1, 0]];
+// At the west edge, never on the left. Above, it sits a little left, clear of the icons beside it.
+const EDGE_PLACES = ["bottom", [-0.5, -1.1], "top", [0, 1.1]];
+// The other names get the right as a last place, so that an edge name doesn't push a stop's name off.
+const NAME_PLACES: ExpressionSpecification = [
+  "case",
+  ["get", "edge"],
+  ["literal", EDGE_PLACES],
+  ["literal", [...PLACES, "left", [1.1, 0]]],
+];
+
 /** Each kind's badge colour and glyph, drawn in a 22 by 22 square. Our own art. */
 const BADGES: Record<string, [string, string]> = {
   stop: [
@@ -67,11 +81,11 @@ export function iconLayer(
   // An unlit icon has no name: a hidden one would still push town names off the map.
   const collection = () => ({
     type: "FeatureCollection" as const,
-    features: icons.map(({ lon, lat, name, kind, litFrom }) => {
+    features: icons.map(({ lon, lat, name, kind, litFrom, edge = false }) => {
       const on = isLit(litFrom, second());
       return {
         type: "Feature" as const,
-        properties: { kind, lit: on, name: on ? name : "" },
+        properties: { kind, lit: on, name: on ? name : "", edge },
         geometry: { type: "Point" as const, coordinates: [lon, lat] },
       };
     }),
@@ -106,9 +120,10 @@ export function iconLayer(
         "text-font": FONT,
         "text-size": 11,
         "text-max-width": 7,
-        "text-variable-anchor": ["top", "bottom", "right"],
-        "text-radial-offset": 1.1,
-        "symbol-sort-key": ["match", ["get", "kind"], "stop", 0, 1], // stops are named first
+        // A whole country's names are too crowded for the edge rule: it would push city names off.
+        "text-variable-anchor-offset": region.sea ? ["literal", PLACES] : NAME_PLACES,
+        // Landmarks at the edge have the fewest places for a name, so they go first. Then stops.
+        "symbol-sort-key": ["case", ["get", "edge"], 0, ["==", ["get", "kind"], "stop"], 1, 2],
         "text-optional": true,
       },
       paint: {
@@ -121,8 +136,10 @@ export function iconLayer(
   }
 
   function addLandmarks(landmarks: Landmark[]) {
+    const [west, , east] = region.bounds;
     const made = landmarks.map((p) => {
-      return { ...p, litFrom: landmarkLitFrom(timeline, p, region.distances) };
+      const edge = !region.sea && p.lon < west + EDGE * (east - west);
+      return { ...p, edge, litFrom: landmarkLitFrom(timeline, p, region.distances) };
     });
     icons = [...icons, ...made];
     update();

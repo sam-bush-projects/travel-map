@@ -38,6 +38,7 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - The replay second lives in `controls.ts`. Move it only with `seek()`, so position, icons, slider, date and map stay together.
 - The clock adds up time between animation frames, and starts afresh when the tab is hidden or shown.
 - An unlit icon has an empty name. Hiding it by opacity would still push town names off the map.
+- On Utah, a landmark near the west edge is named first, and never to its left: phones cut that name off. Other names may go to the right of their icon, to make up for the room it takes. Japan is too crowded for this rule. After changing it, compare which names show at 320 to 430 px.
 - Add the overlay on `style.load`, never on `load`: MapLibre paints before `load`, and it drops custom layers when the graphics context is lost.
 - `positionAt()`, `clearnessAt()` and the overlay must agree when points share a time. Change them together.
 - Tests hide symbol layers before they sample brightness, so no icon sits on a sample. Utah's tests also serve their own `landmarks.json`.
