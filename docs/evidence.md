@@ -32,7 +32,8 @@ Each open question in a spec is a bullet at the start of a line, then a table wi
 
 - Mark exactly one row `(recommended)`. It is the bullet's default.
 - Write a pipe inside a cell as `\|`.
-- No open questions: write `None open.` with no bullet. Any other text with no bullet fails.
+- No open questions: write `None open.` on its own line with no bullet. The template's guide text may stay above it.
+- Text with no bullet and no `None open.` line fails. So does a numbered list, a heading, a table, a `default:` or a line that ends in `?` above that line.
 
 ## Freshness
 
