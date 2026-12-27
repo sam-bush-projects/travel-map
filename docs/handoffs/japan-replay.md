@@ -90,7 +90,7 @@ About 320 core lines. The look and the links ship together, as the approved tabl
 
 Start line: `Close docs/specs/japan-replay.md`, in a new session from latest main, once slice 2's PR is merged: mark the spec `implemented` in its frontmatter and in the index, move the lessons below that still hold to `packages/web/AGENTS.md`, and delete this handoff.
 
-Now: slice 2 is built on `claude/project-thread-6mvbkw`, last `pnpm check` passed. Review round 2 found holes in the Shinkansen lines; they are fixed, with a test. Next action: Sam decides whether a third review round may run, then push and open the PR. Once it is merged, close the spec.
+Now: slice 2 is built on `claude/project-thread-6mvbkw`, not pushed, last `pnpm check` passed. Review round 2 found holes in the Shinkansen lines; they are fixed, with a test, and so are the same holes in the roads. Next action: Sam decides whether a third review round may run, then review, security check, push and open the PR. Once it is merged, close the spec.
 
 Read: this file and the spec.
 

@@ -109,18 +109,16 @@ def parks(japan):
 
 def one_of_each_pair(lines):
     """A divided road is two lines side by side, and at this scale one is enough. Longest first,
-    a line is dropped when less than 15% of it is away from the lines already kept."""
+    only the parts of a line that are away from the longer ones are kept."""
     tree = shapely.STRtree(lines)
-    around = {}  # the ground each kept line covers
+    around = {}  # the ground each line covers
+    kept = []
     for i in sorted(range(len(lines)), key=lambda i: -lines[i].length):
         near = tree.query(lines[i], predicate="dwithin", distance=0.003)
-        covered = [around[j] for j in near if j in around]
-        if covered:
-            away = lines[i].difference(shapely.union_all(covered))
-            if away.length < 0.15 * lines[i].length:
-                continue
+        covered = shapely.union_all([around[j] for j in near if j in around])
+        kept += [p for p in shapely.get_parts(lines[i].difference(covered)) if p.length > 0.003]
         around[i] = lines[i].buffer(0.0025)
-    return [lines[i] for i in around]
+    return kept
 
 def roads(japan):
     """One line set for the motorways and one for the trunk roads."""
@@ -131,7 +129,8 @@ def roads(japan):
                   if r["class"] == kind and r["shape"].geom_type == "LineString"]
         inside = [s for s, keep in zip(shapes, shapely.intersects(japan, shapes)) if keep]
         merged = shapely.get_parts(linemerge(shapely.MultiLineString(inside)))
-        lines = [p.simplify(tolerance) for p in merged if p.length > 0.02]
+        # Short lines join longer ones: without them, a road is drawn as dashes.
+        lines = [p.simplify(tolerance) for p in merged if p.length > 0.004]
         yield feature(shapely.MultiLineString(one_of_each_pair(lines)), **{"class": kind})
 
 # South of Shinjo, no name in Overture's rows says that the Yamagata Shinkansen runs here.
