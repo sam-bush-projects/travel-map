@@ -2,6 +2,7 @@ import type { GeoJSONSource, Map } from "maplibre-gl";
 import type { Place } from "./domain/geo.js";
 import { isLit, landmarkLitFrom, stopLitFrom } from "./domain/icons.js";
 import type { Stop, Timeline } from "./domain/replay.js";
+import type { Distances } from "./domain/rules.js";
 import { FONT } from "./style.js";
 
 export type Landmark = Place & { name: string; kind: string };
@@ -53,7 +54,13 @@ function stopIcons(timeline: Timeline, stops: Stop[]): Icon[] {
 }
 
 /** The icons for stops and landmarks, lit as the replay reaches them. */
-export function iconLayer(map: Map, timeline: Timeline, stops: Stop[], second: () => number) {
+export function iconLayer(
+  map: Map,
+  timeline: Timeline,
+  stops: Stop[],
+  second: () => number,
+  distances: Distances,
+) {
   let icons = stopIcons(timeline, stops);
   let lit = ""; // what the map has been told
 
@@ -110,7 +117,9 @@ export function iconLayer(map: Map, timeline: Timeline, stops: Stop[], second: (
   }
 
   function addLandmarks(landmarks: Landmark[]) {
-    const made = landmarks.map((p) => ({ ...p, litFrom: landmarkLitFrom(timeline, p) }));
+    const made = landmarks.map((p) => {
+      return { ...p, litFrom: landmarkLitFrom(timeline, p, distances) };
+    });
     icons = [...icons, ...made];
     update();
   }

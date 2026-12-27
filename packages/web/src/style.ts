@@ -1,6 +1,8 @@
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from "maplibre-gl";
+import type { Region } from "./domain/regions.js";
 
 const WATER = "#9fd3ea";
+const LAND = "#f3f1ec";
 // The device's own fonts, so no glyphs are fetched.
 export const FONT = ["system-ui", "sans-serif"];
 
@@ -22,18 +24,50 @@ function road(kind: string, width: number, highway: boolean): LayerSpecification
   ];
 }
 
-/** The light street-map look, from the files at `data`. */
-export function baseStyle(data: string): StyleSpecification {
+/** The land, and the line around it: one state, or an island country's prefectures. */
+function land(sea: boolean): { ground: LayerSpecification[]; border: LayerSpecification } {
+  const line = { id: "state", type: "line", source: "state" } as const;
+  const colour = "#9aa0a6";
+  if (!sea)
+    return {
+      ground: [{ id: "ground", type: "background", paint: { "background-color": LAND } }],
+      border: {
+        ...line,
+        paint: { "line-color": colour, "line-width": 1.2, "line-dasharray": [4, 2] },
+      },
+    };
+  return {
+    ground: [
+      { id: "sea", type: "background", paint: { "background-color": WATER } },
+      { id: "ground", type: "fill", source: "state", paint: { "fill-color": LAND } },
+    ],
+    border: {
+      ...line,
+      filter: ["==", ["get", "kind"], "prefecture"], // neighbouring countries have no borders
+      paint: {
+        "line-color": colour,
+        "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.4, 7, 1],
+      },
+    },
+  };
+}
+
+/** The layers that draw no file, or one of these. */
+function withSources(files: string[], layers: LayerSpecification[]): LayerSpecification[] {
+  return layers.filter((layer) => !("source" in layer) || files.includes(String(layer.source)));
+}
+
+/** The light street-map look, from the region's files at `data`. */
+export function baseStyle(data: string, region: Region): StyleSpecification {
+  const files = region.files.filter((name) => name !== "landmarks"); // drawn as icons
+  const { ground, border } = land(region.sea);
   return {
     version: 8,
     sources: Object.fromEntries(
-      ["state", "parks", "water", "roads", "towns"].map((name) => [
-        name,
-        { type: "geojson" as const, data: `${data}${name}.json` },
-      ]),
+      files.map((name) => [name, { type: "geojson" as const, data: `${data}${name}.json` }]),
     ),
-    layers: [
-      { id: "ground", type: "background", paint: { "background-color": "#f3f1ec" } },
+    layers: withSources(files, [
+      ...ground,
       {
         id: "parks",
         type: "fill",
@@ -57,12 +91,7 @@ export function baseStyle(data: string): StyleSpecification {
           "line-width": ["interpolate", ["linear"], ["zoom"], 5, 0.8, 10, 3],
         },
       },
-      {
-        id: "state",
-        type: "line",
-        source: "state",
-        paint: { "line-color": "#9aa0a6", "line-width": 1.2, "line-dasharray": [4, 2] },
-      },
+      border,
       ...road("secondary", 0.5, false),
       ...road("primary", 0.9, false),
       ...road("trunk", 1.4, true),
@@ -80,6 +109,6 @@ export function baseStyle(data: string): StyleSpecification {
         },
         paint: { "text-color": "#3c4043", "text-halo-color": "#fff", "text-halo-width": 1.5 },
       },
-    ],
+    ]),
   };
 }

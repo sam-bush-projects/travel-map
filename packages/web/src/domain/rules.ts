@@ -1,11 +1,13 @@
 /** How long a replay lasts, whatever the journey's length. */
 export const REPLAY_SECONDS = 60;
-/** Ground this close to the travelled path is fully clear. */
-export const CLEAR_KM = 15;
-/** The clearing fades to dark at this distance. */
-export const EDGE_KM = 25;
-/** A landmark this close to the travelled path lights up. */
-export const LANDMARK_KM = 15;
+/**
+ * How far the path reaches, in km. Ground within `clear` of it is fully clear and fades to
+ * dark at `edge`. A landmark within `landmark` lights up.
+ */
+export type Distances = { clear: number; edge: number; landmark: number };
+export const UTAH_KM: Distances = { clear: 15, edge: 25, landmark: 15 };
+/** Japan is far longer than Utah: Utah's distances would be a few pixels on a phone. */
+export const JAPAN_KM: Distances = { clear: 40, edge: 65, landmark: 40 };
 /** A longer leg than this is a jump, such as a flight: it clears nothing. */
 export const JUMP_KM = 50;
 /** Points this close to where a stay began are part of it. */
