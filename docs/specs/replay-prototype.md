@@ -1,5 +1,5 @@
 ---
-status: approved # draft | approved | implemented | superseded
+status: implemented # draft | approved | implemented | superseded
 phase: product
 packages: [web]
 ---
@@ -95,4 +95,9 @@ None. The agreed plan is a private document, so its decisions are copied above.
 
 ## Live procedure results
 
-Filled in after merge for AC-11: date, phone and browser, median frame rate, the owner's answer.
+- AC-11: done 2026-12-26 (Sam's local date), after [PR 41](https://github.com/sam-bush-projects/travel-map/pull/41) merged. Pass.
+  - Page: a private copy of the merged build with the counter always on, because the private link can't pass `?fps=1` to the page.
+  - Phone and browser: an Android phone, model not given. Sam said Chrome; the screenshot shows the page open inside the Claude app.
+  - Median frame rate: 60, at the end of the replay (goal: 30 or more).
+  - "Does this feel like exploring?": Sam: "Yeah I think so", and "yeah it's pretty good". No changes asked for.
+  - Seen in the screenshot: the name of Snow Canyon State Park is cut off at the left edge of a narrow screen. Left for the next change to the map page.
