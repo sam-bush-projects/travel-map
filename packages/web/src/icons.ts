@@ -76,6 +76,7 @@ export function iconLayer(
   region: Region,
 ) {
   let icons = stopIcons(timeline, stops);
+  let places: Landmark[] = [];
   let lit = ""; // what the map has been told
 
   // An unlit icon has no name: a hidden one would still push town names off the map.
@@ -104,7 +105,11 @@ export function iconLayer(
   function add() {
     for (const [kind, look] of Object.entries(BADGES))
       if (!map.hasImage(kind)) map.addImage(kind, badge(look), { pixelRatio: 2 });
-    map.addSource("icons", { type: "geojson", data: collection() });
+    // The style rebuilt after a lost graphics context may have the source and layer already.
+    const source = map.getSource<GeoJSONSource>("icons");
+    if (source) source.setData(collection());
+    else map.addSource("icons", { type: "geojson", data: collection() });
+    if (map.getLayer("icons")) return;
     map.addLayer({
       id: "icons",
       type: "symbol",
@@ -135,15 +140,23 @@ export function iconLayer(
     });
   }
 
-  function addLandmarks(landmarks: Landmark[]) {
+  /** Changes to another journey, and tells the map. */
+  function load(next: Timeline, nextStops: Stop[]) {
+    [timeline, stops] = [next, nextStops];
     const [west, , east] = region.bounds;
-    const made = landmarks.map((p) => {
+    const made = places.map((p) => {
       const edge = !region.sea && p.lon < west + EDGE * (east - west);
       return { ...p, edge, litFrom: landmarkLitFrom(timeline, p, region.distances) };
     });
-    icons = [...icons, ...made];
+    icons = [...stopIcons(timeline, stops), ...made];
+    lit = "stale";
     update();
   }
 
-  return { add, update, addLandmarks };
+  function addLandmarks(landmarks: Landmark[]) {
+    places = landmarks;
+    load(timeline, stops);
+  }
+
+  return { add, update, addLandmarks, load };
 }

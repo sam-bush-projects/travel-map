@@ -112,6 +112,14 @@ export function replayControls(
 
   return {
     second: () => second,
+    /** Starts over with another journey, once the map is ready. */
+    load(next: Timeline) {
+      pause();
+      counter?.reset();
+      timeline = next;
+      seek(still ? REPLAY_SECONDS : 0);
+      if (!still) play();
+    },
     /** For when the map is ready: plays, unless the visitor asks for less motion. */
     start() {
       box.disabled = false;

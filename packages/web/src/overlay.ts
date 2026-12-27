@@ -99,8 +99,13 @@ function canvas(gl: WebGL2RenderingContext) {
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
   };
-  return { texture, resize, clear };
+  const free = () => (gl.deleteTexture(texture), gl.deleteFramebuffer(frame));
+  return { texture, resize, clear, free };
 }
+
+// A long path has too many points to pass to Math.min.
+const least = (values: number[]) => values.reduce((a, b) => Math.min(a, b));
+const most = (values: number[]) => values.reduce((a, b) => Math.max(a, b));
 
 /** The dark, the clearing and the glowing path, as one layer inside the map's own frame. */
 export function overlay(
@@ -114,7 +119,7 @@ export function overlay(
   // One scale for the whole map, taken at the path's middle latitude. At the north and south ends the
   // drawn clearing is off by about 4% over Utah's 5 degrees, and 9% over Japan's journey.
   const lats = timeline.points.map((p) => p.lat);
-  const kmUnit = kmPerUnit((Math.min(...lats) + Math.max(...lats)) / 2);
+  const kmUnit = kmPerUnit((least(lats) + most(lats)) / 2);
   const node = (p: Timeline["points"][number]) => [...local(p), p.at];
   const nodes = timeline.points.map(node);
   const legs = legsOf(timeline).flatMap(({ a, b }) => [...node(a), ...node(b)]);
@@ -133,8 +138,8 @@ export function overlay(
   const xs = nodes.map((n) => n[0]!);
   const ys = nodes.map((n) => n[1]!);
   const pad = distances.edge / kmUnit;
-  const [left, top] = [Math.min(...xs) - pad, Math.min(...ys) - pad];
-  const area = [left, top, Math.max(...xs) + pad - left, Math.max(...ys) + pad - top] as const;
+  const [left, top] = [least(xs) - pad, least(ys) - pad];
+  const area = [left, top, most(xs) + pad - left, most(ys) + pad - top] as const;
   // Maps the mask's area onto the whole texture (column-major).
   const toMask = new Float32Array([
     2 / area[2],
@@ -173,14 +178,15 @@ export function overlay(
     const upload = (data: number[]) => {
       const array = gl.createVertexArray();
       gl.bindVertexArray(array);
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+      const buffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
       ends.forEach((location, i) => {
         gl.enableVertexAttribArray(location);
         gl.vertexAttribPointer(location, 3, gl.FLOAT, false, 24, i * 12);
         gl.vertexAttribDivisor(location, 1);
       });
-      return { array, count: data.length / 6 };
+      return { array, buffer, count: data.length / 6 };
     };
     const [path, jumps] = [upload(legs), upload(arcs)];
     const bare = gl.createVertexArray(); // no buffers: constant or generated vertices
@@ -195,6 +201,14 @@ export function overlay(
     type: "custom",
     onAdd(_map, gl) {
       setUp = create(gl as WebGL2RenderingContext);
+    },
+    onRemove(_map, context) {
+      const { leg, cover, path, jumps, bare, mask, trail } = setUp;
+      const gl = context as WebGL2RenderingContext;
+      [path.array, jumps.array, bare].forEach((array) => gl.deleteVertexArray(array));
+      [path.buffer, jumps.buffer].forEach((buffer) => gl.deleteBuffer(buffer));
+      [leg, cover].forEach(({ made }) => gl.deleteProgram(made));
+      [mask, trail].forEach(({ free }) => free());
     },
     prerender(gl, args) {
       const { leg, path, jumps, bare, ends, mask, trail } = setUp;

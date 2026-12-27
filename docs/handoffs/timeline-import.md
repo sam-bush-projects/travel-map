@@ -48,21 +48,35 @@ Reviewed 2026-12-27 by the main session. Paths are under `packages/web/`. Unit t
 - A huge file before slice 3 loads, and replays slowly. Thinning stays in slice 3.
 - One bad point skips its whole entry, and counts as one.
 
+**Why slices with a size sign stay whole** (`docs/specs/README.md`, Size signs)
+
+- Slice 1, wide context: it changes eight source files. The replay is built around one timeline that the map, icons and controls share, and AC-2 needs all of them to change journey together. The lost-graphics fix is here because AC-2's test loses the graphics after a file is chosen.
+- Slice 3, three rules: one pipeline with one result, a real history that looks right.
+- Slice 4, two intents: both are small, and AC-12 needs both.
+
+**Open for slice 4:** AC-12 needs exact steps: how the private preview page is made, and how its frame counter is on, as a private link can't pass `?fps=1`.
+
 ## Slices
 
-| #   | State       | Branch | PR  |
-| --- | ----------- | ------ | --- |
-| 1   | not started |        |     |
-| 2   | not started |        |     |
-| 3   | not started |        |     |
-| 4   | not started |        |     |
+| #   | State       | Branch                         | PR  |
+| --- | ----------- | ------------------------------ | --- |
+| 1   | in review   | `claude/project-thread-relm0y` |     |
+| 2   | not started |                                |     |
+| 3   | not started |                                |     |
+| 4   | not started |                                |     |
 
 ## Next session
 
-Start line: `Build slice 1 of docs/specs/timeline-import.md`, in a new session from latest main.
+Start line: `Build slice 2 of docs/specs/timeline-import.md`, in a new session from latest main, once slice 1 is merged.
 
-Now: branch `claude/project-thread-relm0y`, uncommitted none, last `pnpm check` passed, next action write slice 1's failing tests.
+Now: branch `claude/project-thread-relm0y`, uncommitted none once the slice 1 PR is open, last `pnpm check` passed, next action queue the slice 1 PR once every check is green.
 
 Read: this file, the spec and `packages/web/AGENTS.md`.
 
-Lessons: the spec and this plan went in first, in a pull request of their own, to keep slice 1 under the size cap.
+Lessons:
+
+- MapLibre keeps a loaded source's data, so a restored graphics context downloads nothing. A map file that failed to load is asked for again, whether or not a file was chosen.
+- A phone may drop the graphics while its file picker is open. Then the map has no style, and adding a layer makes an empty one: leave the dark to `style.load`.
+- Chrome logs a `willReadFrequently` warning that comes from `brightness()` in `test/page.ts`, not from the site.
+- `src/import.ts` has one refusal message, and leaves the earlier replay running. Slice 2 splits it.
+- The words beside the button take six lines at 360 px. Shorten them when slice 2 adds more.

@@ -6,6 +6,7 @@ import { parseJourney } from "./domain/journey.js";
 import { regionFrom } from "./domain/regions.js";
 import { buildTimeline, positionAt } from "./domain/replay.js";
 import { iconLayer, type Landmark } from "./icons.js";
+import { fileChooser } from "./import.js";
 import { overlay } from "./overlay.js";
 import { baseStyle } from "./style.js";
 
@@ -28,6 +29,7 @@ let player: ReturnType<typeof replayControls> | null = null; // made once there 
 function show(error: unknown) {
   failed = true;
   player?.disable();
+  document.querySelector<HTMLButtonElement>("#import button")!.disabled = true;
   const reason = error instanceof Error ? error.message : String(error);
   alert.textContent = `The replay can't be shown. ${reason}`;
   alert.hidden = false;
@@ -90,7 +92,7 @@ async function load() {
 // Asked for with the journey, but the map doesn't wait for it.
 const landmarks = region.files.includes("landmarks") ? loadLandmarks() : Promise.resolve([]);
 landmarks.catch(() => {}); // handled below, once there is a map
-const { timeline, stops } = await load().catch(fail);
+let { timeline, stops } = await load().catch(fail); // of the journey on screen
 const options: MapOptions = {
   container: "map",
   bounds: region.bounds,
@@ -131,7 +133,24 @@ const replay = { position: positionAt(timeline, player.second()) };
 Object.assign(globalThis, { travelMap: { map, replay } });
 
 const icons = iconLayer(map, timeline, stops, player.second, region);
-landmarks.then(icons.addLandmarks).catch(missing);
+const marked = landmarks.then(icons.addLandmarks).catch(missing);
+
+/** Puts the journey's dark on the map, under the icons, in place of any there. */
+function darken() {
+  if (map.getLayer("overlay")) map.removeLayer("overlay");
+  const under = map.getLayer("icons") ? "icons" : undefined;
+  drawing(() => map.addLayer(overlay(map, timeline, player!.second, region.distances), under));
+}
+
+// All in one task, so no frame shows parts of two journeys.
+const enableChooser = fileChooser((journey) => {
+  const next = buildTimeline(journey);
+  [timeline, stops] = [next, journey.stops];
+  icons.load(timeline, stops);
+  // With the graphics lost, as behind a phone's file picker, there is no style: a new one brings the dark.
+  if (map.getLayer("overlay")) darken();
+  player!.load(timeline);
+});
 
 // A map file that fails to load leaves a gap, and the replay carries on.
 map.on("error", (event) => {
@@ -142,12 +161,14 @@ map.on("error", (event) => {
 // Dark before the first paint, and again when a lost graphics context brings a new style.
 map.on("style.load", () => {
   try {
-    drawing(() => map.addLayer(overlay(map, timeline, player.second, region.distances)));
+    darken();
     icons.add();
   } catch (error) {
     show(error);
   }
 });
 map.once("load", () => {
-  if (!failed) player.start();
+  if (failed) return;
+  player.start();
+  void marked.then(enableChooser);
 });
