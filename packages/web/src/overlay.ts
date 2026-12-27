@@ -1,7 +1,7 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map } from "maplibre-gl";
 import { kmPerUnit, mercator, type Place } from "./domain/geo.js";
 import { along, legsOf, positionAt, type Timeline } from "./domain/replay.js";
-import { CLEAR_KM, EDGE_KM } from "./domain/rules.js";
+import type { Distances } from "./domain/rules.js";
 
 const MASK_SIZE = 1024;
 const ARC_LEGS = 24; // straight pieces in a jump's drawn arc
@@ -103,11 +103,16 @@ function canvas(gl: WebGL2RenderingContext) {
 }
 
 /** The dark, the clearing and the glowing path, as one layer inside the map's own frame. */
-export function overlay(map: Map, timeline: Timeline, second: () => number): CustomLayerInterface {
+export function overlay(
+  map: Map,
+  timeline: Timeline,
+  second: () => number,
+  distances: Distances,
+): CustomLayerInterface {
   const origin = mercator(timeline.points[0]!);
   const local = (place: Place) => mercator(place).map((v, i) => v - origin[i]!) as [number, number];
-  // One scale for the whole map, taken at the path's middle latitude. Over Utah's 5 degrees the
-  // drawn clearing is off by about 4% at the north and south ends.
+  // One scale for the whole map, taken at the path's middle latitude. At the north and south ends the
+  // drawn clearing is off by about 4% over Utah's 5 degrees, and 9% over Japan's journey.
   const lats = timeline.points.map((p) => p.lat);
   const kmUnit = kmPerUnit((Math.min(...lats) + Math.max(...lats)) / 2);
   const node = (p: Timeline["points"][number]) => [...local(p), p.at];
@@ -127,7 +132,7 @@ export function overlay(map: Map, timeline: Timeline, second: () => number): Cus
   // The mask covers the path and everything it can clear.
   const xs = nodes.map((n) => n[0]!);
   const ys = nodes.map((n) => n[1]!);
-  const pad = EDGE_KM / kmUnit;
+  const pad = distances.edge / kmUnit;
   const [left, top] = [Math.min(...xs) - pad, Math.min(...ys) - pad];
   const area = [left, top, Math.max(...xs) + pad - left, Math.max(...ys) + pad - top] as const;
   // Maps the mask's area onto the whole texture (column-major).
@@ -214,7 +219,7 @@ export function overlay(map: Map, timeline: Timeline, second: () => number): Cus
       if (now !== maskedAt) {
         maskedAt = now;
         mask.clear(MASK_SIZE, MASK_SIZE);
-        const [clear, edge] = [CLEAR_KM / kmUnit, EDGE_KM / kmUnit];
+        const [clear, edge] = [distances.clear / kmUnit, distances.edge / kmUnit];
         draw(toMask, edge, [clear, edge, clear, edge]);
       }
       if (size !== `${width}x${height}`) {

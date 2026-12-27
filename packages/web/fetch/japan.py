@@ -1,0 +1,177 @@
+# /// script
+# requires-python = "==3.13.*"
+# dependencies = ["networkx==3.7", "numpy==2.5.5", "pyarrow==27.0.0", "shapely==2.2.0"]
+# ///
+"""Writes Japan's map data and a made-up journey by plane and train into public/data/japan, from
+the Overture Maps release on S3. Run by hand, never in checks: uv run packages/web/fetch/japan.py"""
+import json, math, os
+from pathlib import Path
+import networkx as nx, pyarrow.compute as pc, pyarrow.dataset as ds, shapely
+from pyarrow import fs
+
+# Overture keeps only its latest releases: a later run may need a newer one.
+RELEASE = "overturemaps-us-west-2/release/2026-12-16.0"
+OUT = Path(__file__).parent.parent / "public" / "data" / "japan"
+# Kyushu to Hokkaido, with room around them: (west, south, east, north).
+JAPAN = (127.5, 29.5, 147.5, 46.5)
+# How much of the neighbouring countries the map can show when zoomed out.
+ASIA = (105, 12, 170, 62)
+KM2 = 10000  # square km in a square degree, roughly
+PROXY = os.environ.get("HTTPS_PROXY")
+S3 = fs.S3FileSystem(anonymous=True, region="us-west-2",
+                     **({"proxy_options": PROXY} if PROXY else {}))
+CLASS, SUBTYPE, COUNTRY = pc.field("class"), pc.field("subtype"), pc.field("country")
+
+def rows(theme, kind, columns, where, box=JAPAN):
+    """The features of one Overture type that touch the box and match `where`."""
+    west, south, east, north = box
+    x = (pc.field("bbox", "xmin") < east) & (pc.field("bbox", "xmax") > west)
+    y = (pc.field("bbox", "ymin") < north) & (pc.field("bbox", "ymax") > south)
+    data = ds.dataset(f"{RELEASE}/theme={theme}/type={kind}/", filesystem=S3, format="parquet")
+    found = data.to_table(filter=x & y & where, columns=[*columns, "geometry"]).to_pylist()
+    if not found:
+        raise RuntimeError(f"no {kind} rows")
+    for row in found:
+        row["shape"] = shapely.from_wkb(row["geometry"])
+        row["name"] = (row.get("names") or {}).get("primary")
+    return found
+
+def feature(geometry, **properties):
+    rounded = shapely.set_precision(geometry, 1e-4, mode="pointwise")
+    geometry = json.loads(shapely.to_geojson(rounded))
+    return {"type": "Feature", "properties": properties, "geometry": geometry}
+
+def islands(geometry, smallest):
+    """The polygons of at least `smallest` square km."""
+    parts = shapely.get_parts(shapely.make_valid(geometry))
+    return shapely.MultiPolygon(
+        [p for p in parts if p.geom_type == "Polygon" and p.area * KM2 >= smallest])
+
+def state():
+    """Plain land for the neighbouring countries, then Japan's prefectures."""
+    land = pc.field("is_land") == True
+    others = rows("divisions", "division_area", [],
+                  (SUBTYPE == "country") & (COUNTRY != "JP") & land, box=ASIA)
+    for r in others:
+        shape = shapely.make_valid(r["shape"].simplify(0.02))
+        shape = islands(shape.intersection(shapely.box(*ASIA)), 20)
+        if not shape.is_empty:
+            yield feature(shape, kind="land")
+    areas = rows("divisions", "division_area", [],
+                 (SUBTYPE == "region") & (COUNTRY == "JP") & land)
+    # Simplified together, so that neighbours still share their borders.
+    clipped = [r["shape"].intersection(shapely.box(*JAPAN)) for r in areas]
+    for shape in shapely.coverage_simplify(clipped, 0.004):
+        shape = islands(shape, 0.6)
+        if not shape.is_empty:
+            yield feature(shape, kind="prefecture")
+
+# Where each city's main station roughly is: (longitude, latitude, label).
+CITIES = dict(
+    tokyo=(139.7671, 35.6812, "Tokyo"), kagoshima=(130.5415, 31.5838, "Kagoshima"),
+    kumamoto=(130.6885, 32.7898, "Kumamoto"), nagasaki=(129.8690, 32.7524, "Nagasaki"),
+    fukuoka=(130.4207, 33.5897, "Fukuoka"), hiroshima=(132.4757, 34.3975, "Hiroshima"),
+    okayama=(133.9177, 34.6664, "Okayama"), takamatsu=(134.0469, 34.3508, "Takamatsu"),
+    osaka=(135.4959, 34.7025, "Osaka"), nara=(135.8186, 34.6809, "Nara"),
+    kyoto=(135.7588, 34.9858, "Kyoto"), kanazawa=(136.6480, 36.5780, "Kanazawa"),
+    takayama=(137.2510, 36.1408, "Takayama"), nagoya=(136.8816, 35.1709, "Nagoya"),
+    nagano=(138.1886, 36.6433, "Nagano"), nikko=(139.6192, 36.7472, "Nikko"),
+    sendai=(140.8824, 38.2601, "Sendai"), aomori=(140.7347, 40.8283, "Aomori"),
+    hakodate=(140.7265, 41.7737, "Hakodate"), sapporo=(141.3508, 43.0687, "Sapporo"),
+    asahikawa=(142.3583, 43.7630, "Asahikawa"),
+)
+# The train journey after the flight: each city in turn, and the days spent there.
+ROUTE = [
+    ("kagoshima", 2), ("kumamoto", 2), ("nagasaki", 2), ("fukuoka", 2), ("hiroshima", 3),
+    ("okayama", 1.2), ("takamatsu", 2), ("osaka", 3), ("nara", 1.2), ("kyoto", 4),
+    ("kanazawa", 2), ("takayama", 2), ("nagoya", 1.2), ("tokyo", 3), ("nagano", 2),
+    ("nikko", 1.2), ("sendai", 2), ("aomori", 3), ("hakodate", 2), ("sapporo", 3),
+    ("asahikawa", 2),
+]
+START = 1742342400000  # 19 March 2025, 09:00 in Japan
+HOUR, DAY = 3600e3, 24 * 3600e3  # times are in milliseconds
+
+def km(a, b):
+    east = 111.3 * math.cos(math.radians((a[1] + b[1]) / 2))
+    return math.hypot((a[0] - b[0]) * east, (a[1] - b[1]) * 111.2)
+
+def rail_graph(segments):
+    """The connected standard-gauge network, preferring the Shinkansen."""
+    graph = nx.Graph()
+    for r in segments:
+        if r["shape"].geom_type != "LineString":
+            continue
+        line = [(round(x, 5), round(y, 5)) for x, y in r["shape"].coords]
+        factor = 0.45 if "新幹線" in (r["name"] or "") else 1
+        graph.add_edges_from(
+            (a, b, {"cost": km(a, b) * factor}) for a, b in zip(line, line[1:]) if a != b)
+    # Some tracks stop just short of the next one: join ends less than 130 m apart, at a price.
+    nodes = list(graph)
+    tree = shapely.STRtree(shapely.points(nodes))
+    for end in [n for n in nodes if graph.degree(n) == 1]:
+        x, y = end
+        for i in tree.query(shapely.box(x - 0.0015, y - 0.0015, x + 0.0015, y + 0.0015)):
+            other = nodes[i]
+            if other != end and not graph.has_edge(end, other) and km(end, other) < 0.13:
+                graph.add_edge(end, other, cost=km(end, other) * 3 + 0.05)
+    return graph.subgraph(max(nx.connected_components(graph), key=len))
+
+def journey(segments):
+    """Made-up travel: a flight from Tokyo to Kagoshima, then north by train."""
+    graph = rail_graph(segments)
+    nodes, points, stops, time = list(graph), [], [], START
+
+    def near(city):
+        node = min(nodes, key=lambda n: km(n, CITIES[city]))
+        assert km(node, CITIES[city]) < 10, f"no connected railway near {city}"
+        return node
+
+    def add(place):
+        points.append(dict(time=round(time), lon=round(place[0], 4), lat=round(place[1], 4)))
+
+    def stay(city, days):
+        nonlocal time
+        lon, lat = near(city)
+        stops.append(dict(start=round(time), end=round(time + days * DAY), lon=round(lon, 4),
+                          lat=round(lat, 4), label=CITIES[city][2]))
+        time += days * DAY
+
+    def ride(start, end):
+        """Takes the train at 140 km/h."""
+        nonlocal time
+        path = nx.shortest_path(graph, near(start), near(end), weight="cost")
+        track = shapely.LineString(path).simplify(0.008)
+        line = list(shapely.segmentize(track, 0.25).coords)
+        for before, place in zip([None, *line], line):
+            leg = km(before, place) if before else 0
+            assert leg <= 50, f"a train leg of {leg:.0f} km would be drawn as a jump"
+            time += leg / 140 * HOUR if before else 60e3
+            add(place)
+
+    add(near("tokyo"))
+    stay("tokyo", 3)
+    time += 60e3
+    add(near("tokyo"))  # leaves here, so the flight takes hours, not days
+    time += 1.8 * HOUR
+    first, days = ROUTE[0]
+    add(near(first))
+    stay(first, days)
+    for (start, _), (end, days) in zip(ROUTE, ROUTE[1:]):
+        ride(start, end)
+        stay(end, days)
+    return {"points": points, "stops": stops}
+
+rail = (SUBTYPE == "rail") & (CLASS == "standard_gauge")
+segments = rows("transportation", "segment", ["names"], rail)
+layers = dict(state=state())
+files = {n: {"type": "FeatureCollection", "features": list(f)} for n, f in layers.items()}
+texts = {}
+for name, value in {**files, "journey": journey(segments)}.items():
+    if not value.get("features", value.get("points")):
+        raise RuntimeError(f"{name}.json would be empty")
+    texts[name] = json.dumps(value, separators=(",", ":"), ensure_ascii=False).encode()
+assert sum(map(len, texts.values())) < 4e6, "the map data must stay under 4 MB"
+OUT.mkdir(parents=True, exist_ok=True)
+for name, text in texts.items():
+    (OUT / f"{name}.json").write_bytes(text)
+    print(f"{name}.json: {len(text) / 1e6:.2f} MB")

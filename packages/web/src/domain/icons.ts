@@ -1,6 +1,6 @@
 import { kmToLeg, type Place } from "./geo.js";
 import { along, legsOf, type Stop, type Timeline } from "./replay.js";
-import { LANDMARK_KM } from "./rules.js";
+import { UTAH_KM, type Distances } from "./rules.js";
 
 // When each icon lights: a replay second, or Infinity for never.
 
@@ -17,15 +17,19 @@ export function stopLitFrom({ points }: Timeline, { start }: Stop): number {
 }
 
 /** When the path's head first comes near enough to the landmark. */
-export function landmarkLitFrom(timeline: Timeline, place: Place): number {
-  const leg = legsOf(timeline).find(({ a, b }) => kmToLeg(place, a, b) <= LANDMARK_KM);
+export function landmarkLitFrom(
+  timeline: Timeline,
+  place: Place,
+  { landmark }: Distances = UTAH_KM,
+): number {
+  const leg = legsOf(timeline).find(({ a, b }) => kmToLeg(place, a, b) <= landmark);
   if (!leg) return Infinity;
   const { a, b } = leg;
   // The travelled part of a leg only gets nearer, so halve down to the moment of entry.
   let [far, near] = [0, 1];
   for (let i = 0; i < 30; i++) {
     const middle = (far + near) / 2;
-    if (kmToLeg(place, a, along(a, b, middle)) <= LANDMARK_KM) near = middle;
+    if (kmToLeg(place, a, along(a, b, middle)) <= landmark) near = middle;
     else far = middle;
   }
   return secondAt(a, b, near);

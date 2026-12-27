@@ -3,14 +3,16 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerFile from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { replayControls } from "./controls.js";
 import { parseJourney } from "./domain/journey.js";
+import { regionFrom } from "./domain/regions.js";
 import { buildTimeline, positionAt } from "./domain/replay.js";
 import { iconLayer, type Landmark } from "./icons.js";
 import { overlay } from "./overlay.js";
 import { baseStyle } from "./style.js";
 
-const REGION: [number, number, number, number] = [-114.1, 36.95, -109.0, 42.05];
+const region = regionFrom(location.search);
+document.title = region.title;
 // Absolute URLs: the site sits under a sub-path, and the blob worker can't resolve relative ones.
-const data = new URL("data/", document.baseURI).href;
+const data = new URL(region.folder, document.baseURI).href;
 
 const alert = document.querySelector<HTMLElement>('[role="alert"]')!;
 let failed = false;
@@ -80,14 +82,14 @@ async function load() {
 }
 
 // Asked for with the journey, but the map doesn't wait for it.
-const landmarks = loadLandmarks();
+const landmarks = region.files.includes("landmarks") ? loadLandmarks() : Promise.resolve([]);
 landmarks.catch(() => {}); // handled below, once there is a map
 const { timeline, stops } = await load().catch(fail);
 const options: MapOptions = {
   container: "map",
-  bounds: REGION,
-  fitBoundsOptions: { padding: 24 }, // room for a name at the edge
-  minZoom: 5,
+  bounds: region.bounds,
+  fitBoundsOptions: { padding: region.padding },
+  minZoom: region.minZoom,
   maxZoom: 11,
   pixelRatio: Math.min(devicePixelRatio, 2),
   fadeDuration: 0,
@@ -103,7 +105,7 @@ const options: MapOptions = {
       '<a href="https://docs.overturemaps.org/attribution/">TomTom</a>',
     ].join(", "),
   },
-  style: baseStyle(data),
+  style: baseStyle(data, region),
 };
 let map: Map;
 try {
@@ -114,7 +116,7 @@ try {
 map.touchZoomRotate.disableRotation();
 map.keyboard.disableRotation();
 
-player = replayControls(timeline, (position) => {
+player = replayControls(timeline, region.timeZone, (position) => {
   replay.position = position;
   icons.update();
   map.triggerRepaint();
@@ -122,7 +124,7 @@ player = replayControls(timeline, (position) => {
 const replay = { position: positionAt(timeline, player.second()) };
 Object.assign(globalThis, { travelMap: { map, replay } });
 
-const icons = iconLayer(map, timeline, stops, player.second);
+const icons = iconLayer(map, timeline, stops, player.second, region.distances);
 landmarks.then(icons.addLandmarks).catch(missing);
 
 // A map file that fails to load leaves a gap, and the replay carries on.
@@ -134,7 +136,7 @@ map.on("error", (event) => {
 // Dark before the first paint, and again when a lost graphics context brings a new style.
 map.on("style.load", () => {
   try {
-    drawing(() => map.addLayer(overlay(map, timeline, player.second)));
+    drawing(() => map.addLayer(overlay(map, timeline, player.second, region.distances)));
     icons.add();
   } catch (error) {
     show(error);
