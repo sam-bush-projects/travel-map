@@ -28,7 +28,7 @@ A claude.ai subscription has a rolling 5-hour and a 7-day usage limit. When a se
 
 - Context-window handoffs (compaction, half the window) → context-budget slice 2. This spec adds a fourth trigger to that list.
 - Waiting for the window to reset and continuing → Claude Code's own `autoContinueAtUsageLimit` setting, a human's choice.
-- Committing or pushing the handoff at the threshold → stays a human ask (`AGENTS.md` Boundaries). The handoff file stays in the worktree, where the next local session finds it.
+- New commit rules for the threshold → `AGENTS.md` Boundaries apply as always: an approved spec covers its slices' commits and pushes, other work needs the human's ask. An uncommitted handoff stays in the worktree, where the next local session finds it.
 - Cloud project threads → they apply neither the repo's settings nor its status line; the Sessions rule covers them, and a project thread also copies the handoff to the project's shared files (a project instruction, not a repo rule).
 - Porting to job-alerts and Portfolio → template-sync, one thread per repo, after each slice merges.
 - Deleting remote branches, other people's branches, or anything in the project's shared files → never automatic; `resume` lists local items and a human decides.
@@ -41,8 +41,9 @@ A claude.ai subscription has a rolling 5-hour and a 7-day usage limit. When a se
   - with no `rate_limits`, it leaves the file alone and prints `<model>`;
   - on bad input it prints nothing and exits 0. It never fails the status line.
 - `usage-watch.mjs` runs on `UserPromptSubmit` and `PostToolUse` (every tool). It reads `.claude/usage.json` and the `Usage handoff threshold` row from `AGENTS.md` Limits (percent, default 85 if the row is missing). For each window whose `resets_at` is in the future and whose `used_percentage` is at or over the threshold, it prints hook JSON with `additionalContext`:
-  `usage-watch: 5-hour limit at 87% (resets 2026-12-17 22:00 UTC). Finish the current step, update the handoff (docs/handoffs/<slug>.md, Now: line), tell the human, and end the session. Do not commit or push unless the human asked.`
+  `usage-watch: 5-hour limit at 87% (resets 2026-12-17 22:00 UTC). Finish the current step, update the handoff (docs/handoffs/<slug>.md, Now: line), tell the human, and end the session. Commit and push only as AGENTS.md Boundaries allow.`
 - It warns once per session per window: it records `session_id` and the window's `resets_at` in `.claude/usage-warned.json` (git-ignored) and stays silent while both match. A new window (new `resets_at`) or a new session warns again.
+- In a subagent (the input has `agent_id`) it prints and records nothing: a subagent can't hand off, and would use up the session's one warning.
 - No file, an unreadable file, or all windows under the threshold: no output, exit 0. The hook fails open: it is a reminder, not a guard.
 - `AGENTS.md` Sessions: "Keep the handoff current: update its `Now:` line after every finished step. Hand off and end at the usage threshold (`usage-watch`), as after a compaction."
 - `checkHandoffs()` accepts `spec: none`: it then needs only a Next session section with a `Now:` line, and skips the slice checks.
@@ -98,6 +99,8 @@ Slice 1 stays one slice: the hook has nothing to read without the status line, a
 Product-owner decisions, dated.
 
 - 2026-12-17: Sam approved the spec with every open question at its default.
+- 2026-12-27: Slice 1 takes the reminder's last sentence from the template, where Sam chose it on 2026-12-26 (`sam-bush-projects/ai-bootstrap` PR 114). It said "Do not commit or push unless the human asked", which contradicts `approval-rules`; it now points at `AGENTS.md` Boundaries. No criterion changed.
+- 2026-12-27 (written down by the main session, not a decision of Sam's): Behaviour now says that `usage-watch` is silent in a subagent, as the template's merged hook already is. No criterion changed.
 
 ## Dependencies
 

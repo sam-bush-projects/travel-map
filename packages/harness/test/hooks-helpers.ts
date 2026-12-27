@@ -13,6 +13,7 @@ export const HOOKS = [
   "stop-check",
   "review-record",
   "review-gate",
+  "usage-watch",
 ] as const;
 export type HookName = (typeof HOOKS)[number];
 
@@ -149,9 +150,14 @@ export interface RunHookOptions {
 
 /**
  * Runs `/bin/sh <root>/.claude/hooks/run.sh <hook>` the way Claude Code does,
- * with `stdin` (an object is sent as JSON).
+ * with `stdin` (an object is sent as JSON). `statusline` is not a hook, but
+ * `run.sh` launches it the same way.
  */
-export function runHook(hook: HookName, stdin: unknown, options: RunHookOptions = {}): HookResult {
+export function runHook(
+  hook: HookName | "statusline",
+  stdin: unknown,
+  options: RunHookOptions = {},
+): HookResult {
   const root = options.root ?? repoRoot;
   const script = join(root, ".claude/hooks/run.sh");
   // `sh` exits 2 when it cannot open the script, which would read as a deny.

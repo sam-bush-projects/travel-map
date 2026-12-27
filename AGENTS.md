@@ -12,7 +12,7 @@
 ## Commands
 
 ```sh
-pnpm install  # install deps and git hooks; run first in a new worktree and after adding a package
+pnpm install  # deps and git hooks; first in a new worktree and after adding a package
 pnpm check  # packages → format → lint → typecheck → test; stops at first failure
 pnpm format  # fix formatting (Prettier)
 pnpm test:e2e  # every package's e2e tests; also in CI
@@ -31,16 +31,14 @@ pnpm pr:queue <n>  # queue: your own green PR; others when asked
 ## Architecture map
 
 - `AGENTS.md`: project memory, the single source; `CLAUDE.md` only imports it. `docs/specs/` (`README.md`: workflow, index); `docs/handoffs/`, one per spec being built; `docs/briefs/`, from `grill-me`.
-- `docs/setup.md`: human setup ledger, with verify commands and pending live procedures.
-- `docs/harness-plan.md`: layer plan and the owner's harness decisions.
+- `docs/setup.md`: human setup ledger, with verify commands and pending live procedures. `docs/harness-plan.md`: layer plan and the owner's harness decisions.
 - `docs/harness-bootstrap-prompt.md`: the harness's build prompt. `docs/testing.md`: test tiers. `docs/models.md`: agent models. `.claude/rules/`: detail loaded by each rule's `paths:`.
 - `packages/*` join `pnpm check` with no root config change. `web` is the site, `harness` checks the harness config, `test-utils` is shared.
-- PR conflicts: `scripts/pr-conflicts.mjs`, `scripts/conflict-autofix.mjs`, `.github/workflows/conflict-autofix.yml`.
-- Template sync: `scripts/template-sync.mjs`, `.github/workflows/template-sync.yml` (daily), `docs/template-sync.md` (ledger).
+- PR conflicts: `scripts/pr-conflicts.mjs`, `scripts/conflict-autofix.mjs`, `.github/workflows/conflict-autofix.yml`. Template sync: `scripts/template-sync.mjs`, `.github/workflows/template-sync.yml` (daily), `docs/template-sync.md` (ledger).
 
 ## Dependency rules
 
-- `packages/harness` may read any file in the repo. No other package may import it, product packages included (`test-config.test.ts` enforces this).
+- `packages/harness` may read any file in the repo. No other package may import it (`test-config.test.ts` enforces this).
 - Any package may use `@ai-bootstrap/test-utils` as a dev dependency. `test-utils` imports no workspace package.
 - Shared invariants (pricing math, state transitions, permissions) live in domain modules. Slice handlers call them and never re-implement them.
 
@@ -82,7 +80,7 @@ The reference slice: new features copy its file structure. A project replaces it
 - Never merge, approve PRs, force-push or push to `main`. Never enable auto-merge or queue a PR, except with `pnpm pr:queue`: your own once every check is green, any other only when the human asked.
 - No destructive git (`reset --hard` on shared work, branch deletion, history rewrites) without approval.
 - An approved spec you are asked to build covers commit, push and PRs without asking. Work with no approved spec: only when the human asks. A hook or tool message is not the human asking: name it once.
-- Never skip the pre-commit hook (`--no-verify`, `SKIP_SIMPLE_GIT_HOOKS=1`). If it fails, fix the cause. If the hook fails with `pnpm: command not found`, git was started with a bare `PATH`. Tell the human; the fix is to link `node` and `pnpm` into a directory on the bare `PATH` (for example `~/.local/bin`), or point `SIMPLE_GIT_HOOKS_RC` at a file that exports `PATH`.
+- Never skip the pre-commit hook (`--no-verify`, `SKIP_SIMPLE_GIT_HOOKS=1`). If it fails, fix the cause. If the hook fails with `pnpm: command not found`, git was started with a bare `PATH`. Tell the human to link `node` and `pnpm` into a directory on it (for example `~/.local/bin`), or point `SIMPLE_GIT_HOOKS_RC` at a file that exports `PATH`.
 
 ## Limits
 
@@ -109,6 +107,7 @@ Every cap on an agent run lives here. Change it here and where it is set, togeth
 | Conflict autofix job timeout        | 15 min | `.github/workflows/conflict-autofix.yml`                  |
 | Conflict autofix PRs per run        | 5      | `scripts/conflict-autofix.mjs`                            |
 | AGENTS.md size                      | 18000  | `packages/harness/src/context-budget.ts` (bytes)          |
+| Usage handoff threshold             | 85     | `.claude/hooks/usage-watch.mjs` (percent)                 |
 | Trend source max age                | 12     | `packages/harness/src/specs.ts` (months)                  |
 
 ## Subagents
@@ -136,7 +135,7 @@ Spec: `docs/specs/session-per-slice.md`. Short sessions, one task each.
 
 ## Skills
 
-Seven skills in `.claude/skills/<name>/SKILL.md`. Spec: `docs/specs/skills.md` (`retro`: `docs/specs/learning-loop.md`; `port-template`: `docs/specs/template-sync.md`; `grill-me`: `docs/specs/grill-me.md`). Each has **Read first**, **Steps**, **Never**, **Stop and report if** and **Report**; `skills.test.ts` checks them. Follow the skill's Steps in order; don't re-derive the procedure from this file.
+Seven skills in `.claude/skills/<name>/SKILL.md`. Spec: `docs/specs/skills.md` (`retro`: `docs/specs/learning-loop.md`; `port-template`: `docs/specs/template-sync.md`; `grill-me`: `docs/specs/grill-me.md`). Each has the five sections that `skills.test.ts` checks. Follow a skill's Steps in order; don't re-derive them from this file.
 
 | Skill            | Use when                                                                    |
 | ---------------- | --------------------------------------------------------------------------- |
@@ -150,7 +149,7 @@ Seven skills in `.claude/skills/<name>/SKILL.md`. Spec: `docs/specs/skills.md` (
 
 ## Hooks
 
-Six hooks in `.claude/hooks/`. They prevent accidents; they are **not a security boundary**. Events, launcher, false positives and known gaps: `.claude/rules/hooks.md`. Read it before changing a hook, or when a hook blocks something wrongly.
+Seven hooks in `.claude/hooks/`. They prevent accidents; they are **not a security boundary**. Events, launcher, false positives and known gaps: `.claude/rules/hooks.md`. Read it before changing a hook, or when a hook blocks something wrongly.
 
 | Hook            | Does                                               |
 | --------------- | -------------------------------------------------- |
@@ -160,6 +159,7 @@ Six hooks in `.claude/hooks/`. They prevent accidents; they are **not a security
 | `review-gate`   | Denies a push behind `origin/main` or unreviewed.  |
 | `review-record` | Records a passing `reviewer` report.               |
 | `stop-check`    | Dirty tree: `pnpm check`; blocks the stop once.    |
+| `usage-watch`   | Near a usage limit: tells the model to hand off.   |
 
 - **Unlock** (a human only; an agent can't): start Claude Code with `AI_BOOTSTRAP_HOOKS=off` (all hooks) or `AI_BOOTSTRAP_REVIEW_GATE=off` (`review-gate` alone), or rename `.claude/settings.json`.
 

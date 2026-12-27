@@ -1,20 +1,22 @@
 #!/bin/sh
-# Launcher for the Claude Code hooks: run.sh <hook>
+# Launcher for the Claude Code hooks and status line: run.sh <hook|statusline>
 # Hooks start in a bare /bin/sh without the user's profile, so this finds node
 # itself, then pipes stdin into .claude/hooks/<hook>.mjs.
 #
-# - AI_BOOTSTRAP_HOOKS=off: every hook allows at once (the unlock).
+# - AI_BOOTSTRAP_HOOKS=off: every hook allows at once (the unlock). It also
+#   blanks the status line.
 # - AI_BOOTSTRAP_REVIEW_GATE=off: review-gate alone allows at once.
 # - HARNESS_NODE: path to a node binary, tried first.
 # - HARNESS_NODE_DIRS: test-only. A colon-separated list of directories that
 #   replaces the fallback directories (/opt/node*/bin, /usr/local/bin).
-# - No node found: the guards deny (fail closed), the other hooks warn and allow.
+# - No node found: the guards deny (fail closed), the other hooks warn and allow,
+#   and statusline prints nothing.
 
 hook=$1
 
 case $hook in
   secrets-guard | merge-guard | review-gate) guard=1 ;;
-  after-edit | stop-check | review-record) guard=0 ;;
+  after-edit | stop-check | review-record | usage-watch | statusline) guard=0 ;;
   *)
     echo "hooks: unknown hook '$hook'" >&2
     exit 2
@@ -109,6 +111,7 @@ if ! node=$(find_node); then
       "AI_BOOTSTRAP_HOOKS=off (see the Hooks section of AGENTS.md)." >&2
     exit 2
   fi
+  [ "$hook" = statusline ] && exit 0
   printf '{"systemMessage":"hooks: warning: %s skipped: node was not found. Set HARNESS_NODE to a node binary."}\n' "$hook"
   exit 0
 fi

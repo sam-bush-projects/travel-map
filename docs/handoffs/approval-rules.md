@@ -29,4 +29,4 @@ Start line: `Record the AC-5 live check of docs/specs/approval-rules.md`, in a n
 
 Read: AC-5 in the spec and its row in `docs/setup.md`. Then record the result in both, and set the spec to `implemented`.
 
-Lessons: `docs/specs/usage-handoff.md` (not built) has a hook message that says not to commit or push unless the human asked. Check it against these rules before building that spec.
+Lessons: none open. The usage warning of `docs/specs/usage-handoff.md` now follows these rules.

@@ -3,6 +3,8 @@ dist/
 coverage/
 .claude/worktrees/
 .claude/reviews/
+.claude/usage.json
+.claude/usage-warned.json
 *.log
 .env
 .env.*
