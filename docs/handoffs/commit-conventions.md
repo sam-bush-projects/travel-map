@@ -30,7 +30,7 @@ AC → test map. All in `packages/harness/test/`, `describe("commit-conventions"
 
 | #   | State       | Branch                         | PR  |
 | --- | ----------- | ------------------------------ | --- |
-| 1   | in review   | `claude/project-thread-yh75xi` |     |
+| 1   | in review   | `claude/project-thread-yh75xi` | #44 |
 | 2   | not started |                                |     |
 
 States: `not started`, `in progress`, `in review`, `merged`.
