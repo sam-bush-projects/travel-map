@@ -13,7 +13,10 @@ export type Region = {
   minZoom: number;
   timeZone: string;
   distances: Distances;
-  /** An island country: the sea lies under the ground, which comes from the state file. */
+  /**
+   * An island country: the sea lies under the ground, which comes from the state file. It also
+   * picks the country-sized look: roads, town sizes and icons.
+   */
   sea: boolean;
   /** The data files the page loads, besides the journey. */
   files: string[];
@@ -42,7 +45,7 @@ const JAPAN: Region = {
   timeZone: "Asia/Tokyo",
   distances: JAPAN_KM,
   sea: true,
-  files: ["state"],
+  files: ["state", "parks", "water", "roads", "rail", "towns", "landmarks"],
 };
 
 /** The region a page address names, from its query string. Utah when it names no other. */

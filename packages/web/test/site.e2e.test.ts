@@ -15,6 +15,7 @@ import {
   LIT,
   mapBox,
   offLeg,
+  picture,
   routed,
   setShown,
   type Handle,
@@ -56,13 +57,6 @@ async function replayed(
   await drawn(page);
   await hideNames(page);
 }
-
-/** The map above the credits, as a PNG. */
-const picture = async (page: Page) => {
-  const box = await mapBox(page);
-  const clip = { ...box, height: box.height - 80 };
-  return (await page.screenshot({ clip })).toString("base64");
-};
 
 /** How strongly the icon at each place shows: how much the pixels change without the icons. */
 async function strength(page: Page, places: Place[]) {

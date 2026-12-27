@@ -75,32 +75,35 @@ About 320 core lines. The look and the links ship together, as the approved tabl
 - **Cap:** if slice 1 passes 600 lines, stop and ask.
 - **Security review:** both slices touch `packages/web/fetch/`, a sensitive path.
 - **Credits:** slice 1's rows are all OpenStreetMap. English town names from `names.common` may come from Esri Community Maps (CC BY 4.0), which the page doesn't credit: slice 2 checks the `sources` of the names it keeps, and credits or avoids them.
+- **Town names' source:** checked 2026-12-27 on the 457 towns over 60,000 people. The script keeps 427 of them: it leaves out city wards and places outside the map, such as Okinawa. Every one has an English name, and none comes from Esri: Overture lists no separate source for `names.common.en`, so it is the row's own, OpenStreetMap. The script fails if that changes.
+- **Alert over the link:** the message for a missing file sits at the top of the page. The link must stay usable beside or below it.
 - **Private preview:** it can't take `?region=japan`, so Japan stays a second private page.
 
 ## Slices
 
-| #   | State       | Branch                         | PR  |
-| --- | ----------- | ------------------------------ | --- |
-| 1   | in review   | `claude/project-thread-8dh188` |     |
-| 2   | not started |                                |     |
+| #   | State     | Branch                         | PR  |
+| --- | --------- | ------------------------------ | --- |
+| 1   | merged    | `claude/project-thread-8dh188` | #58 |
+| 2   | in review | `claude/project-thread-6mvbkw` |     |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/japan-replay.md`, in a new session from latest main.
+Start line: `Close docs/specs/japan-replay.md`, in a new session from latest main, once slice 2's PR is merged: mark the spec `implemented` in its frontmatter and in the index, move the lessons below that still hold to `packages/web/AGENTS.md`, and delete this handoff.
 
-Now: slice 1 is built and in review on `claude/project-thread-8dh188`, last `pnpm check` passed. Next action: once its PR is merged, write slice 2's tests.
+Now: slice 2 is built and in review on `claude/project-thread-6mvbkw`, nothing uncommitted, last `pnpm check` passed. Review round 2 found holes in the Shinkansen lines; they are fixed, with a test, and so are the same holes in the roads. Sam allowed a third review round. Next action: once the PR is merged, close the spec.
 
-Read: this file, the spec, `packages/web/fetch/japan.py` and `packages/web/src/domain/regions.ts`.
+Read: this file and the spec.
 
 Lessons:
 
-- Slice 1's data has no credit gap: all outlines and rail lines are OpenStreetMap. Esri Community Maps (CC BY 4.0) supplies some translated names in `divisions`, so check the town names' sources.
-- `Region.sea` tells the styles apart: Japan's `ground` is a fill from `state`, over a sea background. Use the same field for other looks that only Japan has.
-- `fetch/japan.py` reaches S3 through `HTTPS_PROXY` when it is set. A run takes about a minute.
+- `fetch/japan.py` takes about 2.5 minutes. It fails if a kept row comes from a provider the page doesn't credit.
+- Overture has no usable row for some well-known places under an exact name. Himeji and Matsumoto castles are found by their castle parks.
+- The Shinkansen's rows are named in several ways, so `rail()` looks at every name. `japan.test.ts` checks that the lines have no holes: run it after making the data again.
+- Overture gives Takamatsu, Marugame and Sakaide the same population. The data is left as it is.
 
 From the deleted `replay-prototype` handoff (its spec is `implemented`; git history keeps the rest):
 
-- Open: on a narrow screen, the name of Snow Canyon State Park is cut off at the left edge. Fix it with the next change to the map page.
+- Open: on a narrow screen, the name of Snow Canyon State Park is cut off at the left edge. It needs its own PR: `japan-replay` keeps Utah's page as it is.
 - After this spec, the next one to write is `timeline-import`. The Scope section of `docs/specs/replay-prototype.md` lists what later specs cover.
 - Add the overlay on `style.load`, never on `load`: MapLibre paints before `load`, and it drops custom layers when the graphics context is lost.
 - `positionAt()`, `clearnessAt()` and the overlay must agree when points share a time. Change them together.

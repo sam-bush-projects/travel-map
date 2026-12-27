@@ -60,6 +60,13 @@ export const mapBox = (page: Page) =>
     return { x: box.x, y: box.y, width: box.width, height: box.height };
   });
 
+/** The map above the credits, as a PNG. */
+export const picture = async (page: Page) => {
+  const box = await mapBox(page);
+  const clip = { ...box, height: box.height - 80 };
+  return (await page.screenshot({ clip })).toString("base64");
+};
+
 /** Lowest and highest brightness (0 to 255) of the places in view, clear of the credits. */
 export async function brightness(page: Page, places: Place[], shot?: string) {
   const png = shot ?? (await page.screenshot()).toString("base64");

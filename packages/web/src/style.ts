@@ -7,7 +7,7 @@ const LAND = "#f3f1ec";
 export const FONT = ["system-ui", "sans-serif"];
 
 /** A road class as a casing under a fill. Highways are yellow. */
-function road(kind: string, width: number, highway: boolean): LayerSpecification[] {
+function road(kind: string, width: number, highway: boolean, minzoom = 0): LayerSpecification[] {
   const wide = (k: number): ExpressionSpecification => {
     return ["interpolate", ["exponential", 1.4], ["zoom"], 5, width * k, 11, width * 3 * k];
   };
@@ -15,7 +15,7 @@ function road(kind: string, width: number, highway: boolean): LayerSpecification
     type: "line",
     source: "roads",
     filter: ["==", ["get", "class"], kind] as ExpressionSpecification,
-    minzoom: kind === "secondary" ? 6.5 : 0,
+    minzoom,
   } as const;
   const [casing, fill] = highway ? ["#e0a53a", "#fbd574"] : ["#c9cdd2", "#ffffff"];
   return [
@@ -52,6 +52,17 @@ function land(sea: boolean): { ground: LayerSpecification[]; border: LayerSpecif
   };
 }
 
+/** The main roads. A whole country shows only two kinds, thinner, the lesser one closer in. */
+function roads(country: boolean): LayerSpecification[] {
+  if (country) return [...road("trunk", 0.7, false, 6), ...road("motorway", 0.9, true)];
+  return [
+    ...road("secondary", 0.5, false, 6.5),
+    ...road("primary", 0.9, false),
+    ...road("trunk", 1.4, true),
+    ...road("motorway", 1.9, true),
+  ];
+}
+
 /** The layers that draw no file, or one of these. */
 function withSources(files: string[], layers: LayerSpecification[]): LayerSpecification[] {
   return layers.filter((layer) => !("source" in layer) || files.includes(String(layer.source)));
@@ -61,6 +72,8 @@ function withSources(files: string[], layers: LayerSpecification[]): LayerSpecif
 export function baseStyle(data: string, region: Region): StyleSpecification {
   const files = region.files.filter((name) => name !== "landmarks"); // drawn as icons
   const { ground, border } = land(region.sea);
+  // The populations that get the smallest and the largest names.
+  const [small, large] = region.sea ? [60_000, 3_000_000] : [2000, 200_000];
   return {
     version: 8,
     sources: Object.fromEntries(
@@ -92,10 +105,16 @@ export function baseStyle(data: string, region: Region): StyleSpecification {
         },
       },
       border,
-      ...road("secondary", 0.5, false),
-      ...road("primary", 0.9, false),
-      ...road("trunk", 1.4, true),
-      ...road("motorway", 1.9, true),
+      ...roads(region.sea),
+      {
+        id: "rail",
+        type: "line",
+        source: "rail",
+        paint: {
+          "line-color": "#7d8590",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 4, 0.8, 9, 2.5],
+        },
+      },
       {
         id: "towns",
         type: "symbol",
@@ -103,7 +122,7 @@ export function baseStyle(data: string, region: Region): StyleSpecification {
         layout: {
           "text-field": ["get", "name"],
           "text-font": FONT,
-          "text-size": ["interpolate", ["linear"], ["get", "population"], 2000, 11, 200000, 15],
+          "text-size": ["interpolate", ["linear"], ["get", "population"], small, 11, large, 15],
           "symbol-sort-key": ["-", 0, ["get", "population"]],
           "text-padding": 6,
         },
