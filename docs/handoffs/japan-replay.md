@@ -97,3 +97,12 @@ Lessons:
 - Slice 1's data has no credit gap: all outlines and rail lines are OpenStreetMap. Esri Community Maps (CC BY 4.0) supplies some translated names in `divisions`, so check the town names' sources.
 - `Region.sea` tells the styles apart: Japan's `ground` is a fill from `state`, over a sea background. Use the same field for other looks that only Japan has.
 - `fetch/japan.py` reaches S3 through `HTTPS_PROXY` when it is set. A run takes about a minute.
+
+From the deleted `replay-prototype` handoff (its spec is `implemented`; git history keeps the rest):
+
+- Open: on a narrow screen, the name of Snow Canyon State Park is cut off at the left edge. Fix it with the next change to the map page.
+- After this spec, the next one to write is `timeline-import`. The Scope section of `docs/specs/replay-prototype.md` lists what later specs cover.
+- Add the overlay on `style.load`, never on `load`: MapLibre paints before `load`, and it drops custom layers when the graphics context is lost.
+- `positionAt()`, `clearnessAt()` and the overlay must agree when points share a time. Change them together.
+- A name hidden by opacity still takes room and pushes town names away. Leave the name empty instead.
+- Tests hide symbol layers before they sample brightness, and serve their own `landmarks.json`, so no icon sits on a sample.
