@@ -27,7 +27,8 @@
     "template:sync": "node scripts/template-sync.mjs"
   },
   "simple-git-hooks": {
-    "pre-commit": "pnpm check"
+    "pre-commit": "pnpm check",
+    "commit-msg": "node scripts/commit-subject.mjs --file \"$1\""
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

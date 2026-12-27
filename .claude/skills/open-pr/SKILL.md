@@ -57,12 +57,14 @@ You take a finished, checked change to an open pull request. An approved spec th
 
    ```sh
    git commit -F - <<'EOF'
-   <Imperative summary, under 72 characters>
+   <type>(<scope>): <summary>
 
    <Why the change was made, and what it covers. Name the spec.>
 
    EOF
    ```
+
+   The subject is at most 72 characters. The `commit-msg` hook checks it with `scripts/commit-subject.mjs`, which lists the types. The scope is optional.
 
    In a local session, mark the commit as the agent's with `--author`. The human's key still signs it:
 
@@ -132,7 +134,7 @@ You take a finished, checked change to an open pull request. An approved spec th
    In the body you send, tick (`- [x]`) each item of the Reviewer checklist that you have checked yourself against the diff. Leave an item empty, with a short reason after it on the same line, if it isn't true, you couldn't check it, or only a human can confirm it. Leave the last item ("Every check has finished…") empty with no reason: step 13 ticks it.
 
    ```sh
-   gh api repos/{owner}/{repo}/pulls -f title='<Imperative summary>' -f head=<branch> -f base=main -F body=@- <<'EOF'
+   gh api repos/{owner}/{repo}/pulls -f title='<type>(<scope>): <summary>' -f head=<branch> -f base=main -F body=@- <<'EOF'
    ## What changed and why
 
    <Two to five bullets. The problem, then what this PR does about it.>
@@ -182,6 +184,8 @@ You take a finished, checked change to an open pull request. An approved spec th
    Agents never merge or approve, and enable auto-merge only through `pnpm pr:queue`: their own PR once every check is green, any other only when the human asked. A human merges any PR an agent does not queue.
    EOF
    ```
+
+   The title follows the same format as a commit subject, at most 100 characters. For a slice, end it with the spec and slice, for example `feat(harness): check PR titles (commit-conventions 2/2)`.
 
    The response's `html_url` is the PR link.
 

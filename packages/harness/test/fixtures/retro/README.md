@@ -11,6 +11,7 @@ Hand-written `--input` files for `scripts/retro-collect.mjs`. Written on 2026-12
 | `not-json.txt`              | Plain text, for the invalid-JSON error                                           | AC-6                                    |
 | `agent-author.json`         | Four PRs whose commits differ by author email and trailer                        | agent-commits AC-1 to AC-3              |
 | `accuracy.json`             | Six PRs: merge, cancelled and bot cases, and a title with a backslash and a pipe | retro-collect-accuracy AC-1 to AC-4     |
+| `follow-up.json`            | Three PRs whose titles name `record` at the start, after a prefix and mid-title  | commit-conventions AC-8                 |
 
 ## Shape of the JSON files
 
@@ -88,3 +89,15 @@ Written on 2026-12-26 for `docs/specs/retro-collect-accuracy.md` (AC-1 to AC-4).
 | #306 | 1             | 0             | 1       | 0        | (none)      | Title `Escape a\|b`: its cell is `Escape a\\\|b` (AC-4)                                 |
 
 Totals: 6 PRs, 6 agent commits, 1 human commit, 12 CI runs, 2 red runs, 2 flagged.
+
+## What `follow-up.json` implies (since 2026-12-07)
+
+Written on 2026-12-26 for `docs/specs/commit-conventions.md` (AC-8). Each PR has one agent commit and one green check.
+
+| PR   | Title                     | Flag        |
+| ---- | ------------------------- | ----------- |
+| #401 | `Record x`                | `follow-up` |
+| #402 | `docs(specs): record x`   | `follow-up` |
+| #403 | `docs: add a record type` | (none)      |
+
+Totals: 3 PRs, 3 agent commits, 0 human commits, 2 flagged.

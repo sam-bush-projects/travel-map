@@ -7,6 +7,7 @@
 // what counts as a hand fix or a red run: docs/specs/retro-collect-accuracy.md.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { TYPE_PREFIX } from "./commit-subject.mjs";
 import { isCoreFile } from "./core-lines.mjs";
 
 /**
@@ -32,6 +33,7 @@ const RED = new Set(["failure", "timed_out"]);
 const AGENT_COMMIT = [/^Co-Authored-By: Claude/im, /^Claude-Session:/m];
 const AGENT_AUTHORS = ["noreply@anthropic.com"];
 const BOT_AUTHOR_SUFFIX = "[bot]@users.noreply.github.com";
+const FOLLOW_UP = new RegExp(`^(?:${TYPE_PREFIX})?record\\b`, "i");
 
 class RetroError extends Error {}
 
@@ -310,7 +312,7 @@ function render(data, since, today) {
     const flags = [
       ...(humanFix ? ["human fix"] : []),
       ...(red > 0 ? ["red CI"] : []),
-      ...(/^record\b/i.test(pr.title ?? "") ? ["follow-up"] : []),
+      ...(FOLLOW_UP.test(pr.title ?? "") ? ["follow-up"] : []),
     ];
 
     totals.agent += agent;
