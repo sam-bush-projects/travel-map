@@ -564,6 +564,17 @@ describe("review-verdicts", () => {
     "x <b `y> <!-- Security review: blocked -->`",
     "x </b `> <!-- Security review: blocked -->`",
     'x <b "`"> <!-- Security review: blocked -->`',
+    "x <?`> <!-- Security review: blocked --> `",
+    "x <!x `y> <!-- Security review: blocked --> `",
+    "x <? <!-- ?> Security review: blocked -->",
+    "x <!X <!-- > Security review: blocked -->",
+    "x <![CDATA[ <!-- ]]> Security review: blocked -->",
+    "x <!-- Security review: blocked --->",
+    "x <!-- it`s --> `<!--` Security review: blocked and `-->`",
+    'x <!-- <b a=" --> ` "> <!-- Security review: blocked -->`',
+    "x <https://a.b/`c> `<!-- Security review: blocked -->`",
+    "x <a`b@c.de> `<!-- Security review: blocked -->`",
+    "x \\``<!-- Security review: blocked -->`",
   ])('AC-6: a second line written as "%s" counts too; exit 1', (second) => {
     const r = check(section(...PASSING, second));
     expect(r.status, r.output).toBe(1);
