@@ -112,10 +112,24 @@ describe("approval-rules", () => {
       /guardrail/i,
       /not approved|without the human.s approval/i,
     );
-    expect(step13, "reads the PR's comments").toContain("issues/<n>/comments");
-    expect(step13, "reads the PR's reviews").toContain("pulls/<n>/reviews");
-    expect(step13, "reads the review comments").toContain("pulls/<n>/comments");
     expectLine("wait", step13, /\bwait\b/i, /(don['’]t|do not) queue/i, /thread/i, /on the PR/i);
+
+    const [reading = "", stops] = step13.split("Do not queue, your own");
+    expect(stops, "the list of stops comes after the reading").toBeDefined();
+    for (const list of ["issues/<n>/comments", "pulls/<n>/reviews", "pulls/<n>/comments"]) {
+      expect(reading, "reads what people wrote before the stops").toContain(`${list}?per_page=100`);
+    }
+    expectLine("comment time", reading, /issues\/<n>\/comments\?.*\.created_at/);
+    expectLine("review time", reading, /pulls\/<n>\/reviews\?.*\.submitted_at/);
+    expectLine("reply", reading, /pulls\/<n>\/comments\?.*\.created_at, \.id, \.in_reply_to_id/);
+    expectLine("every page", reading, /full page/i, /&page=2/);
+    expectLine(
+      "not the ask",
+      reading,
+      /only stop the queueing/i,
+      /never counts as the ask/i,
+      /"go on".*in the thread/,
+    );
 
     const bans = [/approve/i, /force-push/i, /push(ing)? to `main`/i];
     expectLine("AGENTS.md", sectionText(agents(), "Boundaries"), /never merge/i, ...bans);
