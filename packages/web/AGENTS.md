@@ -38,3 +38,10 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - The replay second lives in `controls.ts`. Move it only with `seek()`, so position, icons, slider, date and map stay together.
 - The clock adds up time between animation frames, and starts afresh when the tab is hidden or shown.
 - An unlit icon has an empty name. Hiding it by opacity would still push town names off the map.
+- Add the overlay on `style.load`, never on `load`: MapLibre paints before `load`, and it drops custom layers when the graphics context is lost.
+- `positionAt()`, `clearnessAt()` and the overlay must agree when points share a time. Change them together.
+- Tests hide symbol layers before they sample brightness, so no icon sits on a sample. Utah's tests also serve their own `landmarks.json`.
+- `fetch/japan.py` takes about 2.5 minutes. After it, run `japan.test.ts`: it checks that the Shinkansen lines have no holes, and that motorways connect the main cities.
+- Overture has no usable row for some well-known places under an exact name. Himeji and Matsumoto castles are found by their castle parks.
+- The Shinkansen's rows are named in several ways, so `rail()` in `fetch/japan.py` looks at every name.
+- Overture gives Takamatsu, Marugame and Sakaide the same population, so the last two names are drawn too large. The data is left as it is.

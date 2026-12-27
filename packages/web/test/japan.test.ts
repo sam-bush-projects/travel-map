@@ -9,6 +9,7 @@ const TOKYO = { lon: 139.767, lat: 35.681 };
 const KAGOSHIMA = { lon: 130.541, lat: 31.584 };
 const km = (a: Place, b: Place) => kmToLeg(a, b, b);
 const RAIL = new URL("../public/data/japan/rail.json", import.meta.url);
+const ROADS = new URL("../public/data/japan/roads.json", import.meta.url);
 
 // prettier-ignore
 const MAIN = {
@@ -25,19 +26,73 @@ const MAIN = {
 };
 const NISHI_KYUSHU = { "Takeo-Onsen": [130.023, 33.196], Nagasaki: [129.869, 32.752] };
 
-/** Distance to a drawn line, or Infinity when it is over 2 km (the box check skips far legs). */
-function kmToLine(place: Place, line: Place[]): number {
+// City centres, up to about 5 km from their nearest motorway.
+// prettier-ignore
+const CITIES = {
+  Tokyo: [139.767, 35.681], Aomori: [140.74, 40.82], Sendai: [140.87, 38.27],
+  Niigata: [139.04, 37.9], Nagoya: [136.88, 35.17], Kanazawa: [136.65, 36.56],
+  Osaka: [135.5, 34.69], Hiroshima: [132.46, 34.39], Takamatsu: [134.05, 34.34],
+  Kochi: [133.53, 33.56], Fukuoka: [130.4, 33.59], Nagasaki: [129.87, 32.75],
+  Kagoshima: [130.55, 31.59],
+};
+const HOKKAIDO = { Sapporo: [141.35, 43.06], Asahikawa: [142.37, 43.77] };
+
+/** Distance to a drawn line, or Infinity when it is over `max` km (the box check skips far legs). */
+function kmToLine(place: Place, line: Place[], max = 2): number {
+  const margin = max / 66; // degrees; at Japan's latitudes, always more than `max` km
   let best = Infinity;
   for (let i = 1; i < line.length; i++) {
     const [a, b] = [line[i - 1]!, line[i]!];
-    if (Math.min(a.lon, b.lon) > place.lon + 0.03 || Math.max(a.lon, b.lon) < place.lon - 0.03)
+    if (Math.min(a.lon, b.lon) > place.lon + margin || Math.max(a.lon, b.lon) < place.lon - margin)
       continue;
-    if (Math.min(a.lat, b.lat) > place.lat + 0.03 || Math.max(a.lat, b.lat) < place.lat - 0.03)
+    if (Math.min(a.lat, b.lat) > place.lat + margin || Math.max(a.lat, b.lat) < place.lat - margin)
       continue;
     const d = kmToLeg(place, a, b);
-    if (d <= 2 && d < best) best = d;
+    if (d <= max && d < best) best = d;
   }
   return best;
+}
+
+/** The lines of a data file's features, all of them or one class. */
+async function linesOf(file: URL, kind?: string): Promise<Place[][]> {
+  const { features } = JSON.parse(await readFile(file, "utf8")) as {
+    features: {
+      properties: { class?: string };
+      geometry: { coordinates: [number, number][][] };
+    }[];
+  };
+  return features
+    .filter(({ properties }) => kind === undefined || properties.class === kind)
+    .flatMap(({ geometry }) => geometry.coordinates)
+    .map((line) => line.map(([lon, lat]) => ({ lon, lat })));
+}
+
+/** Joins pieces when an end of one is at most 1 km from the other. Gives each piece's group. */
+function joined(lines: Place[][]): (i: number) => number {
+  const parent = lines.map((_, i) => i);
+  const group = (i: number): number => (parent[i] === i ? i : (parent[i] = group(parent[i]!)));
+  lines.forEach((piece, i) => {
+    const ends = [piece[0]!, piece.at(-1)!];
+    lines.forEach((line, j) => {
+      if (group(i) !== group(j) && ends.some((end) => kmToLine(end, line, 1) <= 1))
+        parent[group(i)] = group(j);
+    });
+  });
+  return group;
+}
+
+/** Each place's group is that of the nearest piece within `max` km. */
+function locate(
+  places: Record<string, number[]>,
+  lines: Place[][],
+  group: (i: number) => number,
+  max: number,
+) {
+  return Object.entries(places).map(([name, [lon, lat]]) => {
+    const distances = lines.map((line) => kmToLine({ lon: lon!, lat: lat! }, line, max));
+    const nearest = Math.min(...distances);
+    return { name, group: nearest <= max ? group(distances.indexOf(nearest)) : undefined };
+  });
 }
 
 describe("japan-replay", () => {
@@ -55,34 +110,11 @@ describe("japan-replay", () => {
   });
 
   it("AC-4: the drawn Shinkansen lines reach every station and have no holes", async () => {
-    const rail = JSON.parse(await readFile(RAIL, "utf8")) as {
-      features: { geometry: { coordinates: [number, number][][] } }[];
-    };
-    const lines = rail.features[0]!.geometry.coordinates.map((line) =>
-      line.map(([lon, lat]) => ({ lon, lat })),
-    );
+    const lines = await linesOf(RAIL);
     const ends = lines.map((line) => [line[0]!, line.at(-1)!]);
-
-    // Pieces are joined when an end of one is at most 1 km from the other.
-    const parent = lines.map((_, i) => i);
-    const group = (i: number): number => (parent[i] === i ? i : (parent[i] = group(parent[i]!)));
-    ends.forEach((pair, i) => {
-      lines.forEach((line, j) => {
-        if (group(i) !== group(j) && pair.some((end) => kmToLine(end, line) <= 1))
-          parent[group(i)] = group(j);
-      });
-    });
-
-    // Each station's group is that of the nearest piece within 2 km.
-    const locate = (stations: Record<string, number[]>) =>
-      Object.entries(stations).map(([name, [lon, lat]]) => {
-        const distances = lines.map((line) => kmToLine({ lon: lon!, lat: lat! }, line));
-        const nearest = Math.min(...distances);
-        const found = nearest <= 2 ? group(distances.indexOf(nearest)) : undefined;
-        return { name, group: found };
-      });
-    const main = locate(MAIN);
-    const branch = locate(NISHI_KYUSHU);
+    const group = joined(lines);
+    const main = locate(MAIN, lines, group, 2);
+    const branch = locate(NISHI_KYUSHU, lines, group, 2);
     const off = [...main, ...branch].filter((s) => s.group === undefined).map((s) => s.name);
     expect.soft(off, "stations over 2 km from the drawn rail").toEqual([]);
 
@@ -109,5 +141,19 @@ describe("japan-replay", () => {
       ...branch.filter((s) => s.group !== branchGroup),
     ].map((s) => s.name);
     expect.soft(misplaced, "stations cut off from their line").toEqual([]);
+  });
+
+  it("AC-4: the drawn motorways join up between cities", async () => {
+    const lines = await linesOf(ROADS, "motorway");
+    const group = joined(lines);
+    // No motorway crosses to Hokkaido, so its cities are checked on their own.
+    for (const cities of [CITIES, HOKKAIDO]) {
+      const found = locate(cities, lines, group, 8);
+      const off = found.filter((c) => c.group === undefined).map((c) => c.name);
+      expect.soft(off, "cities over 8 km from a drawn motorway").toEqual([]);
+      const [first, ...rest] = found;
+      const cut = rest.filter((c) => c.group !== first!.group).map((c) => c.name);
+      expect.soft(cut, `cities cut off from ${first!.name}`).toEqual([]);
+    }
   });
 });
