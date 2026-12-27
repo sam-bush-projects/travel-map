@@ -41,7 +41,7 @@ States: `not started`, `in progress`, `in review`, `merged`.
 
 Start line: `Build slice 4 of docs/specs/usage-handoff.md`, in a new session from latest main.
 
-Now: branch: `claude/project-thread-nw29zj`; nothing uncommitted once the PR that ports #119 is open; last `pnpm check` passed; next action: once it merges, port #121 in its own docs-only PR, then port template PR 124 as slice 4 (failing tests first: AC-8, AC-9).
+Now: branch: `claude/project-thread-nw29zj`; nothing uncommitted once the PR that ports #121 is open (#119 is ported, #55); last `pnpm check` passed; next action: once it merges, port template PR 124 as slice 4 (failing tests first: AC-8, AC-9).
 
 Read: the spec, this plan, template PRs 119, 121 and 124, `scripts/handoffs.mjs`, `packages/harness/src/handoffs.ts` and `packages/harness/test/handoffs-cli.test.ts`.
 
