@@ -29,4 +29,4 @@ Since: 2026-12-25
 | #108        | adapted | #44  | Slice 1 of `commit-conventions`. Code and tests unchanged; only docs are edited by hand.                 |
 | #109        | adapted | #45  | Slice 2 of `commit-conventions`. Workflow, ruleset file and tests unchanged; own ruleset id and handoff. |
 | #110        | adapted | #46  | Docs only: the text of `pr-loop`, with this project's dates and handoff.                                 |
-| #126        | adapted |      | Only what was new: times, reply ids, paging, where a "go on" counts. Step 13 had the rest since #16.     |
+| #126        | adapted | #47  | Only what was new: times, reply ids, paging, where a "go on" counts. Step 13 had the rest since #16.     |
