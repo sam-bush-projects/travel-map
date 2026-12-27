@@ -14,7 +14,7 @@ const EDGE = 0.1; // the part of the region's width, from the west, where a name
 // Where a name goes, in ems from its icon: the first place with room.
 const PLACES = ["top", [0, 1.1], "bottom", [0, -1.1], "right", [-1.1, 0]];
 // At the west edge, never on the left. Above, it sits a little left, clear of the icons beside it.
-const EDGE_PLACES = ["bottom", [-0.8, -1.1], "top", [0, 1.1]];
+const EDGE_PLACES = ["bottom", [-0.5, -1.1], "top", [0, 1.1]];
 // The other names get the right as a last place, so that an edge name doesn't push a stop's name off.
 const NAME_PLACES: ExpressionSpecification = [
   "case",
