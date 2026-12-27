@@ -30,3 +30,4 @@ Since: 2026-12-25
 | #109        | adapted | #45  | Slice 2 of `commit-conventions`. Workflow, ruleset file and tests unchanged; own ruleset id and handoff. |
 | #110        | adapted | #46  | Docs only: the text of `pr-loop`, with this project's dates and handoff.                                 |
 | #126        | adapted | #47  | Only what was new: times, reply ids, paging, where a "go on" counts. Step 13 had the rest since #16.     |
+| #127        | adapted | #48  | Same limits and rule. `packages/web` starts no processes in unit tests, so it keeps the defaults.        |
