@@ -1,8 +1,8 @@
 import type { GeoJSONSource, Map } from "maplibre-gl";
 import type { Place } from "./domain/geo.js";
 import { isLit, landmarkLitFrom, stopLitFrom } from "./domain/icons.js";
+import type { Region } from "./domain/regions.js";
 import type { Stop, Timeline } from "./domain/replay.js";
-import type { Distances } from "./domain/rules.js";
 import { FONT } from "./style.js";
 
 export type Landmark = Place & { name: string; kind: string };
@@ -59,7 +59,7 @@ export function iconLayer(
   timeline: Timeline,
   stops: Stop[],
   second: () => number,
-  distances: Distances,
+  region: Region,
 ) {
   let icons = stopIcons(timeline, stops);
   let lit = ""; // what the map has been told
@@ -98,6 +98,10 @@ export function iconLayer(
       layout: {
         "icon-image": ["get", "kind"],
         "icon-allow-overlap": true,
+        // A whole country is drawn small, so its icons shrink to leave the path in view.
+        ...(region.sea && {
+          "icon-size": ["interpolate", ["linear"], ["zoom"], 3.8, 0.6, 6, 1],
+        }),
         "text-field": ["get", "name"],
         "text-font": FONT,
         "text-size": 11,
@@ -118,7 +122,7 @@ export function iconLayer(
 
   function addLandmarks(landmarks: Landmark[]) {
     const made = landmarks.map((p) => {
-      return { ...p, litFrom: landmarkLitFrom(timeline, p, distances) };
+      return { ...p, litFrom: landmarkLitFrom(timeline, p, region.distances) };
     });
     icons = [...icons, ...made];
     update();

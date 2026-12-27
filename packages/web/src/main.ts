@@ -11,6 +11,12 @@ import { baseStyle } from "./style.js";
 
 const region = regionFrom(location.search);
 document.title = region.title;
+// The page's link leads to the other region. As written, it leads from Utah to Japan.
+if (region.id === "japan") {
+  const link = document.querySelector<HTMLAnchorElement>("#other")!;
+  link.href = "./";
+  link.textContent = "Utah replay";
+}
 // Absolute URLs: the site sits under a sub-path, and the blob worker can't resolve relative ones.
 const data = new URL(region.folder, document.baseURI).href;
 
@@ -124,7 +130,7 @@ player = replayControls(timeline, region.timeZone, (position) => {
 const replay = { position: positionAt(timeline, player.second()) };
 Object.assign(globalThis, { travelMap: { map, replay } });
 
-const icons = iconLayer(map, timeline, stops, player.second, region.distances);
+const icons = iconLayer(map, timeline, stops, player.second, region);
 landmarks.then(icons.addLandmarks).catch(missing);
 
 // A map file that fails to load leaves a gap, and the replay carries on.

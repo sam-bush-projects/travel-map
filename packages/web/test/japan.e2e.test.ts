@@ -1,10 +1,29 @@
+import type { Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { kmToLeg } from "../src/domain/geo.js";
 import { parseJourney } from "../src/domain/journey.js";
+import { regionFrom } from "../src/domain/regions.js";
 import { along, buildTimeline } from "../src/domain/replay.js";
 import { clearnessAt } from "../src/domain/reveal.js";
 import { openSite } from "./browser.js";
-import { brightness, DARK, drawn, LIT, setShown, type Handle } from "./page.js";
+import { brightness, CREDITS, DARK, drawn, LIT, picture, setShown, type Handle } from "./page.js";
+
+/** Waits for the page's replay, and checks that it moves. */
+async function replaying(page: Page) {
+  const position = () =>
+    page.evaluate(() => JSON.stringify((globalThis as Handle).travelMap?.replay.position));
+  await page.waitForFunction(() => (globalThis as Handle).travelMap?.replay.position);
+  const before = await position();
+  await expect.poll(position, { timeout: 5_000 }).not.toBe(before);
+}
+
+/** How the page sizes its icons. */
+async function iconSize(page: Page) {
+  await page.waitForFunction(() => (globalThis as Handle).travelMap?.map.getLayer("icons"));
+  return page.evaluate(
+    () => (globalThis as Handle).travelMap!.map.getLayoutProperty("icons", "icon-size") as unknown,
+  );
+}
 
 describe("japan-replay", () => {
   let site: Awaited<ReturnType<typeof openSite>>;
@@ -84,4 +103,139 @@ describe("japan-replay", () => {
     expect((await brightness(page, dark)).max, "beyond 75 km").toBeLessThan(DARK);
     await page.close();
   });
+
+  it("AC-4: draws coast, borders, lakes, parks, roads, rail and city names, and shows credits", async () => {
+    const page = await site.browser.newPage();
+    const problems: string[] = [];
+    page.on("response", (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`));
+    await page.goto(`${site.url}?region=japan`);
+    await page.waitForFunction(() => (globalThis as Handle).travelMap);
+    await drawn(page);
+    const { order, layers } = await page.evaluate(() => {
+      const { map } = (globalThis as Handle).travelMap!;
+      return { order: map.getLayersOrder(), layers: map.getStyle().layers };
+    });
+    expect(order.slice(-2)).toEqual(["overlay", "icons"]);
+    await setShown(page, ["overlay", "icons"], false); // no dark and no movement: a still picture
+    const full = await picture(page);
+    expect(await picture(page), "a still picture").toBe(full);
+    const from = (source: string) =>
+      layers.flatMap((l) => ("source" in l && l.source === source ? [l.id] : []));
+    const groups: [string, string[]][] = [
+      ["the coast", ["ground"]],
+      ["prefecture borders", ["state"]],
+      ...["water", "parks", "roads", "rail", "towns"].map((s): [string, string[]] => [s, from(s)]),
+    ];
+    for (const [name, ids] of groups) {
+      expect(ids, `layers of ${name}`).not.toEqual([]);
+      await setShown(page, ids, false);
+      expect(await picture(page), `pixels from ${name}`).not.toBe(full);
+      await setShown(page, ids, true);
+    }
+    const names = await page.evaluate(
+      (ids) =>
+        (globalThis as Handle)
+          .travelMap!.map.queryRenderedFeatures({ layers: ids })
+          .map((f) => String(f.properties.name)),
+      from("towns"),
+    );
+    expect(names, "city names on the opening view").not.toEqual([]);
+    expect(names.filter((name) => !/^[\p{Script=Latin}\p{M} '’.-]+$/u.test(name))).toEqual([]);
+    expect(await page.getByRole("alert").isVisible(), "nothing is missing").toBe(false);
+    expect(problems).toEqual([]);
+    for (const width of [360, 1280]) {
+      await page.setViewportSize({ width, height: 720 });
+      for (const name of CREDITS) {
+        const credit = page.getByText(name).last();
+        const box = (await credit.isVisible()) ? await credit.boundingBox() : null;
+        const { x, y, width: wide, height } = box ?? { x: -1, y: -1, width: 0, height: 0 };
+        const inside = x >= 0 && y >= 0 && x + wide <= width && y + height <= 720;
+        expect(inside, `${name} shown in full at ${width} px`).toBe(true);
+      }
+    }
+    await page.close();
+  });
+
+  it("AC-4: makes icons smaller below zoom 6, on Japan's page only", async () => {
+    const page = await site.browser.newPage();
+    await page.goto(site.url);
+    expect(await iconSize(page), "Utah's icons stay as they are").toBeUndefined();
+    await page.goto(`${site.url}?region=japan`);
+    expect(await iconSize(page), "Japan's icons").toEqual([
+      "interpolate",
+      expect.any(Array),
+      ["zoom"],
+      ...[3.8, 0.6, 6, 1],
+    ]);
+    await page.close();
+  });
+
+  it("AC-4: says part of the map is missing, and carries on replaying", async () => {
+    for (const name of ["water", "rail", "landmarks"]) {
+      const page = await site.browser.newPage();
+      await page.route(`**/data/japan/${name}.json`, (route) => route.fulfill({ status: 404 }));
+      await page.goto(`${site.url}?region=japan`);
+      const alert = page.getByRole("alert");
+      await expect
+        .poll(() => alert.isVisible(), { timeout: 10_000, message: `an alert for ${name}` })
+        .toBe(true);
+      expect(await alert.innerText(), name).toMatch(/part of the map could not be loaded/i);
+      await replaying(page);
+      await page.close();
+    }
+  });
+
+  it.each([360, 1280])(
+    "AC-5: at %i px, each region's link opens the other's replay, with no sideways scroll",
+    async (width) => {
+      const page = await site.browser.newPage({ viewport: { width, height: 720 } });
+      const scrollWidth = () => page.evaluate(() => document.documentElement.scrollWidth);
+
+      /** Clicks the link named after the other region, once it has been looked over. */
+      async function follow(name: "Japan" | "Utah") {
+        await drawn(page);
+        expect(await scrollWidth(), `width of the page that links to ${name}`).toBe(width);
+        const link = page.getByRole("link", { name: new RegExp(name) });
+        await link.waitFor({ timeout: 10_000 });
+        const box = (await link.boundingBox())!;
+        expect(box.height, `height of the link to ${name}`).toBeGreaterThanOrEqual(44);
+        const credits = (await page.locator(".maplibregl-ctrl-attrib").boundingBox())!;
+        const apart =
+          box.x + box.width <= credits.x ||
+          credits.x + credits.width <= box.x ||
+          box.y + box.height <= credits.y ||
+          credits.y + credits.height <= box.y;
+        expect(apart, `the link to ${name} is clear of the credits`).toBe(true);
+        await link.click();
+      }
+
+      /** The page now shows this region's replay. */
+      async function opened(search: string) {
+        const { title, bounds } = regionFrom(search);
+        await page.waitForFunction(
+          (title) => document.title === title && (globalThis as Handle).travelMap?.replay.position,
+          title,
+          { timeout: 30_000 },
+        );
+        await replaying(page);
+        const { lon, lat } = await page.evaluate(
+          () => (globalThis as Handle).travelMap!.replay.position,
+        );
+        const [west, south, east, north] = bounds;
+        const inside = lon >= west && lon <= east && lat >= south && lat <= north;
+        expect(inside, `${lon}, ${lat} is in ${title}`).toBe(true);
+        expect(page.url().startsWith(site.url), page.url()).toBe(true);
+      }
+
+      await page.goto(site.url);
+      await opened("");
+      await follow("Japan");
+      await opened("?region=japan");
+      await follow("Utah");
+      await opened("");
+      await drawn(page);
+      expect(await scrollWidth()).toBe(width);
+      await page.close();
+    },
+  );
 });

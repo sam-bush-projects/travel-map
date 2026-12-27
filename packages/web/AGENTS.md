@@ -21,6 +21,7 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 | `src/controls.ts` | The replay clock and frame loop, the button, slider and date, and the `?fps=1` counter.                 |
 | `src/main.ts`     | The map, the wiring and `globalThis.travelMap` for the e2e tests.                                       |
 | `src/style.ts`    | The light street-map look: layers for the region's files in `public/data/`.                             |
+| `index.html`      | The page's frame, styles and the link to the other region (`main.ts` turns it round on Japan).          |
 | `public/data/`    | Each region's journey and map data, generated (its `README.md`).                                        |
 | `fetch/`          | Scripts run by hand to download region data. A sensitive path.                                          |
 
@@ -28,6 +29,8 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 
 - The site is served under a sub-path: build data URLs from `document.baseURI`.
 - MapLibre's worker is loaded through a blob, so hosts need not serve `.mjs` as JavaScript.
+- `Region.sea` marks the country-sized look: sea, borders, fewer roads, town sizes and small icons.
+- The link sits at the top right, so the alert starts below it.
 - A region's settings are in `src/domain/regions.ts`. Its bounds, with a margin, are also in its `fetch/` script. Change both.
 - The shader repeats `clearness()` with `smoothstep`, and the path interpolation from `positionAt()`. Change both sides.
 - The drawn clearing uses one km scale for the whole map, so it differs from `clearnessAt()` by up to about 4% in the far north and south of Utah, and 9% of Japan.

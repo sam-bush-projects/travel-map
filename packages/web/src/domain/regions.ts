@@ -42,7 +42,7 @@ const JAPAN: Region = {
   timeZone: "Asia/Tokyo",
   distances: JAPAN_KM,
   sea: true,
-  files: ["state"],
+  files: ["state", "parks", "water", "roads", "rail", "towns", "landmarks"],
 };
 
 /** The region a page address names, from its query string. Utah when it names no other. */
