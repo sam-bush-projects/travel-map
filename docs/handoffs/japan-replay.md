@@ -81,15 +81,19 @@ About 320 core lines. The look and the links ship together, as the approved tabl
 
 | #   | State       | Branch                         | PR  |
 | --- | ----------- | ------------------------------ | --- |
-| 1   | in progress | `claude/project-thread-8dh188` |     |
+| 1   | in review   | `claude/project-thread-8dh188` |     |
 | 2   | not started |                                |     |
 
 ## Next session
 
-Start line: `Build slice 1 of docs/specs/japan-replay.md`, in a new session from latest main.
+Start line: `Build slice 2 of docs/specs/japan-replay.md`, in a new session from latest main.
 
-Now: the spec and this plan go first, in their own PR, so that slice 1 stays under the cap (it is about 560 core lines without them). Slice 1 is built on `claude/project-thread-8dh188` and uncommitted there, next action its refactor and review.
+Now: slice 1 is built and in review on `claude/project-thread-8dh188`, last `pnpm check` passed. Next action: once its PR is merged, write slice 2's tests.
 
-Read: this file and the spec.
+Read: this file, the spec, `packages/web/fetch/japan.py` and `packages/web/src/domain/regions.ts`.
 
-Lessons: slice 1's data has no credit gap (all outlines and rail are OpenStreetMap). Esri Community Maps (CC BY 4.0) supplies some translated names in `divisions`: check the town names' sources in slice 2.
+Lessons:
+
+- Slice 1's data has no credit gap: all outlines and rail lines are OpenStreetMap. Esri Community Maps (CC BY 4.0) supplies some translated names in `divisions`, so check the town names' sources.
+- `Region.sea` tells the styles apart: Japan's `ground` is a fill from `state`, over a sea background. Use the same field for other looks that only Japan has.
+- `fetch/japan.py` reaches S3 through `HTTPS_PROXY` when it is set. A run takes about a minute.
