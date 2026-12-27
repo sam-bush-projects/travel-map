@@ -19,10 +19,11 @@ Reviewed 2026-12-27 by the main session. The spec came with the template copy, a
 - **Slice 1 (template #111 with #114):** the status line, the `usage-watch` hook, their settings, `.gitignore` and the Limits row. #114 corrects the reminder's last sentence, so it ships here. The spec's Behaviour also says that `usage-watch` is silent in a subagent, as merged in the template.
 - **Slice 2 (template #112, issue 26; chin-up PR 43):** `checkHandoffs()` accepts `spec: none`, the handoff template gets a `Now:` line, and Sessions says to keep it current. A handoff with a real spec needs no `Now:` line. With `spec: none`, a missing Next session section and an empty `Now:` give the same single error as a missing `Now:` line.
 - **Slice 3 (template #113, issue 27; chin-up PR 44):** the open list of `pnpm handoffs`, and the `resume` skill. No `cleanup:` lines yet. Also `implement-spec` step 9 and `open-pr` step 4 name the `Now:` line, and `docs/specs/skills.md` AC-1 and AC-8 go from seven skills to eight. For room in `AGENTS.md`, the list of harness layers under Status is gone (each layer has its own section), four Connected tools bullets are two, and some command comments are shorter.
-- **Slice 4 (template #124):** the `cleanup:` lines and the check on finished handoffs. First, as the template did, in their own docs-only PRs:
+- **Slice 4 (template #124):** the `cleanup:` lines and the check on finished handoffs. Sam took the template's rules on 2026-12-27 (spec, Decisions). First, as the template did, in their own docs-only PRs:
   - #119: the spec's new cleanup rules (they change AC-8), and the handoffs of finished specs deleted. Move notes that are still open to a live handoff.
   - #121: `session-per-slice` and step 6 of `docs/specs/README.md` say that a finished handoff is deleted.
-  - Not before Sam answers: `docs/specs/session-per-slice.md` (Open questions and Decisions, 2026-12-17) says that a finished handoff stays, and AC-9 here deletes it. chin-up and Portfolio have the same question open. The new text of AC-8 needs Sam's yes too.
+  - In #124, `conflictPaths()` in `scripts/merge-tree.mjs` returns null for any clean merge, so a merged branch also needs its merged tree compared with main's.
+  - The AC-1 test of `session-per-slice` needs that spec's own handoff: change the test before that spec becomes `implemented`.
 - **After slice 1 merges:** the live check AC-6 (`docs/setup.md`), a human step. #125 is the template's record of its own run: ours needs its own.
 
 ## Slices
@@ -31,16 +32,16 @@ Reviewed 2026-12-27 by the main session. The spec came with the template copy, a
 | --- | ----------- | ------------------------------ | --- |
 | 1   | merged      | `claude/project-thread-gsqeom` | #50 |
 | 2   | merged      | `claude/project-thread-ud91jr` | #51 |
-| 3   | in review   | `claude/project-thread-7noofs` |     |
+| 3   | merged      | `claude/project-thread-7noofs` | #52 |
 | 4   | not started |                                |     |
 
 States: `not started`, `in progress`, `in review`, `merged`.
 
 ## Next session
 
-Start line: `Build slice 4 of docs/specs/usage-handoff.md`, in a new session from latest main, after Sam has answered the cleanup-rules question under Plan, slice 4.
+Start line: `Build slice 4 of docs/specs/usage-handoff.md`, in a new session from latest main.
 
-Now: branch: a new one from origin/main once slice 3 is merged; nothing uncommitted; last `pnpm check` passed; next action: set slice 3's row to merged, record Sam's answer in the spec's Decisions, then, if Sam takes the new rules, port the docs-only PRs #119 and #121 before slice 4's failing tests (AC-8, AC-9).
+Now: branch: `claude/project-thread-nw29zj`; nothing uncommitted once the PR that ports #119 is open; last `pnpm check` passed; next action: once it merges, port #121 in its own docs-only PR, then port template PR 124 as slice 4 (failing tests first: AC-8, AC-9).
 
 Read: the spec, this plan, template PRs 119, 121 and 124, `scripts/handoffs.mjs`, `packages/harness/src/handoffs.ts` and `packages/harness/test/handoffs-cli.test.ts`.
 

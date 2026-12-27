@@ -38,3 +38,4 @@ Lessons:
 - The merge queue was already on when slice 3 was built, inside the `main` ruleset, though the docs said it was off. Read the live rules (`gh api repos/{owner}/{repo}/rules/branches/main`) before writing that a setting is on or off.
 - With the queue on, conflict-autofix needs the queue's bot in `allowed_bots` (`docs/specs/conflict-autofix.md`).
 - Slice 2 should-fix items left open: a PR that now conflicts with main drops out of `comments`, so an old conflict comment on it is edited to "No conflicts" though it was not checked; refs passed twice (or as both `origin/pr/<n>` and `refs/remotes/origin/pr/<n>`) are not de-duplicated.
+- Not fixed yet, from the deleted `agent-queue` handoff: `pr-conflicts.yml` cancels its runs across PRs, so a green PR can carry a cancelled run that nothing replaced, and `pnpm pr:queue` refuses it until that run is re-run. The fix changes AC-5 and belongs in its own PR.
