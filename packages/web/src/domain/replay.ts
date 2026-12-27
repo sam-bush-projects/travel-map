@@ -44,8 +44,9 @@ const sum = (values: number[]) => values.reduce((total, value) => total + value,
 function share(spans: Span[]): number[] | undefined {
   let rate = REPLAY_SECONDS / sum(spans.map((s) => s.ms));
   for (;;) {
-    const over = spans.filter((s) => s.ms * rate > s.cap);
-    const rest = sum(spans.filter((s) => !over.includes(s)).map((s) => s.ms));
+    const isOver = (s: Span) => s.ms * rate > s.cap;
+    const over = spans.filter(isOver);
+    const rest = sum(spans.filter((s) => !isOver(s)).map((s) => s.ms));
     const next = (REPLAY_SECONDS - sum(over.map((s) => s.cap))) / rest;
     if (!(rest > 0 && next > rate)) break;
     rate = next;
@@ -115,7 +116,13 @@ export function along(a: Point, b: Timeline["points"][number], t: number): Point
 /** Where the path's head is at a replay second, and the journey time there. */
 export function positionAt({ points }: Timeline, second: number): Point {
   // The end is always the last point, even when the one before it shares its time.
-  const next = second < REPLAY_SECONDS ? points.findIndex((p, i) => i > 0 && p.at >= second) : -1;
+  let [next, high] = [second < REPLAY_SECONDS ? 1 : points.length, points.length];
+  // The first point after the start that is reached no sooner than this: the times only rise.
+  while (next < high) {
+    const middle = (next + high) >> 1;
+    if (points[middle]!.at >= second) high = middle;
+    else next = middle + 1;
+  }
   const b = points[next] ?? points.at(-1)!;
   const a = points[next - 1] ?? b;
   return along(a, b, Math.min(1, Math.max(0, (second - a.at) / (b.at - a.at || 1))));

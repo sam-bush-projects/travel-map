@@ -15,7 +15,7 @@ function number(value: unknown, name: string, what: string): number {
   return value;
 }
 
-function place(from: Record<string, unknown>, name: string): Place {
+export function place(from: Record<string, unknown>, name: string): Place {
   const within = (value: unknown, what: string, limit: number) => {
     const degrees = number(value, name, what);
     if (Math.abs(degrees) > limit)

@@ -1,0 +1,67 @@
+import { place } from "./journey.js";
+import type { Journey, Point } from "./replay.js";
+
+// Reads an Android phone's Timeline export. Errors are fixed words: none may quote the file.
+
+const REFUSED = "This is not a Timeline file that can be replayed.";
+
+type Fields = Record<string, unknown>;
+const fields = (value: unknown): Fields => {
+  if (typeof value !== "object" || value === null) throw new Error(REFUSED);
+  return value as Fields;
+};
+
+/** A point from the file's "38.5733°, -109.5498°" and its ISO 8601 time. */
+function point(where: unknown, when: unknown): Point {
+  const found = /^\s*(-?[\d.]+)°?\s*,\s*(-?[\d.]+)°?\s*$/.exec(String(where));
+  const time = Date.parse(String(when));
+  if (!found || Number.isNaN(time)) throw new Error(REFUSED);
+  return { time, ...place({ lat: Number(found[1]), lon: Number(found[2]) }, "A point") };
+}
+
+/** One entry's points: a path's own, or the two ends of a visit or a trip. */
+function pointsOf(entry: unknown): Point[] {
+  const { startTime, endTime, timelinePath, visit, activity } = fields(entry);
+  if (timelinePath !== undefined) {
+    if (!Array.isArray(timelinePath)) throw new Error(REFUSED);
+    return timelinePath.map((step) => {
+      const { point: where, time } = fields(step);
+      return point(where, time);
+    });
+  }
+  if (visit !== undefined) {
+    const { hierarchyLevel, topCandidate } = fields(visit);
+    if (Number(hierarchyLevel) > 0) return []; // a visit inside another visit
+    const { latLng } = fields(fields(topCandidate).placeLocation);
+    return [point(latLng, startTime), point(latLng, endTime)];
+  }
+  if (activity !== undefined) {
+    const { start, end } = fields(activity);
+    return [point(fields(start).latLng, startTime), point(fields(end).latLng, endTime)];
+  }
+  return []; // something else, which holds no travel
+}
+
+/** The file's travel in time order, and how many entries could not be read. */
+export function readTimeline(text: string): { journey: Journey; skipped: number } {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error(REFUSED); // the parser's own message quotes the file
+  }
+  const { semanticSegments } = fields(data);
+  if (!Array.isArray(semanticSegments)) throw new Error(REFUSED);
+  const points: Point[] = [];
+  let skipped = 0;
+  for (const entry of semanticSegments) {
+    try {
+      for (const made of pointsOf(entry)) points.push(made);
+    } catch {
+      skipped++;
+    }
+  }
+  if (!points.length) throw new Error(REFUSED);
+  points.sort((a, b) => a.time - b.time); // stable
+  return { journey: { points, stops: [] }, skipped };
+}

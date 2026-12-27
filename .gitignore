@@ -12,3 +12,7 @@ coverage/
 
 # Per-person Claude Code settings, never committed.
 .claude/settings.local.json
+
+# Google Timeline exports hold real location history, never committed.
+Timeline*.json
+location-history*.json
