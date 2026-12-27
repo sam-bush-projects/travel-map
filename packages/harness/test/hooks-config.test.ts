@@ -17,6 +17,8 @@ const EXPECTED = [
   { event: "Stop", tools: [], hook: "stop-check" },
   { event: "SubagentStop", tools: ["reviewer"], hook: "review-record" },
   { event: "PreToolUse", tools: ["Bash"], hook: "review-gate" },
+  { event: "UserPromptSubmit", tools: [], hook: "usage-watch" },
+  { event: "PostToolUse", tools: [], hook: "usage-watch" },
 ];
 
 /** The launcher command, relative to the project directory (plan decision 2). */
@@ -35,7 +37,7 @@ interface Settings {
 }
 
 describe("hooks", () => {
-  it("AC-1: settings.json registers exactly the six hooks with their events and matchers, each through .claude/hooks/run.sh <hook>", () => {
+  it("AC-1: settings.json registers exactly the seven hooks with their events and matchers, each through .claude/hooks/run.sh <hook>", () => {
     const settings = JSON.parse(read(".claude/settings.json")) as Settings;
     expect(settings.hooks, ".claude/settings.json has no hooks key").toBeTypeOf("object");
 
@@ -71,7 +73,7 @@ describe("hooks", () => {
     }
   });
 
-  it("AC-12: the AGENTS.md Hooks section names the six hooks, says they are not a security boundary, and gives the unlock", () => {
+  it("AC-12: the AGENTS.md Hooks section names the seven hooks, says they are not a security boundary, and gives the unlock", () => {
     const section = sectionText(read("AGENTS.md"), "Hooks");
     expect(section, "AGENTS.md has a Hooks section").not.toBe("");
     for (const hook of HOOKS) expect(section).toContain(hook);

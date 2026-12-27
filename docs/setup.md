@@ -57,6 +57,8 @@ Merge queue notes:
 | GitHub MCP token                                   | `read -rs GITHUB_MCP_PAT && export GITHUB_MCP_PAT` in the shell that starts Claude Code (scopes: GitHub MCP token, below)                                                      | `/mcp` in Claude Code shows `github` connected                                 | pending: the token covers one repository, so this one needs its own                |
 | Remove an unexpected `.claude/settings.local.json` | Delete it if you didn't create it: it can auto-approve MCP servers                                                                                                             | `ls .claude/settings.local.json` fails                                         | check on each machine                                                              |
 
+Status line: the project `statusLine` replaces your own. To keep yours, set `statusLine` in `.claude/settings.local.json`; you lose the usage warning unless your script pipes its stdin to `.claude/hooks/run.sh statusline`.
+
 ## GitHub MCP token
 
 - A fine-grained personal access token, for this repository only, with read-only permissions: Metadata, Contents, Issues, Pull requests, Actions.
@@ -118,3 +120,4 @@ These rows came with the template. They prove the harness itself, and `sam-bush-
 | replay-prototype       | AC-11       | The owner's phone, the prototype link with `?fps=1` added, after merge       | pending                                             |
 | retro-collect-accuracy | AC-5        | `pnpm retro:collect --since 2026-12-25` after merge, `gh` signed in          | done 2026-12-27                                     |
 | commit-conventions     | AC-7        | `pr-title` required (row above); a human opens a draft PR with a bad title   | pending                                             |
+| usage-handoff          | AC-6        | Trusted local Pro or Max session, after merge; `check` fails at 1: restore   | pending                                             |

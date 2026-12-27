@@ -63,7 +63,7 @@ describe("hooks", () => {
     expect(allowed.status, decision(allowed).output).toBe(0);
   });
 
-  it("AC-3: with no node reachable, the guards deny naming AI_BOOTSTRAP_HOOKS=off, and after-edit and stop-check exit 0 with a warning", () => {
+  it("AC-3: with no node reachable, the guards deny naming AI_BOOTSTRAP_HOOKS=off, and after-edit, stop-check, review-record and usage-watch exit 0 with a warning", () => {
     // The test only proves "no node" if a bare PATH has none.
     for (const node of ["/usr/bin/node", "/bin/node"]) {
       expect(existsSync(node), `${node} exists, so this test cannot hide node`).toBe(false);
@@ -107,6 +107,12 @@ describe("hooks", () => {
         agent_id: "agent-1",
         last_assistant_message: "",
       },
+      "usage-watch": {
+        session_id: "test",
+        transcript_path: "/dev/null",
+        cwd: repoRoot,
+        hook_event_name: "UserPromptSubmit",
+      },
     };
 
     for (const hook of ["secrets-guard", "merge-guard", "review-gate"] as const) {
@@ -114,7 +120,7 @@ describe("hooks", () => {
       expect(result.denied, `${hook}: ${result.output}`).toBe(true);
       expect(result.reason, hook).toContain("AI_BOOTSTRAP_HOOKS=off");
     }
-    for (const hook of ["after-edit", "stop-check", "review-record"] as const) {
+    for (const hook of ["after-edit", "stop-check", "review-record", "usage-watch"] as const) {
       const result = runHook(hook, inputs[hook], { env });
       expect(result.status, `${hook}: ${decision(result).output}`).toBe(0);
       const out = stdoutJson(result);

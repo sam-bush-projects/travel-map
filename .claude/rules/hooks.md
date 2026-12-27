@@ -8,7 +8,7 @@ paths:
 
 # Hooks
 
-Detail behind the Hooks section of `AGENTS.md`. Spec: `docs/specs/hooks.md`. Six hooks, registered in `.claude/settings.json`. They prevent accidents. They are **not a security boundary**: a determined command can get past a text check.
+Detail behind the Hooks section of `AGENTS.md`. Spec: `docs/specs/hooks.md`. Seven hooks, registered in `.claude/settings.json`. They prevent accidents. They are **not a security boundary**: a determined command can get past a text check.
 
 | Hook            | Runs on                                   | Does                                                                                                        | Fails         |
 | --------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------- |
@@ -18,10 +18,12 @@ Detail behind the Hooks section of `AGENTS.md`. Spec: `docs/specs/hooks.md`. Six
 | `review-gate`   | PreToolUse: Bash                          | Denies `git push` of a branch behind `origin/main`, and of a tree with no passing in-session review record. | closed (deny) |
 | `review-record` | SubagentStop: reviewer                    | Records a passing reviewer report for the working tree in `.claude/reviews/`.                               | open (warn)   |
 | `stop-check`    | Stop                                      | Dirty tree: runs `pnpm check` and blocks the stop once if it fails.                                         | open (warn)   |
+| `usage-watch`   | UserPromptSubmit, PostToolUse             | Near a usage limit, once per session per window: tells the model to hand off.                               | open (silent) |
 
 - Every hook runs through `.claude/hooks/run.sh <hook>`, which finds `node` without the user's profile: `HARNESS_NODE`, `PATH`, the `.nvmrc` version under fnm, nvm, asdf or Volta, then `/opt/node*/bin` and `/usr/local/bin`.
 - `HARNESS_NODE=/path/to/node` points the launcher at a node binary. `HARNESS_NODE_DIRS` is **test-only**: it replaces the fallback directories so tests can hide node.
-- No node found: the three guards deny, the other three hooks warn and allow.
+- No node found: the three guards deny, the other four hooks warn and allow.
+- The project status line (`statusline.mjs`) is not a hook. It runs through the same launcher, saves `rate_limits` to `.claude/usage.json` for `usage-watch`, and prints nothing when no node is found.
 - **Unlock** (a human only, if the guards break): start Claude Code with `AI_BOOTSTRAP_HOOKS=off`, or rename `.claude/settings.json` from a human's own shell or the GitHub web editor. `AI_BOOTSTRAP_REVIEW_GATE=off` turns off `review-gate` alone (human only, same reason). An agent cannot set either variable: hooks inherit Claude Code's environment, not a Bash command's.
 - Known false positives: any Bash command that names `.env` outside a heredoc (write commit messages with `git commit -F - <<'EOF'`); `git push` with no refspec outside a git repo.
 - Known gaps (merge-guard does not catch):
@@ -36,4 +38,5 @@ Detail behind the Hooks section of `AGENTS.md`. Spec: `docs/specs/hooks.md`. Six
   - `--git-dir` and `--work-tree` are denied, not resolved;
   - any passing reviewer run counts, whatever spec and base ref it was given;
   - it reads the local `origin/main` ref and never fetches, so a stale ref passes a branch that is behind the real main (`open-pr` fetches just before it merges; GitHub's up-to-date rule is the backstop); a missing `origin/main` denies every push.
+- Known gaps (usage-watch): silent in subagents, on API-key sessions, before the first response, and with a personal status line that does not feed `statusline.mjs`.
 - Fixtures: `packages/harness/test/fixtures/hooks/`. Add a case there when a guard gets something wrong.

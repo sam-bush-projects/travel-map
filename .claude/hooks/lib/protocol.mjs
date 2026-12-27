@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 /**
  * The fields of a hook input that the hooks read. Claude Code sends more.
  * @typedef {object} HookInput
+ * @property {string} [session_id]
  * @property {string} [cwd]
  * @property {string} [hook_event_name]
  * @property {string} [tool_name]
