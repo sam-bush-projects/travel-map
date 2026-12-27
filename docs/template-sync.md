@@ -40,4 +40,4 @@ Since: 2026-12-25
 | #119        | adapted | #55  | Docs only: same cleanup rules and deletions. Own dates and handoff notes; parser port notes left out.    |
 | #121        | adapted | #57  | Docs only: a finished handoff is deleted, in `session-per-slice` and the spec workflow. Own dates.       |
 | #124        | adapted | #59  | Slice 4 of `usage-handoff`. Scripts, skill and tests unchanged; own handoff, no `grill-me` note.         |
-| #130        | adapted |      | Follow-up to #120. Script and test cases as in the template; own handoff note.                           |
+| #130        | adapted | #60  | Follow-up to #120. Script and test cases as in the template; own handoff note.                           |
