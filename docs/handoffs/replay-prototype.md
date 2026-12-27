@@ -113,6 +113,7 @@ Read: the Scope section of the spec, which lists what later specs cover.
 
 Lessons:
 
+- Open: on a narrow screen, the name of Snow Canyon State Park is cut off at the left edge. Fix it with the next change to the map page.
 - Add the overlay on `style.load`, never on `load`: MapLibre paints before `load`, and it drops custom layers when the graphics context is lost.
 - The Utah map data is about 2 MB, under its 4 MB limit. `fetch/utah.py` asserts both that limit and the 50 km road legs.
 - `positionAt()`, `clearnessAt()` and the overlay must agree when points share a time. Change them together.

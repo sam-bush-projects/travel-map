@@ -99,5 +99,5 @@ None. The agreed plan is a private document, so its decisions are copied above.
   - Page: a private copy of the merged build with the counter always on, because the private link can't pass `?fps=1` to the page.
   - Phone and browser: an Android phone, model not given. Sam said Chrome; the screenshot shows the page open inside the Claude app.
   - Median frame rate: 60, at the end of the replay (goal: 30 or more).
-  - "Does this feel like exploring?": Sam: "Yeah I think so", and "yeah it's pretty good". No changes asked for.
+  - "Does this feel like exploring?": Sam: "Yeah I think so, it would be fun if there was a japan version too", and "yeah it's pretty good". No changes to this map asked for. The Japan map is work of its own.
   - Seen in the screenshot: the name of Snow Canyon State Park is cut off at the left edge of a narrow screen. Left for the next change to the map page.
