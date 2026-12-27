@@ -27,16 +27,12 @@ AC → test map. All in `packages/harness/test/retro-collect.test.ts`, `describe
 
 ## Slices
 
-| #   | State     | Branch                         | PR  |
-| --- | --------- | ------------------------------ | --- |
-| 1   | in review | `claude/project-thread-hb8w89` | #42 |
+| #   | State  | Branch                         | PR  |
+| --- | ------ | ------------------------------ | --- |
+| 1   | merged | `claude/project-thread-hb8w89` | #42 |
 
 ## Next session
 
-No slice is left to build.
-
-Start line: `Record the AC-5 live check of docs/specs/retro-collect-accuracy.md`, in a new session from latest main, after the PR merges.
-
-Read: AC-5 in the spec and its row in `docs/setup.md`. Then record the result in both, and set the spec to `implemented`.
+Nothing is left to do here. The slice is merged, and the AC-5 live check is recorded in the spec and in `docs/setup.md`.
 
 Lessons: a file copied from another repo's folder can carry that repo's approval. Set the status and Decisions for this repo by hand.
