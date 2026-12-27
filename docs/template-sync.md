@@ -43,4 +43,4 @@ Since: 2026-12-25
 | #130        | adapted | #60  | Follow-up to #120. Script and test cases as in the template; own handoff note.                           |
 | #131        | skipped |      | Spec of the `harness-eval` pilot, which tests the template itself. The spec says it is not ported.       |
 | #132        | skipped |      | Slice 1 of `harness-eval`: same reason as #131.                                                          |
-| #133        | adapted |      | Follow-up to #130. Stricter than the template: a stray backtick in a tag hides no second line.           |
+| #133        | adapted | #63  | Follow-up to #130. Stricter than the template: a stray backtick in a tag hides no second line.           |
