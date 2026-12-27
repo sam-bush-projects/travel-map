@@ -1,5 +1,5 @@
 ---
-status: approved # draft | approved | implemented | superseded
+status: implemented # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 evidence-date: 2026-12-26
@@ -70,3 +70,9 @@ None open.
 ## Live procedure results
 
 Date, command, result, link.
+
+- **AC-5, 2026-12-27: passed**, in a cloud thread with `gh` signed in, after [#42](https://github.com/sam-bush-projects/travel-map/pull/42) merged (main at `c49bc1d`). `pnpm retro:collect --since 2026-12-25`, exit 0:
+  - PRs 4, 5, 9, 16, 31, 32, 33, 34, 36, 37, 38 and 39: 0 red runs, no `red CI` flag.
+  - PR 13: 1 red run and the flag.
+  - PRs 7, 12, 35 and 39: 1 agent commit each. PRs 11 and 33: 2. PR 10: 3.
+  - Totals: 28 PRs, 45 agent commits, 0 human commits, 168 CI runs, 1 red run.
