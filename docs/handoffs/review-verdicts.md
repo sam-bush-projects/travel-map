@@ -87,7 +87,12 @@ Second parser fix, 2026-12-27 (template PR 120, #53). The file is still the same
 - A placeholder in quotes or Markdown (`` `NAME` ``) is refused.
 - A second verdict line with marks inside a word (`Secur**ity** review:`) counts.
 
-Known gaps, each needing unusual input: a `-->` outside the quote or list item where the comment began still ends it, and an empty bullet, a blank line, then an indented fence or comment is misread. The rest are under Risks in template PR 120.
+Third parser fix, 2026-12-27 (template PR 130, #60). The file is still the same as the template's:
+
+- A fence or heading inside an HTML block (`<details>`, `<div>`) is read as text, and a comment mark inside a tag opens no comment.
+- An empty bullet ends at a blank line, so an indented comment mark or fence after it no longer hides a second verdict line.
+
+Known gaps, each needing unusual input: a comment that outlives its HTML block, quote or list item ends at any later `-->`, and a tag left open across a blank line, then a fence or heading, can hide a second line. The rest are under Risks in template PR 130.
 
 Lessons:
 
