@@ -278,6 +278,48 @@ describe("replay-prototype", () => {
     await page.close();
   });
 
+  it("AC-5: a lit landmark's name at the west edge shows in full on phones", async () => {
+    for (const [width, height] of [
+      [320, 568],
+      [360, 640],
+      [412, 915],
+    ] as const) {
+      // Reduced motion opens at the end, with every icon on the path lit.
+      const page = await site.browser.newPage({
+        viewport: { width, height },
+        reducedMotion: "reduce",
+      });
+      await page.goto(site.url);
+      await page.waitForFunction(() => (globalThis as Handle).travelMap);
+      await drawn(page);
+      /** A name's columns, from what MapLibre placed. Its icon is 11 px to each side. */
+      const columns = (name: string) =>
+        page.evaluate((name) => {
+          const { map } = (globalThis as Handle).travelMap!;
+          const { clientWidth: wide, clientHeight: high } = map.getContainer();
+          return Array.from({ length: wide }, (_, x) => x).filter((x) =>
+            map
+              .queryRenderedFeatures(
+                [
+                  [x, 0],
+                  [x, high],
+                ],
+                { layers: ["icons"] },
+              )
+              .some(({ properties }) => properties.name === name),
+          );
+        }, name);
+      const message = `at ${width} px`;
+      const park = "Snow Canyon State Park";
+      await expect.poll(async () => (await columns(park)).length, { message }).toBeGreaterThan(50);
+      expect((await columns(park))[0], message).toBeGreaterThan(0);
+      // The park's name takes room from the stops beside it, and they keep theirs.
+      if (width > 320)
+        expect((await columns("Bryce Canyon City")).length, message).toBeGreaterThan(50);
+      await page.close();
+    }
+  });
+
   it("AC-6: shows which point makes a journey bad", async () => {
     const bad = points.slice(0, 4).map((p, i) => (i === 2 ? { ...p, lat: 91 } : p));
     const text = await alertAfter((page) => routed(page, { points: bad, stops: [] }));
