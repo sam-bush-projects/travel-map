@@ -1,0 +1,91 @@
+{
+  "pulls": [
+    {
+      "number": 401,
+      "title": "Record x",
+      "body": "## What changed and why\n\n- Fixture PR.\n",
+      "merged_at": "2026-12-10T10:00:00Z",
+      "head": {
+        "ref": "claude/follow-up-401"
+      }
+    },
+    {
+      "number": 402,
+      "title": "docs(specs): record x",
+      "body": "## What changed and why\n\n- Fixture PR.\n",
+      "merged_at": "2026-12-10T10:00:00Z",
+      "head": {
+        "ref": "claude/follow-up-402"
+      }
+    },
+    {
+      "number": 403,
+      "title": "docs: add a record type",
+      "body": "## What changed and why\n\n- Fixture PR.\n",
+      "merged_at": "2026-12-10T10:00:00Z",
+      "head": {
+        "ref": "claude/follow-up-403"
+      }
+    }
+  ],
+  "commits": {
+    "401": [
+      {
+        "sha": "401401401401401401401401401401401401401401401401401401401401401a",
+        "commit": {
+          "message": "Record x\n\nCo-Authored-By: Claude <noreply@anthropic.com>",
+          "author": {
+            "email": "noreply@anthropic.com"
+          }
+        }
+      }
+    ],
+    "402": [
+      {
+        "sha": "402402402402402402402402402402402402402402402402402402402402402a",
+        "commit": {
+          "message": "docs(specs): record x\n\nCo-Authored-By: Claude <noreply@anthropic.com>",
+          "author": {
+            "email": "noreply@anthropic.com"
+          }
+        }
+      }
+    ],
+    "403": [
+      {
+        "sha": "403403403403403403403403403403403403403403403403403403403403403a",
+        "commit": {
+          "message": "docs: add a record type\n\nCo-Authored-By: Claude <noreply@anthropic.com>",
+          "author": {
+            "email": "noreply@anthropic.com"
+          }
+        }
+      }
+    ]
+  },
+  "checkRuns": {
+    "401401401401401401401401401401401401401401401401401401401401401a": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ],
+    "402402402402402402402402402402402402402402402402402402402402402a": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ],
+    "403403403403403403403403403403403403403403403403403403403403403a": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "comments": {
+    "401": [],
+    "402": [],
+    "403": []
+  }
+}

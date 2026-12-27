@@ -298,3 +298,23 @@ describe("grill-me", () => {
     expect(rows, "AGENTS.md Skills table has a grill-me row").toContain("`grill-me`");
   });
 });
+
+describe("commit-conventions", () => {
+  /** The text of open-pr's numbered step `n`, up to the next step. */
+  function step(n: number): string {
+    const steps = sectionText(skill("open-pr"), "Steps");
+    const start = steps.search(new RegExp(`^${n}\\. `, "m"));
+    const end = steps.search(new RegExp(`^${n + 1}\\. `, "m"));
+    expect(start, `Steps has a step ${n}`).toBeGreaterThanOrEqual(0);
+    expect(end, `Steps has a step ${n + 1} after it`).toBeGreaterThan(start);
+    return steps.slice(start, end);
+  }
+
+  it("AC-4: open-pr steps 5 and 8 show `<type>(<scope>): <summary>` and no `<Imperative summary>`", () => {
+    const format = "<type>(<scope>): <summary>";
+    expect(step(5)).toContain(format);
+    expect(step(5)).not.toContain("<Imperative summary");
+    expect(step(8)).toContain(`title='${format}'`);
+    expect(step(8)).not.toContain("<Imperative summary");
+  });
+});

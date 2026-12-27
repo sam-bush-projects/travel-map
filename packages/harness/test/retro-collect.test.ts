@@ -294,3 +294,18 @@ describe("retro-collect-accuracy", () => {
     expect(cells(line), `#306 cells\n${detail(result)}`).toHaveLength(COLUMNS.length);
   });
 });
+
+describe("commit-conventions", () => {
+  it("AC-8: `Record …` is flagged `follow-up` at the title's start or after a type prefix, not elsewhere", () => {
+    const result = collectOk("follow-up.json");
+    const flag = (n: number) => {
+      const r = row(result.stdout, n);
+      expect(r, `row for #${n}\n${detail(result)}`).toBeDefined();
+      return r?.Flag;
+    };
+    expect(flag(401), `#401 "Record x"\n${detail(result)}`).toBe("follow-up");
+    expect(flag(402), `#402 "docs(specs): record x"\n${detail(result)}`).toBe("follow-up");
+    expect(NO_FLAG, `#403 "docs: add a record type"\n${detail(result)}`).toContain(flag(403));
+    expect(result.stdout, detail(result)).toContain("2 flagged.");
+  });
+});

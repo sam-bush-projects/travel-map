@@ -12,7 +12,7 @@
 ## Commands
 
 ```sh
-pnpm install  # install deps and the pre-commit hook; run first in a new worktree and after adding a package
+pnpm install  # install deps and git hooks; run first in a new worktree and after adding a package
 pnpm check  # packages → format → lint → typecheck → test; stops at first failure
 pnpm format  # fix formatting (Prettier)
 pnpm test:e2e  # every package's e2e tests; also in CI
@@ -58,7 +58,7 @@ The reference slice: new features copy its file structure. A project replaces it
 
 - Short sentences and lists. Concrete rules, not prose. Spec first: only implement specs with `status: approved`.
 - Tests are named after criteria: `describe('<spec-slug>')`, `it('AC-n: …')`. Acceptance criteria are never renumbered.
-- One slice per PR. Every spec has a Slices table (`docs/specs/README.md`, Slice rules). Unrelated fixes get their own PR.
+- One slice per PR. Every spec has a Slices table (`docs/specs/README.md`, Slice rules). Unrelated fixes get their own PR. Commits, PR titles: `<type>(<scope>): <summary>` (`scripts/commit-subject.mjs`).
 - Options shown to a human carry a basis and a source (`docs/evidence.md`).
 - Every package under `packages/` has `typecheck` and `test` scripts. `pnpm check` fails naming the `package.json` if one is missing. Toolchain is pinned: Node in `.nvmrc`, pnpm in `packageManager`, dev dependencies at exact versions (`.npmrc` `save-exact`). TypeScript stays below 6.1 until typescript-eslint supports newer.
 - Tests: pick the lowest tier that proves the criterion (`docs/testing.md`). Slow tests are `*.e2e.test.ts` and run in `pnpm test:e2e`, not in `pnpm check`.
@@ -196,4 +196,4 @@ Exact values, permission rules, credential scan and known gaps: `.claude/rules/g
 
 ## Learning loop
 
-Spec: `docs/specs/learning-loop.md`. Weekly, `retro.yml` runs `pnpm retro:collect` and opens a `Retro:` issue (no AI model in CI). A human runs the `retro` skill on it, which writes `docs/retros/`: small fixes go in its PR, behaviour changes through `write-spec`.
+Spec: `docs/specs/learning-loop.md`. Weekly, `retro.yml` runs `pnpm retro:collect` and opens a `Retro:` issue (no AI model in CI). A human runs the `retro` skill on it, which writes `docs/retros/`: small fixes go in its PR, behaviour changes through `write-spec`. Flag `follow-up`: title starts `record`, type prefix or not.
