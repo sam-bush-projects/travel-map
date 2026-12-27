@@ -88,7 +88,7 @@ About 320 core lines. The look and the links ship together, as the approved tabl
 
 ## Next session
 
-Start line: `Close docs/specs/japan-replay.md`, in a new session from latest main, once slice 2's PR is merged: mark the spec `implemented` in its frontmatter and in the index, and delete this handoff.
+Start line: `Close docs/specs/japan-replay.md`, in a new session from latest main, once slice 2's PR is merged: mark the spec `implemented` in its frontmatter and in the index, move the lessons below that still hold to `packages/web/AGENTS.md`, and delete this handoff.
 
 Now: slice 2 is built and in review on `claude/project-thread-6mvbkw`, last `pnpm check` passed. Next action: once its PR is merged, close the spec.
 
@@ -99,4 +99,12 @@ Lessons:
 - `fetch/japan.py` takes about 2.5 minutes. It fails if a kept row comes from a provider the page doesn't credit.
 - Overture has no usable row for some well-known places under an exact name. Himeji and Matsumoto castles are found by their castle parks.
 - Overture gives Takamatsu, Marugame and Sakaide the same population. The data is left as it is.
-- On a phone, Utah's Snow Canyon State Park name is cut off at the left edge. The spec keeps Utah as it is, so the fix needs its own PR.
+
+From the deleted `replay-prototype` handoff (its spec is `implemented`; git history keeps the rest):
+
+- Open: on a narrow screen, the name of Snow Canyon State Park is cut off at the left edge. It needs its own PR: `japan-replay` keeps Utah's page as it is.
+- After this spec, the next one to write is `timeline-import`. The Scope section of `docs/specs/replay-prototype.md` lists what later specs cover.
+- Add the overlay on `style.load`, never on `load`: MapLibre paints before `load`, and it drops custom layers when the graphics context is lost.
+- `positionAt()`, `clearnessAt()` and the overlay must agree when points share a time. Change them together.
+- A name hidden by opacity still takes room and pushes town names away. Leave the name empty instead.
+- Tests hide symbol layers before they sample brightness, and serve their own `landmarks.json`, so no icon sits on a sample.

@@ -1,5 +1,6 @@
 // Simulates merges in memory with `git merge-tree --write-tree` (git 2.38 or later): no working
-// tree, index or ref changes. Used by scripts/pr-conflicts.mjs and scripts/conflict-autofix.mjs.
+// tree, index or ref changes. Used by scripts/pr-conflicts.mjs and scripts/conflict-autofix.mjs
+// (would these two conflict?) and scripts/handoffs.mjs (would this branch add anything?).
 // Node built-ins only.
 import { spawnSync } from "node:child_process";
 
@@ -56,5 +57,22 @@ export function mergeTools(fail) {
     ];
   }
 
-  return { git, requireMergeTree, conflictPaths };
+  /**
+   * Whether merging `ref` into `base` would change nothing, as after a squash merge. A conflict
+   * is a change. Unrelated histories are allowed: an orphan branch must not fail the caller.
+   * @param {string} base
+   * @param {string} baseTree the object ID of `base`'s tree
+   * @param {string} ref
+   * @returns {boolean}
+   */
+  function addsNothing(base, baseTree, ref) {
+    const r = git(["merge-tree", "--write-tree", "--allow-unrelated-histories", base, ref]);
+    if (r.status === 1) return false;
+    if (r.status !== 0) {
+      fail(`git merge-tree failed: ${r.stderr.trim().split("\n")[0] || `exit ${r.status}`}`);
+    }
+    return r.stdout.split("\n")[0] === baseTree;
+  }
+
+  return { git, requireMergeTree, conflictPaths, addsNothing };
 }
