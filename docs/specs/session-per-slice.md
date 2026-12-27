@@ -40,6 +40,7 @@ packages: [root, harness]
 - States: `not started`, `in progress`, `in review`, `merged`. At most one row is `in progress`. A row that is `in review` or `merged` names its branch.
 - The `#` column holds exactly the slice numbers of the spec's Slices table.
 - `_template.md` is the template and is not checked as a handoff.
+- A handoff lives only while its spec is being built. The PR that sets the spec to `implemented` or `superseded` deletes it; git history keeps it.
 
 **`checkHandoffs(root)`** returns one error string per problem, each starting `handoffs: <file>: `, and `[]` when all are fine. It checks: the frontmatter `spec:` names a file that exists; the sections `Plan`, `Slices` and `Next session` exist; and (slice 2) the slice table rules above.
 
@@ -77,7 +78,7 @@ Each has a default answer that applies if nobody answers.
 - Where does the handoff live? → default: `docs/handoffs/<slug>.md`, committed with the slice. Options: a separate file (keeps the long plan out of the spec); a `## Progress` section in the spec (one file, but every slice edits an approved spec); the project's shared files outside the repo (lost to a local session, and not in git).
 - Who watches CI after hand-over? → default: nobody in the building session. The human, or an event-driven session (a PR subscription in a cloud thread), starts a fresh session per red check. Options: a fresh session per fix round; the building session checks once and ends (the default includes this); keep watching in the same session (today's behaviour).
 - Should a hook enforce one slice per session? → default: no, skill rules first; the live procedure and the retro show whether a hook is needed.
-- What happens to a handoff when the spec is implemented? → default: it stays, with every row `merged`, as the record of the build.
+- What happens to a handoff when the spec is implemented? → default: it stays, with every row `merged`, as the record of the build. Changed on 2026-12-27: it is deleted (see Decisions).
 - Does a fresh session re-approve the plan? → default: no. The plan is approved once and read from the handoff; a slice that needs a change to the plan stops and asks.
 
 ## Decisions
@@ -87,6 +88,7 @@ Product-owner decisions, dated.
 - 2026-12-17: approved by the maintainer with every default: handoffs in `docs/handoffs/<slug>.md`; no CI watching in the building session, a fresh session per red check; no hook yet; the handoff stays after the spec is implemented; the plan is approved once.
 - 2026-12-17: the maintainer asked for sessions spun up only for specific tasks, not long-running, with this template's harness updated to match.
 - 2026-12-26 (`approval-rules`): "the plan is approved once" now means the main session reviews it once; no human approval is needed. A slice that needs something the plan doesn't cover updates the plan, and stops to ask only if that changes the approved spec or breaks a rule. See `docs/specs/approval-rules.md`.
+- 2026-12-27 (`usage-handoff`): Sam chose "Use the updated rules" on a decision card, so a handoff is deleted once its spec is `implemented` or `superseded`; git history keeps it. This replaces "the handoff stays after the spec is implemented" from 2026-12-17. Slice 4 of `docs/specs/usage-handoff.md` adds the check that enforces it. AC-1's test needs this spec's own handoff to exist, so that part of AC-1 and its test must change before this spec becomes `implemented`.
 
 ## Dependencies
 

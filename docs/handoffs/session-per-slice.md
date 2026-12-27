@@ -30,7 +30,7 @@ Risks: slice 1 may pass 400 core lines (cap 600) because it includes the spec an
 
 Every slice is built. No `Build slice` start line is left.
 
-After slice 3 merges: the maintainer runs the AC-7 live procedure (build the next spec with two or more slices, each in a new session from its handoff's start line), records the result in the spec's Live procedure results and in the `docs/setup.md` row, then marks the spec `implemented`.
+After slice 3 merges: the maintainer runs the AC-7 live procedure (build the next spec with two or more slices, each in a new session from its handoff's start line), records the result in the spec's Live procedure results and in the `docs/setup.md` row, then marks the spec `implemented`. The same PR deletes this handoff, and first changes AC-1 and its test, which need this file to exist (spec, Decisions, 2026-12-27).
 
 Read: the spec (AC-7), this file, `docs/setup.md`.
 
