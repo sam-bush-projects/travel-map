@@ -81,13 +81,13 @@ Read: AC-13 in the spec, `.github/workflows/ai-review.yml` and the CI AI reviewe
 
 Parser fix, 2026-12-26 (template PR 118, #31): `scripts/pr-verdicts.mjs` is again the same file as the template's. Placeholders are refused only where the template puts them, a struck-through verdict line counts, and a value that starts with `<` is a placeholder.
 
-Second parser fix, 2026-12-27 (template PR 120). The file is still the same as the template's:
+Second parser fix, 2026-12-27 (template PR 120, #53). The file is still the same as the template's:
 
-- Quotes, list items and paragraphs are followed as Markdown does, so an unclosed `<!--` hides only what GitHub hides. This closes the gap with a comment in a quote inside a list item.
+- Quotes, list items and paragraphs are followed as Markdown does, so an unclosed `<!--` no longer hides lines that GitHub shows, except in the known gaps. This closes the gap with a comment in a quote inside a list item.
 - A placeholder in quotes or Markdown (`` `NAME` ``) is refused.
 - A second verdict line with marks inside a word (`Secur**ity** review:`) counts.
 
-Known gaps, each needing unusual input: see Risks in template PR 120.
+Known gaps, each needing unusual input: a `-->` outside the quote or list item where the comment began still ends it, and an empty bullet, a blank line, then an indented fence or comment is misread. The rest are under Risks in template PR 120.
 
 Lessons:
 
