@@ -41,7 +41,8 @@ function sliceProblems(handoff: string, specText: string): string[] {
  * Checks every `docs/handoffs/*.md` under `root` (not `_template.md`): `spec:`
  * names an existing file, the Plan, Slices and Next session sections exist, and
  * the slice table follows sliceProblems(). A task without a spec (`spec: none`)
- * needs only a Next session section with a filled `Now:` line.
+ * needs only a Next session section with a filled `Now:` line. A handoff whose
+ * spec is `implemented` or `superseded` fails with only the error to delete it.
  * Returns one `handoffs: docs/handoffs/<file>: <problem>` string per problem.
  */
 export function checkHandoffs(root: string): string[] {
@@ -59,13 +60,18 @@ export function checkHandoffs(root: string): string[] {
       }
       continue;
     }
+    const specPath = join(root, spec);
+    const specText = spec !== "" && existsSync(specPath) ? readFileSync(specPath, "utf8") : "";
+    const status = String(parseFrontmatter(specText).data.status ?? "");
+    if (status === "implemented" || status === "superseded") {
+      fail(`spec is ${status}; delete this handoff`);
+      continue;
+    }
     if (spec === "") fail("frontmatter `spec:` is missing or empty");
-    else if (!existsSync(join(root, spec))) fail(`spec file ${spec} does not exist`);
+    else if (!existsSync(specPath)) fail(`spec file ${spec} does not exist`);
     for (const name of HANDOFF_SECTIONS) {
       if (sectionText(text, name).trim() === "") fail(`missing section "${name}"`);
     }
-    const specPath = join(root, spec);
-    const specText = spec !== "" && existsSync(specPath) ? readFileSync(specPath, "utf8") : "";
     for (const problem of sliceProblems(text, specText)) fail(problem);
   }
   return errors;

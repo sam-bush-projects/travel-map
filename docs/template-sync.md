@@ -39,3 +39,4 @@ Since: 2026-12-25
 | #113        | adapted | #52  | Slice 3 of `usage-handoff`. Script, skill and tests unchanged; own `AGENTS.md` trims and handoff.        |
 | #119        | adapted | #55  | Docs only: same cleanup rules and deletions. Own dates and handoff notes; parser port notes left out.    |
 | #121        | adapted | #57  | Docs only: a finished handoff is deleted, in `session-per-slice` and the spec workflow. Own dates.       |
+| #124        | adapted | #59  | Slice 4 of `usage-handoff`. Scripts, skill and tests unchanged; own handoff, no `grill-me` note.         |

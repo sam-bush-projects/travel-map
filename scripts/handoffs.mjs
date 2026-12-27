@@ -1,21 +1,32 @@
-// Lists the open handoffs and the next action of each: `pnpm handoffs` (spec:
-// docs/specs/usage-handoff.md). A handoff is `docs/handoffs/*.md` (not `_template.md`) in the
-// working tree; it is open unless its spec is `implemented` or `superseded`. Prints one
-// `open:` line per open handoff, sorted by file name, or `handoffs: nothing to pick up`.
-// Read-only. Exits 0; 1 on a git error (one `handoffs:` line on stderr). Node built-ins only.
-import { spawnSync } from "node:child_process";
+// Lists the open handoffs with the next action of each, and the cleanup that is due:
+// `pnpm handoffs` (spec: docs/specs/usage-handoff.md). Used by the `resume` skill. A handoff is
+// `docs/handoffs/*.md` (not `_template.md`) in the working tree; it is open unless its spec is
+// `implemented` or `superseded`. Prints one `open:` line per open handoff, sorted by file name,
+// or `handoffs: nothing to pick up`. Then one `cleanup:` line per finished handoff, per local
+// branch that would change nothing if merged into origin/main (not `main` or the current one),
+// and per worktree under `.claude/worktrees/` on such a branch, or `handoffs: nothing to clean
+// up`. Read-only, never fetches. Exits 0; 1 on a git error (one `handoffs:` line on stderr,
+// nothing on stdout). Node built-ins only.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { mergeTools } from "./merge-tree.mjs";
 
-/** The repo root, so the script also works from a subfolder. */
-function repoRoot() {
-  const r = spawnSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" });
-  if (r.error || r.status !== 0) {
-    const reason = r.error?.message ?? (r.stderr.trim().split("\n")[0] || `git exit ${r.status}`);
-    process.stderr.write(`handoffs: ${reason}\n`);
-    process.exit(1);
-  }
-  return r.stdout.trim();
+/** @type {(reason: string) => never} */
+const fail = (reason) => {
+  process.stderr.write(`handoffs: ${reason}\n`);
+  process.exit(1);
+};
+const { git, requireMergeTree, addsNothing } = mergeTools(fail);
+
+/**
+ * Git's output, or a failure with the first line of its error.
+ * @param {string[]} args
+ */
+function gitOutput(...args) {
+  const r = git(args);
+  if (r.status !== 0) fail(r.stderr.trim().split("\n")[0] || `git exit ${r.status}`);
+  // Only the end: `%(HEAD)` starts a line with a space.
+  return r.stdout.trimEnd();
 }
 
 /**
@@ -57,12 +68,47 @@ function nextSlice(text) {
   return `slice ${row[header.indexOf("#")]} ${row[header.indexOf("State")]}`;
 }
 
-const root = repoRoot();
+/** The `cleanup:` lines for merged local branches, then for the worktrees on them. */
+function mergedCleanup() {
+  requireMergeTree();
+  const base = "refs/remotes/origin/main";
+  // Checked here: with no other branch, nothing else would notice that it is missing.
+  const verified = git(["rev-parse", "--verify", "--quiet", `${base}^{tree}`]);
+  if (verified.status !== 0) fail("origin/main not found; run git fetch origin main");
+  const baseTree = verified.stdout.trim();
+  // `%(HEAD)` is `*` for the current branch. Full ref names: short ones can be ambiguous.
+  const merged = gitOutput("for-each-ref", "--format=%(HEAD)%(refname)", "refs/heads")
+    .split("\n")
+    .filter((l) => l.startsWith(" "))
+    .map((l) => l.slice(1))
+    .filter((ref) => ref !== "refs/heads/main" && addsNothing(base, baseTree, ref));
+  const name = (/** @type {string} */ ref) => ref.slice("refs/heads/".length);
+  const lines = merged.map((ref) => `cleanup: branch ${name(ref)} (merged into origin/main)`);
+
+  // The first entry is the main worktree, also when run from a linked one.
+  const worktrees = gitOutput("worktree", "list", "--porcelain")
+    .split("\n\n")
+    .map((entry) => ({
+      path: /^worktree (.*)$/m.exec(entry)?.[1] ?? "",
+      ref: /^branch (.*)$/m.exec(entry)?.[1] ?? "",
+    }));
+  const ours = `${worktrees[0]?.path}/.claude/worktrees/`;
+  for (const { path, ref } of worktrees) {
+    if (path.startsWith(ours) && merged.includes(ref)) {
+      lines.push(`cleanup: worktree ${path} (branch ${name(ref)} merged)`);
+    }
+  }
+  return lines;
+}
+
+// The repo root, so the script also works from a subfolder.
+const root = gitOutput("rev-parse", "--show-toplevel");
 const dir = join(root, "docs/handoffs");
 const files = existsSync(dir)
   ? readdirSync(dir).filter((f) => f.endsWith(".md") && f !== "_template.md")
   : [];
 const open = [];
+const cleanup = [];
 for (const file of files.sort()) {
   const text = readFileSync(join(dir, file), "utf8");
   const spec = frontmatter(text, "spec");
@@ -70,10 +116,16 @@ for (const file of files.sort()) {
   const hasSpec = spec !== "none" && spec !== "";
   if (hasSpec && existsSync(specPath)) {
     const status = frontmatter(readFileSync(specPath, "utf8"), "status");
-    if (status === "implemented" || status === "superseded") continue;
+    if (status === "implemented" || status === "superseded") {
+      cleanup.push(`cleanup: docs/handoffs/${file} (spec ${status})`);
+      continue;
+    }
   }
   const slice = hasSpec ? nextSlice(text) : "no slices";
   const now = /^Now:[ \t]*(\S.*)$/m.exec(section(text, "Next session").join("\n"))?.[1] ?? "none";
   open.push(`open: docs/handoffs/${file} · ${slice} · Now: ${now.trim()}`);
 }
+// Everything is computed before anything is printed, so a failure prints only its own line.
+cleanup.push(...mergedCleanup());
 console.log(open.length > 0 ? open.join("\n") : "handoffs: nothing to pick up");
+console.log(cleanup.length > 0 ? cleanup.join("\n") : "handoffs: nothing to clean up");
