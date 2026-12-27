@@ -280,6 +280,11 @@ describe("review-verdicts", () => {
       "a bulleted comment has a second line",
       section("- <!--", `  ${BLOCKED}`, "  -->", ...PASSING),
     ],
+    ["a --!> ends a comment before the verdicts", section("<!-- a --!>", ...PASSING)],
+    [
+      "a tag's title is left open below the verdicts",
+      section(...PASSING, "", '<div title="', "", "x"),
+    ],
     ["a verdict has an HTML tag", body("pass, round 1 of 2. Fixed <details> parsing")],
     ["a comment follows each verdict", section(...PASSING.map((l) => `${l} <!-- <n> -->`))],
     ["a verdict has the word NAME or FINDING", body("pass, round 1 of 2. NAME is now FINDING_ID")],
@@ -352,6 +357,32 @@ describe("review-verdicts", () => {
       [REV, SEC],
     ],
     ["lines after a > in a comment in <div>", section("<div>", "<!-- >", ...PASSING), [REV, SEC]],
+    ["lines in a comment that starts with !>", section("<!--!>", ...PASSING, "-->"), [REV, SEC]],
+    [
+      "lines after a --> that is text, as the comment outlived <details>",
+      section("<details>", "<!--", "", "x -->", "", ...PASSING),
+      [REV, SEC],
+    ],
+    [
+      "lines after a tag and a --> that is text, as the comment outlived <details>",
+      section("<details>", "<!--", "", "<b>x</b> y -->", "", ...PASSING),
+      [REV, SEC],
+    ],
+    [
+      "lines after a --> that is text, as the comment outlived its bullet",
+      section("- <!--", "", "x --!>", "", ...PASSING),
+      [REV, SEC],
+    ],
+    [
+      "lines after a --> in code, as the comment outlived <details>",
+      section("<details>", "<!--", "", "```", "<b> -->", "```", ...PASSING),
+      [REV, SEC],
+    ],
+    [
+      "lines in a comment after a title left open",
+      section('<div title="', "", "x", "", "<!--", ...PASSING, "-->"),
+      [REV, SEC],
+    ],
     ["lines in <!X", section("<!X", "", ...PASSING), [REV, SEC]],
     ["lines in a tag that stays open", section("<div", ...PASSING), [REV, SEC]],
     ["lines after an empty bullet's <!--", section("-", "  <!--", ...PASSING), [REV, SEC]],
@@ -452,6 +483,23 @@ describe("review-verdicts", () => {
     ["<!-- in <? ?>", ["<? <!-- ?>", ""]],
     ["<div and a no-break space", ["", "<div\u00a0>", "x <!--"]],
     ["<!x in lower case", ["", "<!x", "x <!--"]],
+    ["a comment that --!> ends", ["<!-- a --!>", ""]],
+    ["a comment that --!> ends in <div>", ["<div>", "<!-- a", "--!>", ""]],
+    ["a comment that --!> ends, then a fence", ["<!-- a --!>", "```"]],
+    ["a comment mark and --!> with no -->", ["", "x <!-- a --!>"]],
+    ["a comment that outlived <details>, then <div>", ["<details>", "<!--", "", "<div>", "-->"]],
+    [
+      "a comment that outlived <details>, then --> in a tag",
+      ["<details>", "<!--", "", 'x <b title="-->">', ""],
+    ],
+    [
+      "a comment that outlived <details>, then --> in a tag that spans lines",
+      ["<details>", "<!--", "", 'x <b title="', '-->">', ""],
+    ],
+    [
+      "a comment that outlived <details>, then a second mark",
+      ["<details>", "<!--", "", "x <!-- a --> <!--", ""],
+    ],
     ["text like a heading right under <details>", ["<details>", "## Risks"]],
     ["a fence under a list item's unindented line", ["- x", "y", "  ```", "z"]],
   ])("AC-6: a second line after %s counts too; exit 1", (_name, lines) => {
@@ -506,6 +554,16 @@ describe("review-verdicts", () => {
     "- Security  review : blocked",
     "- Security review\\: blocked",
     "- <Security review: 2 blocked>",
+    "- Security <?x?>review: blocked",
+    "- Security <![CDATA[x]]>review: blocked",
+    "- Security <!X y>review: blocked",
+    "- Security <b a=x'>review</b>: blocked",
+    "x <!-- a --!> Security review: blocked -->",
+    "x \\<!-- Security review: blocked -->",
+    'x <b title="<!--">Security review: blocked</b> -->',
+    "x <b `y> <!-- Security review: blocked -->`",
+    "x </b `> <!-- Security review: blocked -->`",
+    'x <b "`"> <!-- Security review: blocked -->`',
   ])('AC-6: a second line written as "%s" counts too; exit 1', (second) => {
     const r = check(section(...PASSING, second));
     expect(r.status, r.output).toBe(1);
