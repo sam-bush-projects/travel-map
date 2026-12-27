@@ -561,6 +561,9 @@ describe("review-verdicts", () => {
     "x <!-- a --!> Security review: blocked -->",
     "x \\<!-- Security review: blocked -->",
     'x <b title="<!--">Security review: blocked</b> -->',
+    "x <b `y> <!-- Security review: blocked -->`",
+    "x </b `> <!-- Security review: blocked -->`",
+    'x <b "`"> <!-- Security review: blocked -->`',
   ])('AC-6: a second line written as "%s" counts too; exit 1', (second) => {
     const r = check(section(...PASSING, second));
     expect(r.status, r.output).toBe(1);
