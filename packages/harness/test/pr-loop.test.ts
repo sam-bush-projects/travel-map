@@ -274,7 +274,7 @@ describe("pr-loop", () => {
     const contexts = ((checks["required_status_checks"] ?? []) as Array<{ context: string }>).map(
       (c) => c.context,
     );
-    expect(contexts).toEqual(["check"]);
+    expect(contexts).toEqual(["check", "pr-title"]);
     expect(checks["strict_required_status_checks_policy"]).toBe(true);
   });
 

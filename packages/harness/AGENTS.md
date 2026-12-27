@@ -72,7 +72,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/approval-rules.md` → `test/approval-rules.test.ts`, `test/pr-queue-docs.test.ts`, `test/vertical-slices.test.ts` (skills: `implement-spec`, `open-pr`; hook: `merge-guard`)
 - `docs/specs/grill-me.md` → `test/grill-me.test.ts`, `test/skills.test.ts` (skill: `grill-me`; template: `docs/briefs/_template.md`)
 - `docs/specs/context-budget.md` → `test/context-budget.test.ts` (checkers: `src/context-budget.ts`, `src/guardrails.ts`)
-- `docs/specs/commit-conventions.md` → `test/commit-subject.test.ts`, `test/skills.test.ts`, `test/retro-collect.test.ts` (script: `scripts/commit-subject.mjs`; hook: `commit-msg` in `package.json`; skill: `open-pr`)
+- `docs/specs/commit-conventions.md` → `test/commit-subject.test.ts`, `test/skills.test.ts`, `test/retro-collect.test.ts`, `test/pr-title-workflow.test.ts` (script: `scripts/commit-subject.mjs`; hook: `commit-msg` in `package.json`; skill: `open-pr`; workflow: `.github/workflows/pr-title.yml`)
 - `docs/specs/test-pyramid.md` → `test/testing-doc.test.ts`, `test/test-config.test.ts`, `test/ci.test.ts`
 - `docs/specs/evidence-based-recommendations.md` → `test/evidence.test.ts` (checker: `src/specs.ts`; files: `docs/evidence.md`, `docs/retros/_template.md`; skills: `write-spec`, `implement-spec`, `retro`; agents: `planner`, `reviewer`)
 

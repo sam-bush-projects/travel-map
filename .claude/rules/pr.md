@@ -4,7 +4,7 @@ paths:
   - "docs/github/**"
   - "docs/setup.md"
   - ".claude/skills/open-pr/SKILL.md"
-  - "scripts/{pr-conflicts,pr-queue,pr-spec-path,conflict-autofix,review-verdicts,pr-verdicts,security-paths}.mjs"
+  - "scripts/{pr-conflicts,pr-queue,pr-spec-path,conflict-autofix,review-verdicts,pr-verdicts,security-paths,commit-subject}.mjs"
   - "packages/harness/test/{pr-*,review-verdicts}.test.ts"
 ---
 
@@ -25,6 +25,7 @@ Review:
 Writing, fixing and merging:
 
 - **Template:** the `open-pr` skill writes the same headings as `.github/pull_request_template.md`.
+- **Title check:** `.github/workflows/pr-title.yml` runs `scripts/commit-subject.mjs --title` and is red when the title is not `<type>(<scope>): <summary>` (scope optional, 100 characters at most). Required. Editing the title runs it again. Spec: `docs/specs/commit-conventions.md`.
 - A draft PR can't be merged half-fixed, so an agent marks the PR draft while it fixes it (`open-pr` step 11).
 - Should-fix findings go under **Risks** where the human can read them (`open-pr` step 2). Unlisted, they were merged and needed a follow-up PR (job-alerts #41).
 - **A workflow that runs `main`'s copy of a script** (`pr-conflicts.yml`, for example) can't use an option that the same PR adds to that script: the run fails until the PR merges. Merge the script first, then the workflow that uses it. If one PR must have both, the workflow checks that `main`'s script has the option and skips with a notice if not, because `pnpm pr:queue` refuses a red run (ai-bootstrap #54 failed four times this way).
@@ -37,7 +38,7 @@ Conflicts:
 Repository settings:
 
 - **CODEOWNERS:** `.github/CODEOWNERS` requests the maintainer's review. Requested, not required.
-- **Ruleset:** `docs/github/ruleset-main.json` blocks deletion and force-push on `main`, requires a PR and requires `check` to pass on an up-to-date branch. The maintainer applies it once, by hand, with the command in `docs/setup.md`; agents never do.
+- **Ruleset:** `docs/github/ruleset-main.json` blocks deletion and force-push on `main`, requires a PR and requires `check` and `pr-title` to pass on an up-to-date branch. The maintainer applies it once, by hand, with the command in `docs/setup.md`; agents never do.
 - Every repository setting (ruleset, secret scanning, secrets, labels, workflow state, template flag) is a human step. Give the exact command and keep its row in `docs/setup.md` current. Apply the ruleset from the file, not the GitHub UI; to replace a UI-made one, `PUT` the file to `rulesets/<id>` (not while the queue is on: `docs/setup.md`, Merge queue notes).
 - A PR that adds or removes a language lists the CodeQL default-setup change under Risks, if code scanning is on: it is a repository setting, so a human makes it.
 - This repo was copied from `sam-bush-projects/ai-bootstrap` on 2026-12-25; its setup steps are in `docs/setup.md`.
@@ -46,5 +47,5 @@ Merge queue:
 
 - On in this repo since 2026-12-25, as a rule inside the `main` ruleset (`docs/setup.md`, Merge queue notes). An agent queues a PR only with `pnpm pr:queue <n>` (`scripts/pr-queue.mjs`), its own PR once every check is green, any other only when the human asked for that PR (`open-pr` step 13, which also lists what stops it).
 - If it is ever off, the maintainer can turn it on with `docs/github/ruleset-merge-queue.json` and must keep auto-merge allowed, which `pnpm pr:queue` needs (see `docs/setup.md`); only org-owned repos can use it. Never apply that file while the queue is on.
-- The queue re-runs required checks on a `merge_group` event. Every workflow behind a required check must also trigger on `merge_group`, or queued PRs wait forever. `ci.yml` has the trigger; for any other required workflow, merge the trigger in its own PR before the check is required.
+- The queue re-runs required checks on a `merge_group` event. Every workflow behind a required check must also trigger on `merge_group`, or queued PRs wait forever. `ci.yml` and `pr-title.yml` have the trigger; for any other required workflow, merge the trigger in its own PR before the check is required.
 - Queue a stacked PR only after its base has merged and GitHub has retargeted it to `main`.
