@@ -40,6 +40,9 @@
         "required_status_checks": [
           {
             "context": "check"
+          },
+          {
+            "context": "pr-title"
           }
         ],
         "do_not_enforce_on_create": false

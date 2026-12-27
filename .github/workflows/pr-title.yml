@@ -1,0 +1,30 @@
+name: pr-title
+
+# Red when the PR title is not `<type>(<scope>): <summary>`. Editing the title runs it again.
+# A required check in docs/github/ruleset-main.json, so it also runs on merge_group and passes.
+# Read-only token, no AI model, no install. Spec: docs/specs/commit-conventions.md.
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  merge_group:
+
+permissions:
+  contents: read
+
+jobs:
+  pr-title:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # v7 or later: this repository uses SHA-256 object IDs.
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # The title is untrusted text: it reaches the script only through env.
+      # A merge group has no title: the step is skipped and the job passes.
+      - name: Check the PR title
+        if: github.event_name != 'merge_group'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: node scripts/commit-subject.mjs --title "$PR_TITLE"

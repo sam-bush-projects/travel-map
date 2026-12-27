@@ -3,27 +3,29 @@
 Upstream: sam-bush-projects/ai-bootstrap
 Since: 2026-12-25
 
-| Template PR | Status  | Port | Notes                                                                                              |
-| ----------- | ------- | ---- | -------------------------------------------------------------------------------------------------- |
-| #90         | ported  |      | In the template copy.                                                                              |
-| #91         | ported  |      | In the template copy.                                                                              |
-| #93         | adapted | #8   | Bootstrap prompt left out; the note on five agents is in `refactor-step.md`, not `subagents.md`.   |
-| #100        | adapted | #8   | Fixes #93, so it ships with it (Sam, 2026-12-26). Bootstrap prompt left out.                       |
-| #95         | adapted | #9   | `AGENTS.md` trimmed to fit its caps. The PR template and `open-pr` gain only the `Refactor:` line. |
-| #94         | adapted | #12  | Slice 2 of `review-verdicts`. The note in `agent-queue.md` came in its own docs PR.                |
-| #102        | adapted | #12  | Ships with #94. Parser from job-alerts #179, plus comments on a bullet or in a quote.              |
-| #103        | ported  | #13  | Slice 4 of `review-verdicts`, its own PR: with #94 and #102 it passes the 600-line cap.            |
-| #96         | adapted | #15  | Slice 3 of `review-verdicts`. `pr-verdicts.mjs` unchanged: it already counts every second line.    |
-| #98         | skipped |      | Records the template's own AC-13 live check. Ours is pending in `docs/setup.md`.                   |
-| #99         | adapted | #16  | Bootstrap prompt, README and the template's own `pr-loop` AC-8 result left out.                    |
-| #118        | adapted | #31  | Fixes slice 2 of `review-verdicts`. Only three fixes: the rest of the parser came with #12.        |
-| #101        | adapted | #33  | AC-12 of `pr-loop`, same rules, this project's dates. Bootstrap prompt left out.                   |
-| #115        | adapted | #32  | Slice 1 of `evidence-based-recommendations`. The exempt list names this repo's own specs.          |
-| #116        | adapted | #34  | Slice 2 of `evidence-based-recommendations`. Only docs differ: handoff, `docs/evidence.md`.        |
-| #117        | adapted | #36  | Slice 3 of `evidence-based-recommendations`. `retro` step 1 also covers a retro with no measures.  |
-| #104        | adapted | #37  | Rules only, with no red-run exception. `retro-collect-accuracy` (spec only) comes with #106.       |
-| #105        | adapted | #38  | `setup-check` also gets a Slices table and no longer needs its two exemptions.                     |
-| #129        | adapted | #40  | Ported ahead of #106. Only the names of the other projects differ.                                 |
-| #106        | adapted | #42  | Also brings #104's `retro-collect-accuracy` spec, own numbers. Bootstrap prompt left out.          |
-| #107        | adapted | #43  | Docs only: our own AC-5 result of `retro-collect-accuracy` (PR 42), not the template's.            |
-| #108        | adapted | #44  | Slice 1 of `commit-conventions`. Code and tests unchanged; only docs are edited by hand.           |
+| Template PR | Status  | Port | Notes                                                                                                    |
+| ----------- | ------- | ---- | -------------------------------------------------------------------------------------------------------- |
+| #90         | ported  |      | In the template copy.                                                                                    |
+| #91         | ported  |      | In the template copy.                                                                                    |
+| #93         | adapted | #8   | Bootstrap prompt left out; the note on five agents is in `refactor-step.md`, not `subagents.md`.         |
+| #100        | adapted | #8   | Fixes #93, so it ships with it (Sam, 2026-12-26). Bootstrap prompt left out.                             |
+| #95         | adapted | #9   | `AGENTS.md` trimmed to fit its caps. The PR template and `open-pr` gain only the `Refactor:` line.       |
+| #94         | adapted | #12  | Slice 2 of `review-verdicts`. The note in `agent-queue.md` came in its own docs PR.                      |
+| #102        | adapted | #12  | Ships with #94. Parser from job-alerts #179, plus comments on a bullet or in a quote.                    |
+| #103        | ported  | #13  | Slice 4 of `review-verdicts`, its own PR: with #94 and #102 it passes the 600-line cap.                  |
+| #96         | adapted | #15  | Slice 3 of `review-verdicts`. `pr-verdicts.mjs` unchanged: it already counts every second line.          |
+| #98         | skipped |      | Records the template's own AC-13 live check. Ours is pending in `docs/setup.md`.                         |
+| #99         | adapted | #16  | Bootstrap prompt, README and the template's own `pr-loop` AC-8 result left out.                          |
+| #118        | adapted | #31  | Fixes slice 2 of `review-verdicts`. Only three fixes: the rest of the parser came with #12.              |
+| #101        | adapted | #33  | AC-12 of `pr-loop`, same rules, this project's dates. Bootstrap prompt left out.                         |
+| #115        | adapted | #32  | Slice 1 of `evidence-based-recommendations`. The exempt list names this repo's own specs.                |
+| #116        | adapted | #34  | Slice 2 of `evidence-based-recommendations`. Only docs differ: handoff, `docs/evidence.md`.              |
+| #117        | adapted | #36  | Slice 3 of `evidence-based-recommendations`. `retro` step 1 also covers a retro with no measures.        |
+| #104        | adapted | #37  | Rules only, with no red-run exception. `retro-collect-accuracy` (spec only) comes with #106.             |
+| #105        | adapted | #38  | `setup-check` also gets a Slices table and no longer needs its two exemptions.                           |
+| #129        | adapted | #40  | Ported ahead of #106. Only the names of the other projects differ.                                       |
+| #106        | adapted | #42  | Also brings #104's `retro-collect-accuracy` spec, own numbers. Bootstrap prompt left out.                |
+| #107        | adapted | #43  | Docs only: our own AC-5 result of `retro-collect-accuracy` (PR 42), not the template's.                  |
+| #108        | adapted | #44  | Slice 1 of `commit-conventions`. Code and tests unchanged; only docs are edited by hand.                 |
+| #109        | adapted |      | Slice 2 of `commit-conventions`. Workflow, ruleset file and tests unchanged; own ruleset id and handoff. |
+| #110        | pending |      | Its own docs PR, right after #109: the text of `pr-loop`.                                                |
