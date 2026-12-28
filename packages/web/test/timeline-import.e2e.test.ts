@@ -500,4 +500,112 @@ describe("timeline-import", () => {
     expect((await look(error)).max, "the error").toBeLessThan(DARK);
     await page.close();
   });
+
+  /** The export steps, as the dialog shows them. */
+  async function shownSteps(page: Page) {
+    const dialog = page.getByRole("dialog");
+    await expect.poll(() => dialog.isVisible()).toBe(true);
+    const text = await dialog.innerText();
+    expect(text).toMatch(/Timeline\.json/);
+    expect(text).toMatch(/location-history\.json/);
+    expect(text).toMatch(/Android/);
+    expect(text).toMatch(/iPhone/);
+    expect(text, "the promise").toMatch(
+      /stays on (this|your|the) (device|phone)|never leaves (this|your|the) (device|phone)/i,
+    );
+    const lists = dialog.getByRole("list");
+    expect(await lists.count()).toBe(2);
+    const [one, two] = (await lists.allInnerTexts()) as [string, string];
+    const [iphone, android] = /profile/i.test(one) ? [one, two] : [two, one];
+    expect(iphone).toMatch(
+      /profile[\s\S]*Settings[\s\S]*Personal content[\s\S]*Export Timeline data[\s\S]*Save to Files/i,
+    );
+    expect(iphone, "the newer name").toMatch(/Location (&|and) Privacy/i);
+    expect(android).toMatch(
+      /Settings[\s\S]*Location[\s\S]*Location services[\s\S]*Timeline[\s\S]*Export Timeline data[\s\S]*Continue[\s\S]*Save/i,
+    );
+    expect(text, "where else to look").toMatch(/search/i);
+    return dialog;
+  }
+
+  it.each([
+    [360, 640],
+    [1280, 720],
+  ])("AC-11: at %i px wide, shows the export steps for both phones", async (width, height) => {
+    const page = await site.browser.newPage({ viewport: { width, height } });
+    await page.goto(site.url);
+    await page
+      .getByRole("button", { name: "Use my Timeline", exact: true })
+      .click({ trial: true, timeout: 30_000 }); // no request is left in flight
+    await drawn(page);
+    const open = page.getByRole("button", { name: "How to get the file", exact: true });
+    const dialog = page.getByRole("dialog");
+    expect(await dialog.isVisible()).toBe(false);
+    const requests: string[] = [];
+    page.context().on("request", (request) => requests.push(request.url()));
+
+    await open.click({ timeout: 10_000 });
+    await shownSteps(page);
+    /** No sideways scroll, on the page or in the dialog, and the map keeps half the height. */
+    const fits = async () => {
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      expect((await mapBox(page)).height).toBeGreaterThanOrEqual(height / 2);
+    };
+    await fits();
+    expect(await dialog.evaluate((d) => d.scrollWidth - d.clientWidth)).toBeLessThanOrEqual(0);
+    expect((await open.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    const close = dialog.getByRole("button", { name: "Close", exact: true });
+    expect((await close.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    // A sandboxed page, such as the private preview, blocks forms.
+    expect(await page.locator("dialog form").count()).toBe(0);
+
+    await close.click();
+    await expect.poll(() => dialog.isVisible()).toBe(false);
+    await fits();
+    await open.click();
+    await expect.poll(() => dialog.isVisible()).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect.poll(() => dialog.isVisible()).toBe(false);
+
+    // On a short screen the dialog stays inside it, and scrolls to all that it holds.
+    await page.setViewportSize({ width, height: 320 });
+    await open.click();
+    const box = (await dialog.boundingBox())!;
+    expect(box.y).toBeGreaterThanOrEqual(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(320);
+    const last = dialog.getByRole("listitem").last();
+    await last.scrollIntoViewIfNeeded();
+    const seen = (await last.boundingBox())!;
+    expect(seen.y + seen.height).toBeLessThanOrEqual(320);
+    await close.click();
+    await expect.poll(() => dialog.isVisible()).toBe(false);
+
+    expect(requests.filter((url) => !/^(blob|data):/.test(url))).toEqual([]);
+    await page.close();
+  });
+
+  it.each(["before the map has loaded", "when the map can't be drawn"])(
+    "AC-11: the export steps open %s",
+    async (when) => {
+      const page = await site.browser.newPage();
+      if (when.startsWith("before")) {
+        // Never answered, so the map is never made.
+        await page.route("**/data/journey.json", () => {});
+      } else {
+        await page.addInitScript(() => {
+          HTMLCanvasElement.prototype.getContext = () => null;
+        });
+      }
+      await page.goto(site.url, { waitUntil: "domcontentloaded" });
+      if (!when.startsWith("before"))
+        await expect.poll(() => page.getByRole("alert").isVisible()).toBe(true);
+      await page
+        .getByRole("button", { name: "How to get the file", exact: true })
+        .click({ timeout: 10_000 });
+      const dialog = await shownSteps(page);
+      await dialog.getByRole("button", { name: "Close", exact: true }).click();
+      await expect.poll(() => dialog.isVisible()).toBe(false);
+      await page.close();
+    },
+  );
 });

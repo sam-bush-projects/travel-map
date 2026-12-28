@@ -50,7 +50,7 @@
           sans-serif;
       }
       #import p {
-        flex: 1 1 12em;
+        flex: 1 1 20em; /* on a phone, a row of its own above the buttons */
         margin: 0;
       }
       #controls {
@@ -67,13 +67,15 @@
           16px/1.5 system-ui,
           sans-serif;
       }
-      #import button {
+      #import button,
+      #steps button {
         min-height: 48px;
         padding: 0 12px;
         font: inherit;
       }
       #controls button,
-      #import button {
+      #import button,
+      #steps button {
         border: 1px solid #ffa93d;
         border-radius: 8px;
         background: #141a30;
@@ -97,7 +99,8 @@
         cursor: pointer;
       }
       #controls :focus-visible,
-      #import :focus-visible {
+      #import :focus-visible,
+      #steps button:focus-visible {
         outline: 2px solid #fff5e0;
         outline-offset: 2px;
       }
@@ -112,6 +115,35 @@
         text-align: right;
         white-space: nowrap;
         font-variant-numeric: tabular-nums;
+      }
+      /* The browser keeps a modal dialog inside the screen, and scrolls it. */
+      #steps {
+        box-sizing: border-box;
+        width: min(32rem, 100% - 32px);
+        padding: 16px;
+        border: 1px solid #ffa93d;
+        border-radius: 8px;
+        background: #141a30;
+        color: #fff5e0;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      #steps::backdrop {
+        background: rgb(8 11 24 / 0.7);
+      }
+      #steps h2,
+      #steps h3 {
+        margin: 0;
+        font-size: 1em;
+      }
+      #steps h2 {
+        font-size: 1.25em;
+        outline: none; /* focused only so that the dialog opens at its top */
+      }
+      #steps ol {
+        margin: 4px 0 16px;
+        padding-left: 1.5em;
       }
       .fps {
         position: fixed;
@@ -155,8 +187,35 @@
         Your file stays on this device. Reloading or changing map forgets it.
       </p>
       <button type="button" disabled>Use my Timeline</button>
+      <button type="button" id="how">How to get the file</button>
       <input type="file" accept=".json,application/json" hidden />
     </div>
+    <dialog id="steps" aria-labelledby="steps-title">
+      <h2 id="steps-title" tabindex="-1" autofocus>How to get the file</h2>
+      <p>
+        Open this page on the phone that has your Timeline. Your file stays on this device: the page
+        reads it here and never uploads it.
+      </p>
+      <h3>Android phone</h3>
+      <ol>
+        <li>Open the phone's Settings app.</li>
+        <li>
+          Tap Location, then Location services, then Timeline. If you don't see it, search Settings
+          for "Timeline".
+        </li>
+        <li>Tap Export Timeline data.</li>
+        <li>Tap Continue, then Save. The file is called Timeline.json.</li>
+      </ol>
+      <h3>iPhone</h3>
+      <ol>
+        <li>Open Google Maps and tap your profile picture.</li>
+        <li>Tap Settings, then Personal content. Some phones call it Location &amp; Privacy.</li>
+        <li>Tap Export Timeline data.</li>
+        <li>Tap Save to Files. The file is called location-history.json.</li>
+      </ol>
+      <p>Then close this and tap "Use my Timeline".</p>
+      <button type="button">Close</button>
+    </dialog>
     <fieldset id="controls" disabled>
       <button type="button" aria-label="Play">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
