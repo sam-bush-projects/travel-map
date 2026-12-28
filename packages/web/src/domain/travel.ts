@@ -1,3 +1,5 @@
+import { thinned, withoutErrors, withPlaces } from "./cleaning.js";
+import type { Place } from "./geo.js";
 import type { Region } from "./regions.js";
 import type { Journey, Point } from "./replay.js";
 
@@ -11,6 +13,8 @@ const QUARTER_HOUR = 900_000;
 export function inRegion(journey: Journey, { bounds, timeZone }: Region) {
   const [west, south, east, north] = bounds;
   const dates = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone });
+  const inside = ({ lon, lat }: Place) =>
+    lon >= west && lon <= east && lat >= south && lat <= north;
   const points: Point[] = [];
   const [days, allDays] = [new Set<string>(), new Set<string>()];
   let quarter = NaN;
@@ -20,10 +24,19 @@ export function inRegion(journey: Journey, { bounds, timeZone }: Region) {
     const now = Math.floor(point.time / QUARTER_HOUR);
     if (now !== quarter) [quarter, day] = [now, dates.format(point.time)];
     allDays.add(day);
-    const { lon, lat } = point;
-    if (lon < west || lon > east || lat < south || lat > north) continue;
+    if (!inside(point)) continue;
     points.push(point);
     days.add(day);
   }
-  return { journey: { ...journey, points }, days: days.size, allDays: allDays.size };
+  const stops = journey.stops.filter(inside);
+  return { journey: { points, stops }, days: days.size, allDays: allDays.size };
+}
+
+/**
+ * A file's travel in a region, cleaned and ready to replay, with the days as `inRegion()` counts
+ * them. Errors go first, so that a far one adds no day, and stops before thinning keeps their points.
+ */
+export function travelIn(journey: Journey, region: Region) {
+  const found = inRegion(withoutErrors(journey), region);
+  return { ...found, journey: thinned(withPlaces(found.journey)) };
 }

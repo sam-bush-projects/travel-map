@@ -1,7 +1,7 @@
 import { REGIONS, type Region } from "./domain/regions.js";
 import type { Journey } from "./domain/replay.js";
 import { readTimeline } from "./domain/timeline-file.js";
-import { inRegion } from "./domain/travel.js";
+import { travelIn } from "./domain/travel.js";
 
 const UNOPENED = "This file could not be opened. Choose it again.";
 
@@ -31,9 +31,9 @@ export function fileChooser(region: Region, chosen: (journey: Journey) => void, 
       // These words are fixed: the page never quotes the file.
       return `${(error as Error).message} ${showing}`;
     }
-    const { journey, days, allDays } = inRegion(found.journey, region);
+    const { journey, days, allDays } = travelIn(found.journey, region);
     if (!days) {
-      const elsewhere = REGIONS.filter((r) => r !== region && inRegion(found.journey, r).days);
+      const elsewhere = REGIONS.filter((r) => r !== region && travelIn(found.journey, r).days);
       const names = elsewhere.map((r) => `the ${r.name} map`).join(" and ");
       const why = names
         ? `Your file has no travel on the ${region.name} map, but has some on ${names}. Choose it again there.`

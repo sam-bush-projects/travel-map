@@ -43,10 +43,21 @@ Detail added 2026-12-27 by the main session, before the tests.
 
 **Slice 3**
 
-- Order: read, clean, keep the region, thin, make stops.
-- Thinning is Douglas-Peucker with a stack. It never makes a leg over `JUMP_KM`, and it keeps the ends of stays.
-- `overlay.ts`: going forward, add only the new legs to the mask.
-- Check the `semanticType` values for home and work first.
+Detail added 2026-12-28 by the main session, before the tests.
+
+- Order in `travelIn()` (`travel.ts`), after `import.ts` has read the file: drop GPS errors, keep the region, make stops, thin. Errors go first, so that one far away adds no day. Stops go before thinning, because thinning keeps their points.
+- `rules.ts`: `ERROR_KMH` 1,000, `ERROR_KM` 50, `THIN_KM` 0.5, `STOP_HOURS` 3, `STOP_KM` 1.
+- `readTimeline()` now puts every top-level visit in `journey.stops`, short ones too, labelled "Home", "Work" or "". `semanticType` has no official list of values: public readers show `HOME`, `WORK`, `INFERRED_HOME`, `TYPE_HOME` and "Home". So take the last word, in any case: `home` or `work`.
+- `inRegion()` keeps only the stops inside the bounds, as it does the points.
+- New `src/domain/cleaning.ts`, three functions, each from a journey to a journey:
+  - `withoutErrors()`: one pass, comparing each point with the last point kept and the next one, so that errors that alternate with good points don't take the good ones with them. The first and last points stay. Two points at one place and one time are no speed at all. Distances are great-circle (a new `kmBetween()` in `geo.ts`): `kmToLeg()` is only good for tens of km, and wrong across the date line.
+  - `withPlaces()`: stops become one per place, from visits of `STOP_HOURS` or more. A visit within `STOP_KM` of a place found earlier joins it. The place keeps its first visit's position and times, and the first label that any of its long visits has.
+  - `thinned()`: Douglas-Peucker with a stack, measured with `kmToLeg()`. It always keeps the first and last point, both ends of a jump, both ends of each stay (`STOP_HOURS` within `STAY_KM`), the points at a stop's start and end, and every 1,000th point (so that the work can't grow with the square of the length). A piece that is close enough but over `JUMP_KM` long, or `STAY_HOURS` or more in time, is split at its middle: the replay would make it a jump or shorten it.
+- `overlay.ts`: when the second goes forward, add to the mask only the legs that end after the last masked second and start by now, and don't clear it. Going back, clear it and draw from the start. WebGL 2 has no first instance, so move the attribute pointers' offset. The trail is still drawn whole.
+- AC-7 tests: one error far away is dropped; a real flight there and back stays, each way; errors that alternate with good points; an error at a place more than 50 km from only one side stays (it is a journey); a flight across the date line with one point at the far end stays.
+- AC-8 tests: ten years of made-up daily travel (about 50 points a day, on a winding road, with nights at home), checked against every dropped point; no new jump; no new leg of `STAY_HOURS` or more on a straight road of hourly points; ends of a 5-hour stay on a straight road are kept; 300,000 points thinned in a few seconds. Compare dropped points only with the leg that spans them in time, so that the test stays quick.
+- AC-9 tests: the criterion's own case, through `readTimeline()`; each `semanticType` spelling; a stop outside the region is left out; a home visit joining an unlabelled place names it.
+- Browser tests, named after their criteria: a file with an error, a long visit and a home visit shows "Home" and no path at the error (AC-9). A guard on existing behaviour, allowed to pass at once: the clearing after many small steps forward looks the same as after one seek to the same second, and going back brings the dark back (AC-8).
 
 **Slice 4**
 
@@ -61,7 +72,7 @@ Detail added 2026-12-27 by the main session, before the tests.
 
 - Slice 1, wide context: it changes nine source files. The replay is built around one timeline that the map, icons and controls share, and AC-2 needs all of them to change journey together. The lost-graphics fix is here because AC-2's test loses the graphics after a file is chosen.
 - Slice 2, over the size target: more than half of its lines are tests. It is one concern, what the page says about a file it can't fully replay, and that is why it is wide too: the reader, the region, the clock and the words all have a part in it. Slice 1's follow-ups are here because they decide whether a failure is blamed on the file.
-- Slice 3, three rules: one pipeline with one result, a real history that looks right.
+- Slice 3, three rules, and over the size target: one pipeline with one result, a real history that looks right. More than half of its lines are tests. The mask change is here because a long history is what makes redrawing it every frame slow. It is wide, with eight source files: the visits come from the reader, the cut from the region, and the cleaning from its own file, each with a few lines.
 - Slice 4, two intents: both are small, and AC-12 needs both.
 
 **Open for slice 4:** AC-12 needs exact steps: how the private preview page is made, and how its frame counter is on, as a private link can't pass `?fps=1`.
@@ -71,15 +82,15 @@ Detail added 2026-12-27 by the main session, before the tests.
 | #   | State       | Branch                         | PR  |
 | --- | ----------- | ------------------------------ | --- |
 | 1   | merged      | `claude/project-thread-relm0y` | #69 |
-| 2   | in review   | `claude/project-thread-yubqcl` |     |
-| 3   | not started |                                |     |
+| 2   | merged      | `claude/project-thread-yubqcl` | #70 |
+| 3   | in review   | `claude/project-thread-ie9mv5` |     |
 | 4   | not started |                                |     |
 
 ## Next session
 
-Start line: `Build slice 3 of docs/specs/timeline-import.md`, in a new session from latest main, once slice 2 is merged.
+Start line: `Build slice 4 of docs/specs/timeline-import.md`, in a new session from latest main, once slice 3 is merged.
 
-Now: branch `claude/project-thread-yubqcl`, uncommitted none once the slice 2 PR is open, last `pnpm check` passed, next action queue the slice 2 PR once every check is green.
+Now: branch `claude/project-thread-ie9mv5`, uncommitted none once the slice 3 PR is open, last `pnpm check` passed, next action queue the slice 3 PR once every check is green.
 
 Read: this file, the spec and `packages/web/AGENTS.md`.
 
@@ -92,6 +103,8 @@ Lessons:
 - Chrome logs a `willReadFrequently` warning that comes from `brightness()` in `test/page.ts`, not from the site.
 - After the page is held up, Chrome may stamp the next frame with a time from before the work ended. `restartClock()` in `controls.ts` allows for it.
 - MapLibre keeps a custom layer whose `onAdd` threw, and goes on calling it.
-- With no travel in this region, `import.ts` works out the whole day count again for each other region, only to see whether it is above 0. Slice 3 can ask that more cheaply if long files need it.
+- With no travel in this region, `import.ts` works out the whole day count again for each other region, only to see whether it is above 0.
+- The clearing mask keeps the highest value of each pixel, and is only added to going forward. A part-drawn leg must therefore round as the whole leg does: the shader draws every leg with its whole quad and segment.
+- Unnamed stops show an icon with no words. Only "Home" and "Work" have a name, whatever the spelling in `semanticType`. AC-12 is the first look at a real file's spelling.
 - `test/made-up-timeline.ts` builds Android files in a test. Slice 4 can give it an iPhone twin.
 - The machine's own Node may be older than `.nvmrc`. Put the right one first on `PATH` before starting any agent.

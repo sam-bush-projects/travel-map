@@ -16,3 +16,13 @@ export const STAY_KM = 0.5;
 export const STAY_HOURS = 24;
 /** A stay, a jump or a leg as long as a stay takes at most this long in the replay. */
 export const STAY_SECONDS = 1;
+/** A point is a GPS error when both its legs are faster than this, */
+export const ERROR_KMH = 1000;
+/** and the points on either side are no further apart than this. */
+export const ERROR_KM = 50;
+/** Thinning drops a point only if the path stays this close to it. */
+export const THIN_KM = 0.5;
+/** A visit this long gives its place an icon. */
+export const STOP_HOURS = 3;
+/** Places this close share one icon. */
+export const STOP_KM = 1;

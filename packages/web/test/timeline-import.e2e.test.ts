@@ -6,7 +6,14 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { kmToLeg } from "../src/domain/geo.js";
 import type { Journey } from "../src/domain/replay.js";
 import { openSite } from "./browser.js";
-import { android, ELSEWHERE, HOME_JAPAN, HOME_UTAH, path } from "./made-up-timeline.js";
+import {
+  android,
+  ELSEWHERE,
+  HOME_JAPAN,
+  HOME_UTAH,
+  path,
+  visit as stay,
+} from "./made-up-timeline.js";
 import {
   brightness,
   DARK,
@@ -18,6 +25,7 @@ import {
   LIT,
   mapBox,
   offLeg,
+  picture,
   type Handle,
 } from "./page.js";
 
@@ -407,6 +415,89 @@ describe("timeline-import", () => {
         await new Promise((done) => void (map.once("render", done), map.triggerRepaint()));
     });
     expect(problems).toEqual([]);
+    await page.close();
+  });
+
+  it("AC-8: clearing built in small steps looks like one seek, and going back darkens", async () => {
+    const page = await site.browser.newPage();
+    await page.goto(site.url);
+    await drawn(page);
+    await hideNames(page);
+    const slider = page.getByRole("slider", { name: "Replay position" });
+    const shown = async (second: number) => {
+      await slider.fill(String(second));
+      await drawn(page);
+      return picture(page);
+    };
+    const [start, once] = [await shown(0), await shown(45)];
+    expect(once).not.toBe(start);
+    expect(await shown(0), "dark again").toBe(start);
+    await page.evaluate(async () => {
+      const { map } = (globalThis as Handle).travelMap!;
+      const input = document.querySelector<HTMLInputElement>("#controls input")!;
+      for (let step = 1; step <= 90; step++) {
+        input.value = String(step / 2);
+        const painted = new Promise((done) => void map.once("render", done));
+        input.dispatchEvent(new Event("input"));
+        await painted;
+      }
+    });
+    await drawn(page);
+    expect(await picture(page)).toBe(once);
+    await page.close();
+  });
+
+  it("AC-9: shows Home and a long visit's icon, and no path at a GPS error", async () => {
+    const page = await site.browser.newPage();
+    const { choose } = await visit(page, site.url);
+    const north = (lat: number) => ({ lon: -112, lat });
+    const error = { lon: -110.5, lat: 40.5 };
+    const drive = [north(39.1), north(39.12), error, north(39.14), north(39.16)];
+    const minute = (i: number) => `2019-03-01T18:0${i}:00Z`;
+    await choose(
+      android(
+        stay("2019-03-01T08:00:00Z", 8, north(39.1), "INFERRED_HOME"),
+        {
+          startTime: minute(0),
+          endTime: minute(4),
+          timelinePath: drive.map(({ lat, lon }, i) => ({
+            point: `${lat}°, ${lon}°`,
+            time: minute(i),
+          })),
+        },
+        stay("2019-03-01T19:00:00Z", 5, north(39.3)),
+        stay("2019-03-02T01:00:00Z", 1, north(39.5)),
+      ),
+    );
+    await page.getByRole("slider", { name: "Replay position" }).fill("60");
+    const stops = () =>
+      page.evaluate(async () => {
+        const { map } = (globalThis as Handle).travelMap!;
+        const data = await map.getSource<GeoJSONSource>("icons")!.getData();
+        const { features } = data as { features: { properties: Record<string, string> }[] };
+        return features
+          .filter((f) => f.properties.kind === "stop")
+          .map((f) => f.properties.name)
+          .sort();
+      });
+    await expect.poll(stops).toEqual(["", "Home"]);
+    await drawn(page);
+    await hideNames(page);
+    const around = (at: { lon: number; lat: number }) =>
+      [-0.03, 0, 0.03].flatMap((x) =>
+        [-0.02, 0.02].map((y) => ({ lon: at.lon + x, lat: at.lat + y })),
+      );
+    const look = async (at: { lon: number; lat: number }) => {
+      await page.evaluate(
+        ({ lon, lat }) =>
+          void (globalThis as Handle).travelMap!.map.jumpTo({ center: [lon, lat], zoom: 9 }),
+        at,
+      );
+      await drawn(page);
+      return brightness(page, around(at));
+    };
+    expect((await look(north(39.12))).min, "the drive").toBeGreaterThan(LIT);
+    expect((await look(error)).max, "the error").toBeLessThan(DARK);
     await page.close();
   });
 });

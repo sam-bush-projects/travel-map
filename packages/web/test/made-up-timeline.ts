@@ -21,3 +21,15 @@ export function path(start: string, from: Place, hours = 3) {
 }
 
 export const android = (...semanticSegments: unknown[]) => JSON.stringify({ semanticSegments });
+
+/** A visit entry: this many hours at a place from `start`, of the kind the file says it is. */
+export function visit(start: string, hours: number, at: Place, semanticType?: string, level = 0) {
+  return {
+    startTime: start,
+    endTime: new Date(Date.parse(start) + hours * 3_600_000).toISOString(),
+    visit: {
+      hierarchyLevel: level,
+      topCandidate: { semanticType, placeLocation: { latLng: `${at.lat}°, ${at.lon}°` } },
+    },
+  };
+}
