@@ -36,7 +36,7 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - The shader repeats `clearness()` with `smoothstep`, and the path interpolation from `positionAt()`. Change both sides.
 - The drawn clearing uses one km scale for the whole map, so it differs from `clearnessAt()` by up to about 4% in the far north and south of Utah, and 9% of Japan.
 - The jump and cut rules are in `legsOf()` in `replay.ts`: clearing, landmarks and the overlay all use it.
-- The demo journeys are timed by `buildTimeline()`, a visitor's file by `pace()`. It takes a cleaned journey and cleans nothing.
+- The demo journeys are timed by `buildTimeline()`, a visitor's file by `pace()`. It takes a cleaned journey and cleans nothing. A trip's rest is its last point repeated, so two points can share a time.
 - The replay second lives in `controls.ts`. Move it only with `seek()`, so position, icons, slider, date and map stay together.
 - The clock adds up time between animation frames, and starts afresh when the tab is hidden or shown.
 - An unlit icon has an empty name. Hiding it by opacity would still push town names off the map.

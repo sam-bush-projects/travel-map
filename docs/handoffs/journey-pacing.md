@@ -47,16 +47,16 @@ Until slice 2: every gap over 50 km is a break, trips end without a rest, and a 
 
 ## Slices
 
-| #   | State       | Branch                         | PR  |
-| --- | ----------- | ------------------------------ | --- |
-| 1   | in review   | `claude/project-thread-relm0y` |     |
-| 2   | not started |                                |     |
+| #   | State     | Branch                         | PR  |
+| --- | --------- | ------------------------------ | --- |
+| 1   | merged    | `claude/project-thread-relm0y` | #74 |
+| 2   | in review | `claude/project-thread-relm0y` |     |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/journey-pacing.md`, in a new session from latest main, once slice 1 is merged.
+Start line: `Mark docs/specs/journey-pacing.md as implemented`, in a new session from latest main, once slice 2 is merged.
 
-Now: branch `claude/project-thread-relm0y`, uncommitted none once the slice 1 PR is open, last `pnpm check` passed, next action queue the slice 1 PR once every check is green.
+Now: branch `claude/project-thread-relm0y`, uncommitted none once the slice 2 PR is open, last `pnpm check` passed, next action queue the slice 2 PR once every check is green.
 
 Read: this file, the spec and `packages/web/AGENTS.md`.
 
@@ -65,3 +65,4 @@ Lessons:
 - Out and back within 25 km of path counts as new both ways, as the spec says. So in tests a routine day needs less than 8 km in all, the way back and the night's gap included.
 - `cut` is on the point after a break, at the same second as the point before. A rest adds to the second of the point before it.
 - A lone point between two breaks has no leg, so it is not in the replay.
+- A rest repeats a point at a later second, so its two ends share a time. `along()` must give that time exactly, or the date goes back by a hair.

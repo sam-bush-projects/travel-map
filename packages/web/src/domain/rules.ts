@@ -45,5 +45,14 @@ export const LEAD_KM = 15;
 export const TRIP_KM = 5;
 /** or more than this many hours later. */
 export const TRIP_HOURS = 36;
+/** A gap longer than a jump is a drive when it is no longer than this, */
+export const DRIVE_KM = 150;
+/** and its speed is between these. Any other such gap is a break. */
+export const DRIVE_MIN_KMH = 25;
+export const DRIVE_MAX_KMH = 170;
+/** The path rests this long at the end of each trip, */
+export const REST_SECONDS = 0.35;
+/** but all rests together take at most this long. */
+export const RESTS_SECONDS = 12;
 /** Legs are judged in pieces no longer than this. */
 export const STEP_KM = 2;

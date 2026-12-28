@@ -9,10 +9,10 @@ type Node = Timeline["points"][number];
 const secondAt = (a: Node, b: Node, t: number) => Math.min(b.at, a.at + (b.at - a.at) * t);
 
 /** When the path reaches the stop's start time. */
-export function stopLitFrom({ points }: Timeline, { start }: Stop): number {
+export function stopLitFrom({ points, stopsBy = Infinity }: Timeline, { start }: Stop): number {
   const next = points.findIndex((p) => p.time >= start);
   const [a, b] = [points[next - 1], points[next]];
-  if (!b) return Infinity;
+  if (!b) return stopsBy;
   return a ? secondAt(a, b, (start - a.time) / (b.time - a.time)) : 0;
 }
 
