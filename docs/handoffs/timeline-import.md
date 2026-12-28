@@ -28,9 +28,18 @@ Reviewed 2026-12-27 by the main session. Paths are under `packages/web/`. Unit t
 
 **Slice 2**
 
-- `src/domain/travel.ts`: `inRegion()` and day counts. A day of travel is a date in the region's time zone with at least one point. `regions.ts` exports its list and plain names.
+Detail added 2026-12-27 by the main session, before the tests.
+
+- `src/domain/regions.ts`: a `name` on each region ("Utah", "Japan"), and an exported `REGIONS` list.
+- `src/domain/travel.ts`: `inRegion(journey, region)` returns `{ journey, days, allDays }`: only the points inside `region.bounds`, the days with a point inside, and the days with any point. A day of travel is a date in the region's time zone with at least one point. The journey may have no points. Format a date only when the time leaves the quarter hour of the point before: 300,000 calls to `Intl` are slow.
 - `replay.ts`: cap any leg of `STAY_HOURS` or more. Today only stays and jumps are capped, so ten days outside Utah that end 20 km from where they began would take most of the replay.
-- Three refusals. Each refused fixture holds a marker word, to prove that no message quotes it. After a refusal, restart the frame clock.
+- `timeline-file.ts`: `readTimeline()` keeps its signature and throws one of three fixed messages, each saying why and what to do: not JSON; an older Takeout file (a root `locations` or `timelineObjects`); no travel that can be read (anything else, an iPhone file included until slice 4).
+- `import.ts`: shows the message, then whose travel is on the map. After a good read: "Your travel: 12 of 340 days are on this map.", then the skipped count. With no day in this region, the page says so and names each other region that has travel, or says there is none on either map. The words that stay beside the button get shorter.
+- After a file that isn't replayed, the frame clock restarts, so the time spent reading isn't added to the replay.
+- Slice 1's two follow-ups: a failure while swapping journeys goes to `show()` with the fixed WebGL words, never to the file's message; the overlay's `onRemove`, `prerender` and `render` do nothing when its setup never finished; once `show()` has run, the button stays off, also when a file was being read.
+- AC-4 tests: `inRegion()` on a file with travel in Utah, in Japan and elsewhere; a day with points inside and outside counts once in each; days follow the region's time zone; a 10-day gap that ends 20 km away takes at most `STAY_SECONDS`.
+- AC-5 tests: each refused text holds a marker word that no message contains.
+- AC-6 tests, at 360 and 1280 px wide: each refusal, travel only in the other region (from both pages), travel in neither, and a partly inside file. The earlier replay is still playing, reading adds no leap (slow `JSON.parse` down in the page), the page never scrolls sideways, and at 360 by 640 px the map keeps at least half the height. A swap whose drawing fails shows the alert, doesn't blame the file and leaves the button off.
 
 **Slice 3**
 
@@ -51,6 +60,7 @@ Reviewed 2026-12-27 by the main session. Paths are under `packages/web/`. Unit t
 **Why slices with a size sign stay whole** (`docs/specs/README.md`, Size signs)
 
 - Slice 1, wide context: it changes nine source files. The replay is built around one timeline that the map, icons and controls share, and AC-2 needs all of them to change journey together. The lost-graphics fix is here because AC-2's test loses the graphics after a file is chosen.
+- Slice 2, over the size target: more than half of its lines are tests. It is one concern, what the page says about a file it can't fully replay, and that is why it is wide too: the reader, the region, the clock and the words all have a part in it. Slice 1's follow-ups are here because they decide whether a failure is blamed on the file.
 - Slice 3, three rules: one pipeline with one result, a real history that looks right.
 - Slice 4, two intents: both are small, and AC-12 needs both.
 
@@ -60,16 +70,16 @@ Reviewed 2026-12-27 by the main session. Paths are under `packages/web/`. Unit t
 
 | #   | State       | Branch                         | PR  |
 | --- | ----------- | ------------------------------ | --- |
-| 1   | in review   | `claude/project-thread-relm0y` |     |
-| 2   | not started |                                |     |
+| 1   | merged      | `claude/project-thread-relm0y` | #69 |
+| 2   | in review   | `claude/project-thread-yubqcl` |     |
 | 3   | not started |                                |     |
 | 4   | not started |                                |     |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/timeline-import.md`, in a new session from latest main, once slice 1 is merged.
+Start line: `Build slice 3 of docs/specs/timeline-import.md`, in a new session from latest main, once slice 2 is merged.
 
-Now: branch `claude/project-thread-relm0y`, uncommitted none once the slice 1 PR is open, last `pnpm check` passed, next action mark the slice 1 PR ready and queue it once every check is green (CI fix round 2 of 2 done).
+Now: branch `claude/project-thread-yubqcl`, uncommitted none once the slice 2 PR is open, last `pnpm check` passed, next action queue the slice 2 PR once every check is green.
 
 Read: this file, the spec and `packages/web/AGENTS.md`.
 
@@ -80,5 +90,8 @@ Lessons:
 - CI runs `pnpm check` in a copy of the repo with no `.git` (`packages/harness/test/check.e2e.test.ts`). A test that needs git makes its own repo.
 - `brightness()` can take over a second on a CI runner. To try a browser test on a slow machine, pin it to one busy core with `taskset`.
 - Chrome logs a `willReadFrequently` warning that comes from `brightness()` in `test/page.ts`, not from the site.
-- `src/import.ts` has one refusal message, and leaves the earlier replay running. Slice 2 splits it.
-- The words beside the button take six lines at 360 px. Shorten them when slice 2 adds more.
+- After the page is held up, Chrome may stamp the next frame with a time from before the work ended. `restartClock()` in `controls.ts` allows for it.
+- MapLibre keeps a custom layer whose `onAdd` threw, and goes on calling it.
+- With no travel in this region, `import.ts` works out the whole day count again for each other region, only to see whether it is above 0. Slice 3 can ask that more cheaply if long files need it.
+- `test/made-up-timeline.ts` builds Android files in a test. Slice 4 can give it an iPhone twin.
+- The machine's own Node may be older than `.nvmrc`. Put the right one first on `PATH` before starting any agent.

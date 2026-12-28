@@ -14,5 +14,5 @@ export const JUMP_KM = 50;
 export const STAY_KM = 0.5;
 /** A shorter stay than this is ordinary travel: only days with no travel are shortened. */
 export const STAY_HOURS = 24;
-/** A stay or a jump takes at most this long in the replay. */
+/** A stay, a jump or a leg as long as a stay takes at most this long in the replay. */
 export const STAY_SECONDS = 1;

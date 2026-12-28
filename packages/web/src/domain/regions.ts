@@ -4,6 +4,8 @@ import { JAPAN_KM, UTAH_KM, type Distances } from "./rules.js";
 
 export type Region = {
   id: string;
+  /** What a visitor calls it. */
+  name: string;
   title: string;
   /** Where the region's data files are, from the site's root. */
   folder: string;
@@ -24,6 +26,7 @@ export type Region = {
 
 const UTAH: Region = {
   id: "utah",
+  name: "Utah",
   title: "travel-map: a replay across Utah",
   folder: "data/",
   bounds: [-114.1, 36.95, -109.0, 42.05],
@@ -37,6 +40,7 @@ const UTAH: Region = {
 
 const JAPAN: Region = {
   id: "japan",
+  name: "Japan",
   title: "travel-map: a replay across Japan",
   folder: "data/japan/",
   bounds: [128.6, 30.9, 146.0, 45.6],
@@ -47,6 +51,8 @@ const JAPAN: Region = {
   sea: true,
   files: ["state", "parks", "water", "roads", "rail", "towns", "landmarks"],
 };
+
+export const REGIONS = [UTAH, JAPAN];
 
 /** The region a page address names, from its query string. Utah when it names no other. */
 export function regionFrom(search: string): Region {

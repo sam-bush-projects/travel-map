@@ -76,11 +76,12 @@ export function replayControls(
 
   function frame(now: number) {
     if (last !== undefined) {
-      counter?.add(now - last);
-      seek(Math.min(REPLAY_SECONDS, second + (now - last) / 1000));
+      const gap = Math.max(0, now - last);
+      counter?.add(gap);
+      seek(Math.min(REPLAY_SECONDS, second + gap / 1000));
       if (second === REPLAY_SECONDS) return pause();
     }
-    last = now;
+    last = Math.max(now, last ?? now);
     request = requestAnimationFrame(frame);
   }
 
@@ -112,6 +113,11 @@ export function replayControls(
 
   return {
     second: () => second,
+    /**
+     * For after work that held the page up: that time is not part of the replay. The next frame
+     * may be stamped with a time from before the work ended.
+     */
+    restartClock: () => void (last = performance.now()),
     /** Starts over with another journey, once the map is ready. */
     load(next: Timeline) {
       pause();

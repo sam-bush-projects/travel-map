@@ -1,36 +1,62 @@
+import { REGIONS, type Region } from "./domain/regions.js";
 import type { Journey } from "./domain/replay.js";
 import { readTimeline } from "./domain/timeline-file.js";
+import { inRegion } from "./domain/travel.js";
 
-const REFUSED =
-  "This file could not be used. Choose the Timeline.json file exported from Google Maps on an Android phone.";
+const UNOPENED = "This file could not be opened. Choose it again.";
 
 /**
  * The button that reads a visitor's Timeline file, here in the browser, and the words about it.
- * Nothing from the file is stored or logged. `chosen` puts its journey on the map.
+ * Nothing from the file is stored or logged. `chosen` puts its travel in the region on the map,
+ * and `done` is called as soon as a file has been dealt with, whether or not it was.
  */
-export function fileChooser(chosen: (journey: Journey) => void) {
+export function fileChooser(region: Region, chosen: (journey: Journey) => void, done: () => void) {
   const row = document.querySelector<HTMLElement>("#import")!;
   const button = row.querySelector("button")!;
   const input = row.querySelector("input")!;
   const status = row.querySelector<HTMLElement>('[role="status"]')!;
   let showing = status.textContent; // whose travel is on the map
+  let off = false; // for good: there is no replay
+
+  /** Puts the file's travel on the map, if it can. Returns what to say about it. */
+  async function use(file: File): Promise<string> {
+    let found: ReturnType<typeof readTimeline>;
+    try {
+      const text = await file.text().catch(() => {
+        throw new Error(UNOPENED);
+      });
+      if (off) return "";
+      found = readTimeline(text);
+    } catch (error) {
+      // These words are fixed: the page never quotes the file.
+      return `${(error as Error).message} ${showing}`;
+    }
+    const { journey, days, allDays } = inRegion(found.journey, region);
+    if (!days) {
+      const elsewhere = REGIONS.filter((r) => r !== region && inRegion(found.journey, r).days);
+      const names = elsewhere.map((r) => `the ${r.name} map`).join(" and ");
+      const why = names
+        ? `Your file has no travel on the ${region.name} map, but has some on ${names}. Choose it again there.`
+        : `Your file has no travel on either map: ${REGIONS.map((r) => r.name).join(" or ")}.`;
+      return `${why} ${showing}`;
+    }
+    chosen(journey);
+    showing = "This is your travel.";
+    const counted = `${days} of ${allDays} ${allDays === 1 ? "day" : "days"}`;
+    const note = found.skipped ? ` Unreadable entries skipped: ${found.skipped}.` : "";
+    return `Your travel: ${counted} ${days === 1 ? "is" : "are"} on this map.${note}`;
+  }
 
   async function read(file: File) {
     button.disabled = true;
     status.textContent = "Reading your file…";
     // Reading holds up the page, so the words are painted first.
-    await new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
-    try {
-      const { journey, skipped } = readTimeline(await file.text());
-      chosen(journey);
-      showing = "This is your travel.";
-      const note = skipped ? ` Unreadable entries skipped: ${skipped}.` : "";
-      status.textContent = showing + note;
-    } catch {
-      // The error is dropped: the page and the console never quote the file.
-      status.textContent = `${REFUSED} ${showing}`;
-    }
-    button.disabled = false;
+    await new Promise((painted) => requestAnimationFrame(() => setTimeout(painted)));
+    const words = await use(file);
+    done();
+    // With no replay, nothing is said to be on the map: the alert says why.
+    status.textContent = off ? "" : words;
+    button.disabled = off;
   }
 
   button.addEventListener("click", () => input.click());
@@ -44,6 +70,12 @@ export function fileChooser(chosen: (journey: Journey) => void) {
     if (event.persisted) location.reload();
   });
 
-  // For when no request is left in flight: none may follow the choice of a file.
-  return () => void (button.disabled = false);
+  return {
+    /** For when no request is left in flight: none may follow the choice of a file. */
+    enable: () => void (button.disabled = off),
+    disable() {
+      off = true;
+      button.disabled = true;
+    },
+  };
 }
