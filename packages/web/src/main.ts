@@ -91,6 +91,11 @@ async function load() {
   return { timeline: buildTimeline(journey), stops: journey.stops };
 }
 
+// The export steps work at once, so this comes before anything is awaited.
+const steps = document.querySelector<HTMLDialogElement>("#steps")!;
+document.querySelector("#how")!.addEventListener("click", () => steps.showModal());
+steps.querySelector("button")!.addEventListener("click", () => steps.close());
+
 // Asked for with the journey, but the map doesn't wait for it.
 const landmarks = region.files.includes("landmarks") ? loadLandmarks() : Promise.resolve([]);
 landmarks.catch(() => {}); // handled below, once there is a map

@@ -1,9 +1,10 @@
 import { place } from "./journey.js";
 import type { Journey, Point, Stop } from "./replay.js";
 
-// Reads an Android phone's Timeline export. Errors are fixed words: none may quote the file.
+// Reads the Timeline export of an Android phone or an iPhone. Errors are fixed words: none may quote the file.
 
-const CHOOSE = "Choose the Timeline.json file exported from Google Maps on an Android phone.";
+const CHOOSE =
+  "Choose Timeline.json (Android) or location-history.json (iPhone), exported from Google Maps.";
 const NOT_JSON = `This file is not JSON. ${CHOOSE}`;
 const TAKEOUT = `This is an older Google Takeout file. ${CHOOSE}`;
 const NO_TRAVEL = `This file has no travel that can be read. ${CHOOSE}`;
@@ -14,12 +15,28 @@ const fields = (value: unknown): Fields => {
   return value as Fields;
 };
 
-/** A point from the file's "38.5733°, -109.5498°" and its ISO 8601 time. */
-function point(where: unknown, when: unknown): Point {
-  const found = /^\s*(-?[\d.]+)°?\s*,\s*(-?[\d.]+)°?\s*$/.exec(String(where));
-  const time = Date.parse(String(when));
+/**
+ * A point from the file's place and time. An Android file writes a place as "38.5733°, -109.5498°",
+ * alone or under `latLng`, and an iPhone file as "geo:38.5733,-109.5498".
+ */
+function point(where: unknown, time: number): Point {
+  const text = typeof where === "string" ? where : fields(where).latLng;
+  const found = /^\s*(?:geo:)?(-?[\d.]+)°?\s*,\s*(-?[\d.]+)°?\s*$/.exec(String(text));
   if (!found || Number.isNaN(time)) throw new Error(NO_TRAVEL);
   return { time, ...place({ lat: Number(found[1]), lon: Number(found[2]) }, "A point") };
+}
+
+const timeOf = (iso: unknown) => Date.parse(String(iso));
+
+/** A path point's own time, or in an iPhone file its minutes after the entry's start. */
+function stepTime(step: Fields, startTime: unknown): number {
+  if (step.time !== undefined) return timeOf(step.time);
+  const offset = step.durationMinutesOffsetFromStartTime;
+  // Not Number() alone: it makes 0 of null and of an empty string.
+  const written =
+    typeof offset === "number" || (typeof offset === "string" && offset.trim() !== "");
+  const time = timeOf(startTime) + (written ? Number(offset) : NaN) * 60_000;
+  return new Date(time).getTime(); // NaN when it is too far off to be a date
 }
 
 /** "Home" or "Work" from the last word of the file's kind of place, such as "INFERRED_HOME". */
@@ -36,23 +53,24 @@ function pointsOf(entry: unknown, stops: Stop[]): Point[] {
   const { startTime, endTime, timelinePath, visit, activity } = fields(entry);
   if (timelinePath !== undefined) {
     if (!Array.isArray(timelinePath)) throw new Error(NO_TRAVEL);
-    return timelinePath.map((step) => {
-      const { point: where, time } = fields(step);
-      return point(where, time);
+    return timelinePath.map((item) => {
+      const step = fields(item);
+      return point(step.point, stepTime(step, startTime));
     });
   }
   if (visit !== undefined) {
     const { hierarchyLevel, topCandidate } = fields(visit);
     if (Number(hierarchyLevel) > 0) return []; // a visit inside another visit
-    const { latLng } = fields(fields(topCandidate).placeLocation);
-    const [from, to] = [point(latLng, startTime), point(latLng, endTime)];
+    const { placeLocation } = fields(topCandidate);
+    const from = point(placeLocation, timeOf(startTime));
+    const to = point(placeLocation, timeOf(endTime));
     const label = labelOf(fields(topCandidate).semanticType);
     stops.push({ lon: from.lon, lat: from.lat, start: from.time, end: to.time, label });
     return [from, to];
   }
   if (activity !== undefined) {
     const { start, end } = fields(activity);
-    return [point(fields(start).latLng, startTime), point(fields(end).latLng, endTime)];
+    return [point(start, timeOf(startTime)), point(end, timeOf(endTime))];
   }
   return []; // something else, which holds no travel
 }
@@ -67,11 +85,13 @@ export function readTimeline(text: string): { journey: Journey; skipped: number 
   }
   const { semanticSegments, locations, timelineObjects } = fields(data);
   if (locations !== undefined || timelineObjects !== undefined) throw new Error(TAKEOUT);
-  if (!Array.isArray(semanticSegments)) throw new Error(NO_TRAVEL);
+  // An iPhone file is the list of entries itself.
+  const entries: unknown = Array.isArray(data) ? data : semanticSegments;
+  if (!Array.isArray(entries)) throw new Error(NO_TRAVEL);
   const points: Point[] = [];
   const stops: Stop[] = [];
   let skipped = 0;
-  for (const entry of semanticSegments) {
+  for (const entry of entries) {
     try {
       for (const made of pointsOf(entry, stops)) points.push(made);
     } catch {

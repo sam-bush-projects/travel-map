@@ -61,7 +61,16 @@ Detail added 2026-12-28 by the main session, before the tests.
 
 **Slice 4**
 
-- Same travel in both fixtures, with path times on whole minutes. Export steps in a `<dialog>`. Check the menu names against Google's help first. AC-12 gets a row in `docs/setup.md`.
+Detail added 2026-12-28 by the main session, before the tests.
+
+- `timeline-file.ts`: the entries are the root itself when it is an array, else `semanticSegments`. A place is a string, or an object with a `latLng` string; the text may start with `geo:`. A path point without a `time` is `startTime` plus `durationMinutesOffsetFromStartTime` minutes, a string or a number; anything else there (none, empty, null) makes the entry unreadable. The rest already copes: `hierarchyLevel` goes through `Number()`, and the sort copes with an iPhone file's paths, which all come after its visits and trips.
+- The advice in the refusals names both files: `Timeline.json` from an Android phone, `location-history.json` from an iPhone. Keep it short: at 360 by 640 px the map keeps at least half the height (AC-6). An empty array is "no travel".
+- Fixture `iphone.json`: the same travel as `android.json`, written as an iPhone does: a bare array, visits and trips first and paths last, path entries in UTC, numbers as strings, `placeID`, and the same one unreadable entry. No two entries may give different places at one time, as their order would then decide the journey.
+- AC-10 tests: both fixtures give equal journeys and skipped counts; the offsets' odd cases; an iPhone file's nested visit is left out and its "Home" is named. In AC-5's test, an iPhone file is no longer refused.
+- `index.html`: a second button in the `#import` row, "How to get the file", opens a `<dialog>`. It works at once, also before the map has loaded or when it can't be drawn, so its few lines in `main.ts` come before anything is awaited. Close it with a plain button and `close()`, not `<form method="dialog">`: a sandboxed page, such as the private preview, blocks forms. The dialog scrolls inside a short screen, and its buttons are at least 44 px high.
+- The steps, checked 2026-12-28. iPhone: [Google's help](https://support.google.com/maps/answer/6258979?co=GENIE.Platform%3DiOS) says profile picture, Settings, Personal content, Export Timeline data, Save to Files; [newer](https://thereiwent.com/guides/export-google-maps-timeline/) [guides](https://timeline.place/guides/export-google-maps-timeline) call the third one Location & Privacy, so the page gives both names. Android, from the same two guides, as Google's help has no steps: the phone's Settings app, Location, Location services, Timeline, Export Timeline data, Continue, Save. On some phones Timeline is right under Location, and searching Settings for "Timeline" finds it.
+- AC-11 tests, at 360 by 640 and 1280 px: the button opens the dialog; both lists and both file names are there, with the promise that the file stays on the device; nothing scrolls sideways; Close and Escape close it; the map still has half the height; opening it makes no request.
+- AC-12: a row and the exact steps in `docs/setup.md`, with how the preview page is made.
 
 **Answers to the plan's questions**
 
@@ -75,22 +84,20 @@ Detail added 2026-12-28 by the main session, before the tests.
 - Slice 3, three rules, and over the size target: one pipeline with one result, a real history that looks right. More than half of its lines are tests. The mask change is here because a long history is what makes redrawing it every frame slow. It is wide, with eight source files: the visits come from the reader, the cut from the region, and the cleaning from its own file, each with a few lines.
 - Slice 4, two intents: both are small, and AC-12 needs both.
 
-**Open for slice 4:** AC-12 needs exact steps: how the private preview page is made, and how its frame counter is on, as a private link can't pass `?fps=1`.
-
 ## Slices
 
-| #   | State       | Branch                         | PR  |
-| --- | ----------- | ------------------------------ | --- |
-| 1   | merged      | `claude/project-thread-relm0y` | #69 |
-| 2   | merged      | `claude/project-thread-yubqcl` | #70 |
-| 3   | in review   | `claude/project-thread-ie9mv5` |     |
-| 4   | not started |                                |     |
+| #   | State     | Branch                         | PR  |
+| --- | --------- | ------------------------------ | --- |
+| 1   | merged    | `claude/project-thread-relm0y` | #69 |
+| 2   | merged    | `claude/project-thread-yubqcl` | #70 |
+| 3   | merged    | `claude/project-thread-ie9mv5` | #71 |
+| 4   | in review | `claude/project-thread-d9pr8m` |     |
 
 ## Next session
 
-Start line: `Build slice 4 of docs/specs/timeline-import.md`, in a new session from latest main, once slice 3 is merged.
+Start line: `Record the AC-12 result of docs/specs/timeline-import.md`, in a new session from latest main, once slice 4 is merged and the owner has given the three answers (`docs/setup.md`, "Your Timeline on your phone").
 
-Now: branch `claude/project-thread-ie9mv5`, uncommitted none once the slice 3 PR is open, last `pnpm check` passed, next action queue the slice 3 PR once every check is green.
+Now: branch `claude/project-thread-d9pr8m`, uncommitted none once the slice 4 PR is open, last `pnpm check` passed, next action queue the slice 4 PR once every check is green, then rebuild the private preview from main.
 
 Read: this file, the spec and `packages/web/AGENTS.md`.
 
@@ -106,5 +113,6 @@ Lessons:
 - With no travel in this region, `import.ts` works out the whole day count again for each other region, only to see whether it is above 0.
 - The clearing mask keeps the highest value of each pixel, and is only added to going forward. A part-drawn leg must therefore round as the whole leg does: the shader draws every leg with its whole quad and segment.
 - Unnamed stops show an icon with no words. Only "Home" and "Work" have a name, whatever the spelling in `semanticType`. AC-12 is the first look at a real file's spelling.
-- `test/made-up-timeline.ts` builds Android files in a test. Slice 4 can give it an iPhone twin.
+- `test/made-up-timeline.ts` builds Android files only. The iPhone twin is a fixture, `iphone.json`: change it with `android.json`.
+- 2026-12-28: the owner's own export, read by slice 2's build or an earlier one, replayed their travel. Which menu had the export, and the frame rate, are still open, and so is the cleaning from slice 3.
 - The machine's own Node may be older than `.nvmrc`. Put the right one first on `PATH` before starting any agent.
