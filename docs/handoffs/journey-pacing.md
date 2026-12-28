@@ -1,0 +1,63 @@
+---
+spec: docs/specs/journey-pacing.md
+---
+
+# journey-pacing: handoff
+
+## Plan
+
+Reviewed 2026-12-27 by the main session. Paths are under `packages/web/`. Unit tests: `test/journey-pacing.test.ts`. Browser test: `test/journey-pacing.e2e.test.ts` (AC-4). `timeline-import` slice 3 is merged.
+
+**Timing**
+
+- New module `src/domain/pace.ts`: `pace(journey, region)` returns the `Timeline` plus `trips` and `skipsRoutine`. It does no cleaning. Only `swap()` in `main.ts` calls it; the demos keep `buildTimeline()`.
+- A break is an optional `cut` on a Timeline point: `jump` is false, and `at` equals the point before. Only `legsOf()` checks it. Clearing, landmarks, mask and trail all go through `legsOf()`, and arcs are drawn only for `jump`.
+- Thinned legs can be almost 50 km, so work in steps of at most 2 km: each has its km, new or known, a day, and shown or not. Output the original points, plus points where a state changes.
+- New ground: a grid of squares, `near / 5` wide, that remember the first place and path km seen there. Check the real distance. After a break, all earlier path is earlier.
+- `near` is two thirds of the region's clearing distance: 10 km in Utah, 26.7 km in Japan.
+- Days start at 4 am local time: read the local date and hour, as subtracting 4 hours is wrong when clocks change. Share the cached date work with `inRegion()`.
+- With no ground covered at all, fall back to `buildTimeline()`.
+- The last point, and every point that shares its second, is at exactly 60.
+
+**Waiting for Sam:** the 25 km of path that don't count as earlier are too short for Japan, where a straight road 25 km back is still near. Proposed: 2.5 times `near`, so 25 km in Utah and 67 km in Japan. If Sam agrees, slice 1 changes that line of the spec and dates the decision.
+
+**Slice 1** (about 430 core lines; the rule sits in one module and half is tests)
+
+1. Tests. AC-1: measure new ground by brute force on `positionAt()`, not with `pace.ts`. AC-2: also with 45 km legs, and in Japan. AC-3: a commute of about 2 km. Also 4 am across a clock change, and a journey of one point. AC-4: two trips with routine days at a place at least 60 km from both, and the map keeps half the height at 360 px.
+2. `rules.ts`, `replay.ts` (`cut`, `legsOf()`), `travel.ts`, `pace.ts`, `main.ts`, `import.ts`, then `packages/web/AGENTS.md`.
+3. The page says "Showing 2 trips, without routine days.", or "Showing every day." when none was skipped. The "N of M days" sentence stays.
+
+Until slice 2: every gap over 50 km is a break, trips end without a rest, and a stay after the last shown point stays unlit.
+
+**Slice 2** (about 210 core lines)
+
+- A raw gap over 50 km is a break unless it is a drive. Both ends must survive thinning with their own times, or a stay's hours count as driving: test it through `travelIn()`.
+- Each trip's end is repeated after its rest, and the cut that follows shares that second.
+- `stopsBy` on the Timeline, set to 60 by `pace()`, so `stopLitFrom()` lights a late stay at the end. For the demos it still returns `Infinity`.
+- Someone who leaves Utah and comes back within 150 km at driving speed gets a straight drive along the border. The spec allows it; say so in the PR.
+
+**Why slices with a size sign stay whole** (`docs/specs/README.md`, Size signs)
+
+- Slice 1, wide context: one new module holds the rule. The other five source files change by a few lines each. It is planned a little over the target, as half of it is tests.
+- Slice 2, three rules: each is small, and together they finish one timing.
+
+**From `timeline-import` slice 3:** `travelIn()` in `travel.ts` drops errors, keeps the region, makes stops and thins, in that order. Thinning keeps the ends of jumps over 50 km and of stays of 3 hours, and makes no leg of 24 hours. `overlay.ts` adds to the clearing mask going forward and needs seconds that never fall. `journey.stops` has one stop per place, at its first long visit.
+
+**Prototype:** the owner's tried version is in the project files, not in this repo. Use its rules, not its shape.
+
+## Slices
+
+| #   | State       | Branch | PR  |
+| --- | ----------- | ------ | --- |
+| 1   | not started |        |     |
+| 2   | not started |        |     |
+
+## Next session
+
+Start line: `Build slice 1 of docs/specs/journey-pacing.md`, in a new session from latest main. First get Sam's answer under Waiting for Sam. Until then, build and test Utah only.
+
+Now: branch `claude/project-thread-relm0y`, uncommitted none, last `pnpm check` passed, next action get Sam's answer on Japan, then write slice 1's failing tests.
+
+Read: this file, the spec and `packages/web/AGENTS.md`.
+
+Lessons: the AC-2 browser test of `timeline-import` replays one 44 km leg, which takes about 40 of the 60 seconds with this pace. If it runs out of time, say so; don't loosen it.
