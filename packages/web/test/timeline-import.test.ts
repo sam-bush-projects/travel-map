@@ -188,6 +188,7 @@ describe("timeline-import", () => {
         JSON.stringify([{ startTime: "2019-07-04T08:00:00Z", note: MARKER }]),
         JSON.stringify(MARKER),
         "null",
+        "[]",
       ],
     };
     const messages: string[] = [];
@@ -376,5 +377,71 @@ describe("timeline-import", () => {
     );
     expect(inRegion(journey, utah).journey.stops).toEqual([journey.stops[0]]);
     expect(journey.stops).toHaveLength(2);
+  });
+});
+
+describe("timeline-import", () => {
+  it("AC-10: an iPhone file and an Android file of the same travel give equal journeys", async () => {
+    const { readTimeline } = await reader();
+    const iphone = await readFile(
+      new URL("fixtures/timeline/iphone.json", import.meta.url),
+      "utf8",
+    );
+    expect(readTimeline(iphone)).toEqual(readTimeline(fixture));
+  });
+
+  it("AC-10: a path point's time is its minutes after the start, or the entry is unreadable", async () => {
+    const { readTimeline } = await reader();
+    const start = "2019-07-04T16:00:00.000Z";
+    const entry = (startTime: string, ...offsets: unknown[]) => ({
+      startTime,
+      endTime: "2019-07-04T20:00:00.000Z",
+      timelinePath: offsets.map((offset) => ({
+        point: "geo:39.100000,-112.000000",
+        durationMinutesOffsetFromStartTime: offset,
+      })),
+    });
+    // None (JSON leaves it out), empty, null, other things that Number() would take, and no date at all.
+    const odd = [undefined, "", null, "soon", true, [], "Infinity", 1e300];
+    const bad = [...odd.map((offset) => entry(start, "1", offset)), entry("sometime", "1")];
+    const { journey, skipped } = readTimeline(
+      JSON.stringify([entry(start, "0", "90", 150), ...bad]),
+    );
+    const want = [0, 90, 150].map((minutes) => Date.parse(start) + minutes * 60_000);
+    expect(journey.points.map((p) => p.time)).toEqual(want);
+    expect(skipped).toBe(bad.length);
+  });
+
+  it("AC-10: an iPhone file's visit inside another is left out, and its Home is named", async () => {
+    const { readTimeline } = await reader();
+    const stay = (level: string, semanticType: string, placeLocation: string) => ({
+      startTime: "2019-03-01T10:00:00.000-07:00",
+      endTime: "2019-03-01T15:00:00.000-07:00",
+      visit: { hierarchyLevel: level, topCandidate: { semanticType, placeLocation } },
+    });
+    const { journey, skipped } = readTimeline(
+      JSON.stringify([
+        stay("0", "Home", "geo:39.100000,-112.000000"),
+        stay("1", "Unknown", "geo:37.500000,-109.500000"),
+      ]),
+    );
+    const [from, to] = [
+      at("2019-03-01T10:00:00-07:00", HOME_UTAH),
+      at("2019-03-01T15:00:00-07:00", HOME_UTAH),
+    ];
+    expect(journey.points).toEqual([from, to]);
+    expect(journey.stops).toEqual([
+      { ...HOME_UTAH, start: from.time, end: to.time, label: "Home" },
+    ]);
+    expect(skipped).toBe(0);
+  });
+
+  it("AC-10: each refusal names the file of an Android phone and of an iPhone", async () => {
+    const texts = ["{", JSON.stringify({ timelineObjects: [] }), "[]"];
+    for (const text of texts) {
+      const message = await refusal(text);
+      expect(message).toContain("Timeline.json");
+      expect(message).toContain("location-history.json");
+    }
   });
 });

@@ -1,0 +1,201 @@
+[
+  {
+    "startTime": "2019-07-04T08:00:00.000-06:00",
+    "endTime": "2019-07-04T08:30:00.000-06:00",
+    "visit": {
+      "hierarchyLevel": "0",
+      "probability": "0.900000",
+      "topCandidate": {
+        "semanticType": "Unknown",
+        "placeID": "made-up",
+        "placeLocation": "geo:39.100000,-112.000000",
+        "probability": "0.800000"
+      }
+    }
+  },
+  {
+    "startTime": "2019-07-04T08:05:00.000-06:00",
+    "endTime": "2019-07-04T08:10:00.000-06:00",
+    "visit": {
+      "hierarchyLevel": "1",
+      "probability": "0.900000",
+      "topCandidate": {
+        "semanticType": "Unknown",
+        "placeID": "made-up",
+        "placeLocation": "geo:37.500000,-109.500000",
+        "probability": "0.800000"
+      }
+    }
+  },
+  {
+    "startTime": "2019-07-04T08:00:00.000-06:00",
+    "endTime": "2019-07-05T15:00:00.000-06:00",
+    "timelineMemory": {
+      "destinations": [
+        {
+          "identifier": "made-up"
+        }
+      ],
+      "distanceFromOriginKms": "90"
+    }
+  },
+  {
+    "startTime": "2019-07-04T08:30:00.000-06:00",
+    "endTime": "2019-07-04T09:00:00.000-06:00",
+    "activity": {
+      "start": "geo:39.100000,-112.000000",
+      "end": "geo:39.500000,-112.000000",
+      "distanceMeters": "44000.000000",
+      "topCandidate": {
+        "type": "in passenger vehicle",
+        "probability": "0.900000"
+      }
+    }
+  },
+  {
+    "startTime": "2019-07-04T16:00:00.000Z",
+    "endTime": "2019-07-05T06:00:00.000Z",
+    "timelinePath": [
+      {
+        "point": "geo:39.500000,-111.980000",
+        "durationMinutesOffsetFromStartTime": "0"
+      },
+      {
+        "point": "geo:39.500000,-112.000000",
+        "durationMinutesOffsetFromStartTime": "60"
+      },
+      {
+        "point": "geo:39.500000,-111.980000",
+        "durationMinutesOffsetFromStartTime": "120"
+      },
+      {
+        "point": "geo:39.500000,-112.000000",
+        "durationMinutesOffsetFromStartTime": "180"
+      },
+      {
+        "point": "geo:39.500000,-111.980000",
+        "durationMinutesOffsetFromStartTime": "240"
+      },
+      {
+        "point": "geo:39.500000,-112.000000",
+        "durationMinutesOffsetFromStartTime": "300"
+      },
+      {
+        "point": "geo:39.500000,-111.980000",
+        "durationMinutesOffsetFromStartTime": "360"
+      },
+      {
+        "point": "geo:39.500000,-112.000000",
+        "durationMinutesOffsetFromStartTime": "420"
+      },
+      {
+        "point": "geo:39.500000,-111.980000",
+        "durationMinutesOffsetFromStartTime": "480"
+      },
+      {
+        "point": "geo:39.500000,-112.000000",
+        "durationMinutesOffsetFromStartTime": "540"
+      },
+      {
+        "point": "geo:39.500000,-111.980000",
+        "durationMinutesOffsetFromStartTime": "600"
+      },
+      {
+        "point": "geo:39.500000,-112.000000",
+        "durationMinutesOffsetFromStartTime": "660"
+      },
+      {
+        "point": "geo:39.500000,-111.980000",
+        "durationMinutesOffsetFromStartTime": "720"
+      },
+      {
+        "point": "geo:39.500000,-112.000000",
+        "durationMinutesOffsetFromStartTime": "780"
+      },
+      {
+        "point": "geo:39.500000,-111.980000",
+        "durationMinutesOffsetFromStartTime": "840"
+      }
+    ]
+  },
+  {
+    "startTime": "2019-07-05T00:00:00.000Z",
+    "endTime": "2019-07-05T01:00:00.000Z",
+    "timelinePath": [
+      {
+        "point": "geo:37.500000,-109.500000",
+        "durationMinutesOffsetFromStartTime": "0"
+      },
+      {
+        "point": "somewhere",
+        "durationMinutesOffsetFromStartTime": "60"
+      }
+    ]
+  },
+  {
+    "startTime": "2019-07-05T07:00:00.000Z",
+    "endTime": "2019-07-05T21:00:00.000Z",
+    "timelinePath": [
+      {
+        "point": "geo:39.500000,-112.000000",
+        "durationMinutesOffsetFromStartTime": "0"
+      },
+      {
+        "point": "geo:39.500000,-111.980000",
+        "durationMinutesOffsetFromStartTime": "60"
+      },
+      {
+        "point": "geo:39.500000,-112.000000",
+        "durationMinutesOffsetFromStartTime": "120"
+      },
+      {
+        "point": "geo:39.500000,-111.980000",
+        "durationMinutesOffsetFromStartTime": "180"
+      },
+      {
+        "point": "geo:39.500000,-112.000000",
+        "durationMinutesOffsetFromStartTime": "240"
+      },
+      {
+        "point": "geo:39.500000,-111.980000",
+        "durationMinutesOffsetFromStartTime": "300"
+      },
+      {
+        "point": "geo:39.500000,-112.000000",
+        "durationMinutesOffsetFromStartTime": "360"
+      },
+      {
+        "point": "geo:39.500000,-111.980000",
+        "durationMinutesOffsetFromStartTime": "420"
+      },
+      {
+        "point": "geo:39.500000,-112.000000",
+        "durationMinutesOffsetFromStartTime": "480"
+      },
+      {
+        "point": "geo:39.500000,-111.980000",
+        "durationMinutesOffsetFromStartTime": "540"
+      },
+      {
+        "point": "geo:39.500000,-112.000000",
+        "durationMinutesOffsetFromStartTime": "600"
+      },
+      {
+        "point": "geo:39.500000,-111.980000",
+        "durationMinutesOffsetFromStartTime": "660"
+      },
+      {
+        "point": "geo:39.500000,-112.000000",
+        "durationMinutesOffsetFromStartTime": "720"
+      },
+      {
+        "point": "geo:39.500000,-111.980000",
+        "durationMinutesOffsetFromStartTime": "780"
+      },
+      {
+        "point": "geo:39.500000,-112.000000",
+        "durationMinutesOffsetFromStartTime": "840"
+      }
+    ]
+  }
+]

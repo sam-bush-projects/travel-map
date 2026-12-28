@@ -121,3 +121,26 @@ These rows came with the template. They prove the harness itself, and `sam-bush-
 | retro-collect-accuracy | AC-5        | `pnpm retro:collect --since 2026-12-25` after merge, `gh` signed in          | done 2026-12-27                                     |
 | commit-conventions     | AC-7        | `pr-title` required (row above); a human opens a draft PR with a bad title   | pending                                             |
 | usage-handoff          | AC-6        | Trusted local Pro or Max session, after merge; `check` fails at 1: restore   | pending                                             |
+| timeline-import        | AC-12       | The owner's phone and the private preview (section below), after merge       | pending                                             |
+
+## Your Timeline on your phone (timeline-import AC-12)
+
+The owner does this on their own phone, on a private preview page. Never send the file, to anyone or any session.
+
+1. Open the private preview "Utah replay with your Timeline" on your phone. Its link is not kept in the repo.
+2. Tap "How to get the file" and follow the steps for your phone. Note any step that doesn't match what you see.
+3. Back on the page, tap Close, then "Use my Timeline", and choose the file.
+4. Let the replay play to its end. The frame counter is at the top left.
+5. Report only these three answers:
+   - Do the steps match the phone? If not, which step, and what the phone says.
+   - Does the replay show your travel in Utah?
+   - The median fps shown. It passes at 30 or more.
+
+The session that gets the answers records them in the spec, under "Live procedure results".
+
+Making the preview (an agent, from a copy of `packages/web`, never committed):
+
+1. Hide the link to the other region: the preview is one page only.
+2. Force `wantsFps` to `true` in `src/controls.ts`.
+3. Build with `base: "./"` and fixed asset names.
+4. Publish `dist/` as a private page.
