@@ -3,6 +3,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerFile from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { replayControls } from "./controls.js";
 import { parseJourney } from "./domain/journey.js";
+import { pace } from "./domain/pace.js";
 import { regionFrom } from "./domain/regions.js";
 import { buildTimeline, positionAt, type Journey } from "./domain/replay.js";
 import { iconLayer, type Landmark } from "./icons.js";
@@ -150,12 +151,13 @@ function darken() {
 
 /** Changes what is on screen to another journey. */
 function swap(journey: Journey) {
-  const next = buildTimeline(journey);
+  const next = pace(journey, region);
   [timeline, stops] = [next, journey.stops];
   icons.load(timeline, stops);
   // With the graphics lost, as behind a phone's file picker, there is no style: a new one brings the dark.
   if (map.getLayer("overlay")) darken();
   player!.load(timeline);
+  return next;
 }
 
 chooser = fileChooser(
@@ -163,9 +165,10 @@ chooser = fileChooser(
   // All in one task, so no frame shows parts of two journeys.
   (journey) => {
     try {
-      drawing(() => swap(journey));
+      return drawing(() => swap(journey));
     } catch (error) {
       show(error);
+      return undefined;
     }
   },
   () => player!.restartClock(),

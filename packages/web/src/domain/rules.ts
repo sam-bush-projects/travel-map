@@ -26,3 +26,24 @@ export const THIN_KM = 0.5;
 export const STOP_HOURS = 3;
 /** Places this close share one icon. */
 export const STOP_KM = 1;
+
+// The pace of a visitor's own file: time goes to new ground, not to days.
+
+/** Ground is new when no earlier path is within this part of the region's clearing distance. */
+export const NEAR_PART = 2 / 3;
+/** The last stretch of path, this many times that distance, doesn't count as earlier. */
+export const RECENT_TIMES = 2.5;
+/** A km of known ground takes this part of the time of a new one. */
+export const KNOWN_PACE = 0.15;
+/** A day with less new ground than this is routine, and is not shown. */
+export const ROUTINE_KM = 8;
+/** The hour, in the region's time zone, at which a day starts. */
+export const DAY_START_HOUR = 4;
+/** A shown day starts this far before its first new ground, and ends this far after its last. */
+export const LEAD_KM = 15;
+/** A trip ends where the next shown part begins further off than this, */
+export const TRIP_KM = 5;
+/** or more than this many hours later. */
+export const TRIP_HOURS = 36;
+/** Legs are judged in pieces no longer than this. */
+export const STEP_KM = 2;

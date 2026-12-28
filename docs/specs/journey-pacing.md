@@ -29,7 +29,7 @@ Sam replayed their own Timeline file and said: "lots of jumps really quickly doe
 ## Behaviour
 
 - The replay of a visitor's file still lasts 60 seconds, and still goes forward in time.
-- **New ground** is ground the path has not been near before: no earlier part of the path is within two thirds of the region's clearing distance (10 km in Utah). The last 25 km of path don't count as earlier, so that a road is new while it is first driven.
+- **New ground** is ground the path has not been near before: no earlier part of the path is within two thirds of the region's clearing distance (10 km in Utah). The last stretch of path, two and a half times that distance (25 km in Utah, 67 km in Japan), doesn't count as earlier, so that a road is new while it is first driven.
 - **Pace.** A kilometre of new ground takes the same time everywhere in the replay. A kilometre of known ground takes 15% of that.
 - **Routine days** are not shown: days, counted from 4 am in the region's time zone, with less than 8 km of new ground. A day that is shown starts up to 15 km before its first new ground, and ends up to 15 km after its last.
 - Between two shown parts the path stops and starts again elsewhere. Nothing is drawn or cleared between them.
@@ -54,7 +54,7 @@ Sam replayed their own Timeline file and said: "lots of jumps really quickly doe
 
 | #   | ACs                    | What ships                                                                                    | Est. core lines |
 | --- | ---------------------- | --------------------------------------------------------------------------------------------- | --------------- |
-| 1   | AC-1, AC-2, AC-3, AC-4 | Walking skeleton: a visitor's file replays at the pace of new ground, without routine days.   | 380             |
+| 1   | AC-1, AC-2, AC-3, AC-4 | Walking skeleton: a visitor's file replays at the pace of new ground, without routine days.   | 400             |
 | 2   | AC-5, AC-6, AC-7       | The finer points: probable drives, a rest at the end of each trip, and icons on skipped days. | 220             |
 
 ## Open questions
@@ -68,6 +68,7 @@ Product-owner decisions, dated.
 - 2026-12-27: Sam, on the first replay of their own file: "lots of jumps really quickly doesn't feel like the heros journey and lots of days where nothing happens much."
 - 2026-12-27: Sam, after trying their file in a private preview with this pacing: "yeah much better".
 - 2026-12-27: spec approved by Sam as written.
+- 2026-12-27: Sam approved scaling the stretch that doesn't count as earlier with the region: it was 25 km everywhere, too short for Japan.
 
 ## Dependencies
 

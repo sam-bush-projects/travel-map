@@ -6,6 +6,17 @@ import type { Journey, Point } from "./replay.js";
 // Time zones are whole quarter hours from UTC, so a date only changes between two of them.
 const QUARTER_HOUR = 900_000;
 
+/** A date is slow to work out, and a long history has many points in each quarter hour. */
+export function byQuarterHour<T>(work: (time: number) => T): (time: number) => T {
+  let quarter = NaN;
+  let made: T;
+  return (time) => {
+    const now = Math.floor(time / QUARTER_HOUR);
+    if (now !== quarter) [quarter, made] = [now, work(time)];
+    return made;
+  };
+}
+
 /**
  * The part of a journey inside a region's bounds, and on how many days: of travel there, and of
  * travel anywhere. A day is a date in the region's time zone.
@@ -13,16 +24,13 @@ const QUARTER_HOUR = 900_000;
 export function inRegion(journey: Journey, { bounds, timeZone }: Region) {
   const [west, south, east, north] = bounds;
   const dates = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone });
+  const dayOf = byQuarterHour((time) => dates.format(time));
   const inside = ({ lon, lat }: Place) =>
     lon >= west && lon <= east && lat >= south && lat <= north;
   const points: Point[] = [];
   const [days, allDays] = [new Set<string>(), new Set<string>()];
-  let quarter = NaN;
-  let day = "";
   for (const point of journey.points) {
-    // A date is slow to work out, and a long history has many points in each quarter hour.
-    const now = Math.floor(point.time / QUARTER_HOUR);
-    if (now !== quarter) [quarter, day] = [now, dates.format(point.time)];
+    const day = dayOf(point.time);
     allDays.add(day);
     if (!inside(point)) continue;
     points.push(point);
