@@ -8,6 +8,7 @@ import { byQuarterHour } from "./travel.js";
 
 const KM_PER_DEGREE = 40_075 / 360;
 const SQUARES = 5; // grid squares across the distance that makes ground near
+const HOUR_MS = 3_600_000;
 
 export type Paced = Timeline & { trips: number; skipsRoutine: boolean };
 
@@ -67,7 +68,13 @@ function days(timeZone: string) {
   });
 }
 
-/** The path in short steps, each new ground or known. Gaps too long to be a leg have none. */
+/** Whether a gap too long to be a leg was probably driven. */
+function isDrive(a: Point, b: Point, km: number): boolean {
+  const kmh = km / ((b.time - a.time) / HOUR_MS);
+  return km <= rules.DRIVE_KM && kmh >= rules.DRIVE_MIN_KMH && kmh <= rules.DRIVE_MAX_KMH;
+}
+
+/** The path in short steps, each new ground or known. A break has none. */
 function stepsOf(points: Point[], { distances, timeZone }: Region): Step[] {
   const near = distances.clear * rules.NEAR_PART;
   const recent = near * rules.RECENT_TIMES;
@@ -77,7 +84,7 @@ function stepsOf(points: Point[], { distances, timeZone }: Region): Step[] {
   for (let i = 1; i < points.length; i++) {
     const [start, end] = [points[i - 1]!, points[i]!];
     const length = apart(start, end);
-    if (length > rules.JUMP_KM) {
+    if (length > rules.JUMP_KM && !isDrive(start, end, length)) {
       // After a break all the path before it is earlier, however short a way back.
       [km, starts] = [km + recent, true];
       continue;
@@ -118,30 +125,55 @@ function shownOf(steps: Step[]) {
   return { shown, skipsRoutine: !all && [...found.values()].some(isRoutine) };
 }
 
-/** A cleaned journey's replay, with time for new ground and without routine days. */
+/** The timing by days, with each jump made a break: the path waits, then starts again. */
+function unpaced(journey: Journey): Timeline["points"] {
+  const { points } = buildTimeline(journey);
+  return points.flatMap((p, i) => {
+    if (!p.jump) return [p];
+    const waited = { ...points[i - 1]!, at: p.at, jump: false };
+    return [waited, { ...p, jump: false, cut: true }];
+  });
+}
+
+/** A cleaned journey's replay, with time for new ground, rests and no routine days. */
 export function pace(journey: Journey, region: Region): Paced {
   const steps = stepsOf(journey.points, region);
   const { shown, skipsRoutine } = shownOf(steps);
   const weight = ({ from, to, fresh }: Step) => (to - from) * (fresh ? 1 : rules.KNOWN_PACE);
   const total = steps.reduce((sum, step, i) => (shown[i] ? sum + weight(step) : sum), 0);
+  const stopsBy = rules.REPLAY_SECONDS;
   // With no ground covered there is nothing to pace.
-  if (!total) return { ...buildTimeline(journey), trips: 1, skipsRoutine: false };
-  const points: Paced["points"] = [];
-  let [sum, trips] = [0, 1];
-  const add = (point: Point, cut = false) =>
-    points.push({ ...point, at: (sum / total) * rules.REPLAY_SECONDS, jump: false, cut });
+  if (!total) return { points: unpaced(journey), stopsBy, trips: 1, skipsRoutine: false };
+  // Each point, with the weight and the number of rests before it.
+  const made: (Point & Record<"sum" | "rests", number> & { cut: boolean })[] = [];
+  let [sum, rests] = [0, 0];
+  const add = (point: Point, cut = false) => made.push({ ...point, cut, sum, rests });
+  /** Ends a trip: its last point again, a rest later. */
+  const rest = () => {
+    rests++;
+    add(made.at(-1)!);
+  };
   steps.forEach((step, i) => {
     if (!shown[i]) return;
-    const before = points.at(-1);
+    const before = made.at(-1);
     if (!before) add(step.a);
     else if (step.starts || !shown[i - 1]) {
-      const later = step.a.time - before.time > rules.TRIP_HOURS * 3_600_000;
-      if (later || apart(before, step.a) > rules.TRIP_KM) trips++;
+      const later = step.a.time - before.time > rules.TRIP_HOURS * HOUR_MS;
+      if (later || apart(before, step.a) > rules.TRIP_KM) rest();
       add(step.a, true);
     }
     sum += weight(step);
     // Between the journey's own points, one is needed only where the pace or the showing changes.
     if (step.ends || !shown[i + 1] || steps[i + 1]!.fresh !== step.fresh) add(step.b);
   });
-  return { points, trips, skipsRoutine };
+  rest();
+  const trips = rests;
+  const seconds = Math.min(rules.REST_SECONDS, rules.RESTS_SECONDS / trips);
+  const moving = rules.REPLAY_SECONDS - trips * seconds;
+  const points = made.map(({ sum, rests, ...point }, i) => {
+    const at = (sum / total) * moving + rests * seconds;
+    // The end is set, as the sum of the parts may miss it by a hair.
+    return { ...point, at: i === made.length - 1 ? rules.REPLAY_SECONDS : at, jump: false };
+  });
+  return { points, stopsBy, trips, skipsRoutine };
 }

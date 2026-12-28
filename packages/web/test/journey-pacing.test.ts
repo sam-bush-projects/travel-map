@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { kmBetween, type Place } from "../src/domain/geo.js";
+import { stopLitFrom } from "../src/domain/icons.js";
 import { regionFrom } from "../src/domain/regions.js";
-import { legsOf, positionAt, type Point, type Timeline } from "../src/domain/replay.js";
+import { buildTimeline, legsOf, positionAt } from "../src/domain/replay.js";
+import type { Point, Timeline } from "../src/domain/replay.js";
+import { travelIn } from "../src/domain/travel.js";
 import { HOME_UTAH as HOME } from "./made-up-timeline.js";
 import { HOUR } from "./page.js";
 
@@ -34,7 +37,13 @@ function drive(start: string | number, places: Place[], step = 5): Point[] {
 const sorted = (values: number[]) => [...values].sort((a, b) => a - b);
 /** Whether any ground is drawn from the journey's times `from` to `to`. */
 const shown = (timeline: Timeline, from: number, to: number) =>
-  legsOf(timeline).some(({ a, b }) => a !== b && a.time >= from && b.time <= to);
+  legsOf(timeline).some(({ a, b }) => kmBetween(a, b) > 0 && a.time >= from && b.time <= to);
+
+/** How many seconds the path stays at the point it reaches at this journey time. */
+function rest({ points }: Timeline, time: number) {
+  const at = points.filter((p) => p.time === time).map((p) => p.at);
+  return Math.max(...at) - Math.min(...at);
+}
 
 /**
  * In how many of the 60 seconds the path reaches new ground, by brute force: no path more than
@@ -174,5 +183,131 @@ describe("journey-pacing", () => {
     const timeline = await paced([point]);
     for (const second of [0, 30, 60]) expect(positionAt(timeline, second)).toMatchObject(point);
     expect(timeline.skipsRoutine).toBe(false);
+  });
+
+  it("AC-5: a gap of up to 150 km at 25 to 170 km/h is a drive, and any other is a break", async () => {
+    // km, km/h, and whether it is a drive.
+    const gaps = [
+      [120, 90, 1], [120, 600, 0], [300, 90, 0], [145, 90, 1], [155, 90, 0],
+      [60, 30, 1], [60, 20, 0], [60, 160, 1], [60, 180, 0],
+    ] as const; // prettier-ignore
+    // Each gap on its own day and ground, with 20 km driven before and after it.
+    const made = gaps.map(([km, kmh], i) => {
+      const a = move(HOME, 60 * i, 0);
+      const b = move(a, 0, km);
+      const before = drive(Date.UTC(2025, 0, 6 + 2 * i, 16), [move(a, 0, -20), a]);
+      const left = before.at(-1)!.time;
+      const after = drive(left + (km / kmh) * HOUR, [b, move(b, 0, 20)]);
+      return { left, arrived: after[0]!.time, points: [...before, ...after] };
+    });
+    const timeline = await paced(made.flatMap((gap) => gap.points));
+    gaps.forEach(([km, kmh, wanted], i) => {
+      const { left, arrived } = made[i]!;
+      expect(shown(timeline, left, arrived), `${km} km at ${kmh} km/h clears`).toBe(!!wanted);
+    });
+    expect(timeline.points.filter((p) => p.jump)).toEqual([]);
+  });
+
+  it("AC-5: the hours of a stay at either end don't count as driving time", async () => {
+    const away = move(HOME, 0, 120);
+    const left = Date.UTC(2025, 0, 6, 20);
+    const arrived = left + (120 / 90) * HOUR;
+    const hours = [0, 1, 2, 3, 4, 5, 6];
+    const points = [
+      ...hours.map((h) => ({ time: left - (6 - h) * HOUR, ...HOME })),
+      ...hours.map((h) => ({ time: arrived + h * HOUR, ...away })),
+    ];
+    const stops = [
+      { start: left - 6 * HOUR, end: left, ...HOME, label: "Home" },
+      { start: arrived, end: arrived + 6 * HOUR, ...away, label: "Away" },
+    ];
+    const region = regionFrom("");
+    const { pace } = await import("../src/domain/pace.js");
+    const timeline = pace(travelIn({ points, stops }, region).journey, region);
+    expect(shown(timeline, left, arrived), "the drive clears ground").toBe(true);
+    expect(timeline.points.filter((p) => p.jump)).toEqual([]);
+  });
+
+  it("AC-5: nothing is drawn between single points in two towns 60 km apart", async () => {
+    const time = Date.UTC(2025, 0, 6);
+    const timeline = await paced([
+      { time, ...HOME },
+      { time: time + 24 * HOUR, ...move(HOME, 0, 60) },
+    ]);
+    expect(timeline.points.filter((p) => p.jump)).toEqual([]);
+    expect(shown(timeline, time, time + 24 * HOUR)).toBe(false);
+  });
+
+  it.each([
+    [3, 0.35],
+    [40, 12 / 40],
+  ])("AC-6: each of %i trips ends with a rest of %f seconds", async (count, seconds) => {
+    // A week apart, and too far from each other to be joined.
+    const trips = Array.from({ length: count }, (_, i) => {
+      const from = move(HOME, 60 * i, 0);
+      return drive(Date.UTC(2024, 0, 1 + 7 * i, 16), [from, move(from, 0, 20)]);
+    });
+    const timeline = await paced(trips.flat());
+    expect(timeline.trips).toBe(count);
+    const ends = trips.map((trip) => trip.at(-1)!.time);
+    const rests = ends.map((end) => rest(timeline, end));
+    for (const made of rests) expect(made).toBeCloseTo(seconds, 6);
+    expect(rests.reduce((sum, made) => sum + made)).toBeLessThanOrEqual(12 + 1e-6);
+    expect(positionAt(timeline, 60 - seconds / 2).time, "the last rest").toBe(ends.at(-1));
+    const at = timeline.points.map((p) => p.at);
+    expect(at).toEqual(sorted(at));
+    expect([at[0], at.at(-1)]).toEqual([0, 60]);
+  });
+
+  it.each([
+    [3, 1, 1],
+    [3, 35, 1],
+    [7, 1, 2],
+    [0, 37, 2],
+  ])(
+    "AC-6: a part that starts %i km off, %i hours later, makes %i trip(s)",
+    async (km, h, trips) => {
+      const end = move(HOME, 0, 20);
+      const first = drive("2025-05-01T09:00:00-06:00", [HOME, end]);
+      const left = first.at(-1)!.time;
+      // Two breaks, to a lone far point and back, split the path into two shown parts.
+      const next = move(end, 0, km);
+      const second = drive(left + h * HOUR, [next, move(next, 0, 40)]);
+      const far = { time: left + (h / 2) * HOUR, ...move(end, 400, 0) };
+      const timeline = await paced([...first, far, ...second]);
+      expect(timeline.trips).toBe(trips);
+      expect(rest(timeline, left)).toBeCloseTo(trips === 2 ? 0.35 : 0, 6);
+      expect(rest(timeline, second.at(-1)!.time)).toBeCloseTo(0.35, 6);
+    },
+  );
+
+  it("AC-7: every stay is lit by the end, and none before its date is reached", async () => {
+    const [from, end] = [move(HOME, 0, -100), move(HOME, 0, 100)];
+    const day = (d: number) => Date.UTC(2025, 5, d, 15);
+    /** Short drives to work and back on these days. */
+    const routine = (home: Place, days: number[]) =>
+      days.flatMap((d) => {
+        const work = move(home, 2, 0);
+        return [...drive(day(d), [home, work]), ...drive(day(d) + 9 * HOUR, [work, home])];
+      });
+    const points = [
+      ...drive(day(1), [from, HOME]),
+      ...routine(HOME, [3, 4, 5]),
+      ...drive(day(10), [HOME, end]),
+      ...routine(end, [12, 13]),
+    ];
+    const timeline = await paced(points);
+    const stay = (start: number, at: Place) => ({ start, end: start + 4 * HOUR, label: "", ...at });
+    const [onShown, onSkipped] = [stay(day(1) + HOUR, from), stay(day(4) + HOUR, HOME)];
+    const late = [stay(day(13) + HOUR, end), stay(day(20), end)];
+    expect(shown(timeline, onSkipped.start, onSkipped.end)).toBe(false);
+    for (const stop of [onShown, onSkipped]) {
+      const lit = stopLitFrom(timeline, stop);
+      expect(lit).toBeLessThan(60);
+      expect(positionAt(timeline, lit + 1e-6).time).toBeGreaterThanOrEqual(stop.start);
+    }
+    for (const stop of late) expect(stopLitFrom(timeline, stop), "a late stay").toBe(60);
+    // A demo's timing is as before: a stay it never reaches stays unlit.
+    expect(stopLitFrom(buildTimeline({ points, stops: [] }), late[1]!)).toBe(Infinity);
   });
 });
