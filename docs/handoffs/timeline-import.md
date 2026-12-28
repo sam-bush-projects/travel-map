@@ -86,18 +86,18 @@ Detail added 2026-12-28 by the main session, before the tests.
 
 ## Slices
 
-| #   | State     | Branch                         | PR  |
-| --- | --------- | ------------------------------ | --- |
-| 1   | merged    | `claude/project-thread-relm0y` | #69 |
-| 2   | merged    | `claude/project-thread-yubqcl` | #70 |
-| 3   | merged    | `claude/project-thread-ie9mv5` | #71 |
-| 4   | in review | `claude/project-thread-d9pr8m` |     |
+| #   | State  | Branch                         | PR  |
+| --- | ------ | ------------------------------ | --- |
+| 1   | merged | `claude/project-thread-relm0y` | #69 |
+| 2   | merged | `claude/project-thread-yubqcl` | #70 |
+| 3   | merged | `claude/project-thread-ie9mv5` | #71 |
+| 4   | merged | `claude/project-thread-d9pr8m` | #73 |
 
 ## Next session
 
 Start line: `Record the AC-12 result of docs/specs/timeline-import.md`, in a new session from latest main, once slice 4 is merged and the owner has given the three answers (`docs/setup.md`, "Your Timeline on your phone").
 
-Now: branch `claude/project-thread-d9pr8m`, uncommitted none once the slice 4 PR is open, last `pnpm check` passed, next action queue the slice 4 PR once every check is green, then rebuild the private preview from main.
+Now: branch `claude/project-thread-d9pr8m`, uncommitted none once the empty-export PR is open, last `pnpm check` passed, next action queue that PR once every check is green.
 
 Read: this file, the spec and `packages/web/AGENTS.md`.
 
@@ -116,3 +116,4 @@ Lessons:
 - `test/made-up-timeline.ts` builds Android files only. The iPhone twin is a fixture, `iphone.json`: change it with `android.json`.
 - 2026-12-28: the owner's own export, read by slice 2's build or an earlier one, replayed their travel. Which menu had the export, and the frame rate, are still open, and so is the cleaning from slice 3.
 - The machine's own Node may be older than `.nvmrc`. Put the right one first on `PATH` before starting any agent.
+- 2026-12-28, the owner's first try of AC-12, on an iPhone: the export was an empty list, as that phone had no Timeline saved, and the page's small words about it were missed. An empty export now has its own words, and every refusal is in a filled box. AC-12 is still open.
