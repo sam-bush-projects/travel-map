@@ -5,9 +5,10 @@ import { join } from "node:path";
 import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { describe, expect, it } from "vitest";
 import { regionFrom } from "../src/domain/regions.js";
-import { buildTimeline, type Point } from "../src/domain/replay.js";
+import { buildTimeline, type Journey, type Point } from "../src/domain/replay.js";
+import { kmToLeg } from "../src/domain/geo.js";
 import { STAY_HOURS, STAY_SECONDS } from "../src/domain/rules.js";
-import { android, ELSEWHERE, HOME_JAPAN, HOME_UTAH, path } from "./made-up-timeline.js";
+import { android, ELSEWHERE, HOME_JAPAN, HOME_UTAH, path, visit } from "./made-up-timeline.js";
 import { HOUR, leg } from "./page.js";
 
 const fixture = await readFile(new URL("fixtures/timeline/android.json", import.meta.url), "utf8");
@@ -203,5 +204,177 @@ describe("timeline-import", () => {
     }
     expect(messages[1]).toMatch(/older|takeout/i);
     expect(messages[2]).toMatch(/travel/i);
+  });
+});
+
+const cleaning = () => import("../src/domain/cleaning.js");
+/** A point this many minutes after T0, at a latitude and longitude. */
+const spot = (minutes: number, lat: number, lon = -112) => ({
+  time: T0 + minutes * 60_000,
+  lat,
+  lon,
+});
+const kept = async (points: Point[]) =>
+  (await cleaning()).withoutErrors({ points, stops: [] }).points;
+
+describe("timeline-import", () => {
+  it("AC-7: drops a GPS error, even when errors alternate with good points", async () => {
+    const good = [0, 2, 4, 6, 8].map((m) => spot(m, 39.1 + m * 0.001));
+    const bad = [1, 3, 5].map((m) => spot(m, 45));
+    const by = (a: Point, b: Point) => a.time - b.time;
+    expect(await kept([...good, bad[0]!].sort(by))).toEqual(good);
+    expect(await kept([...good, ...bad].sort(by))).toEqual(good);
+    // 100 km out and back: too fast in 5 minutes each way, but not in 7.
+    const trip = (m: number) => [spot(0, 39.1), spot(m, 40), spot(2 * m, 39.1)];
+    expect(await kept(trip(5))).toEqual([trip(5)[0], trip(5)[2]]);
+    expect(await kept(trip(7))).toEqual(trip(7));
+  });
+
+  it("AC-7: keeps flights, journeys and points that share a time and place", async () => {
+    const journeys = {
+      "a flight there and back": [
+        spot(0, 39.1),
+        spot(1, 39.1),
+        spot(121, 48),
+        spot(122, 48),
+        spot(242, 39.1),
+        spot(243, 39.1),
+      ],
+      // Fast both ways, but the points on either side are 67 km apart.
+      "sides over 50 km apart": [spot(0, 39.1), spot(1, 45), spot(2, 39.7)],
+      "one point twice": [spot(0, 39.1), spot(0, 39.1), spot(0, 39.1), spot(1, 39.1)],
+      "across the date line": [spot(0, 40, 175), spot(90, 40, -175), spot(180, 40, 175)],
+    };
+    for (const [name, points] of Object.entries(journeys))
+      expect(await kept(points), name).toEqual(points);
+  });
+
+  /** Thins the points, and checks that what is left is some of them, near all the others. */
+  async function thin(points: Point[], stops: Journey["stops"] = []) {
+    const { thinned } = await cleaning();
+    const left = thinned({ points, stops }).points;
+    let [next, worst] = [0, 0];
+    for (const point of points) {
+      if (point.time === left[next]?.time) {
+        expect(point).toEqual(left[next++]);
+      } else worst = Math.max(worst, kmToLeg(point, left[next - 1]!, left[next]!));
+    }
+    expect(next, "points kept, in order").toBe(left.length);
+    expect([left[0], left.at(-1)]).toEqual([points[0], points.at(-1)]);
+    expect(worst, "km from the path left to a dropped point").toBeLessThanOrEqual(0.5);
+    return left;
+  }
+
+  it("AC-8: thins ten years of daily travel to under a fifth, within 0.5 km of it", async () => {
+    // Each day: the night at home, a winding road to work, the day there and the road back.
+    const road = (minutes: number, i: number) =>
+      spot(minutes, 39.1 + i * 0.004, -112 + 0.007 * Math.sin((i / 16) * 2 * Math.PI));
+    const steps = Array.from({ length: 16 }, (_, i) => i);
+    const points = Array.from({ length: 3_652 }, (_, day) => {
+      const t = day * 1440;
+      return [
+        ...[0, 1, 2, 3, 4, 5, 6].map((h) => road(t + h * 60, 0)),
+        ...steps.map((i) => road(t + 420 + i * 1.5, i + 1)),
+        ...[9, 10, 11, 12, 13, 14, 15, 16].map((h) => road(t + h * 60, 16 + (h % 2) * 0.1)),
+        ...steps.map((i) => road(t + 1020 + i * 1.5, 15 - i)),
+        ...[19, 20, 21, 22, 23].map((h) => road(t + h * 60, 0)),
+      ];
+    }).flat();
+    const left = await thin(points);
+    expect(left.length).toBeLessThan(points.length / 5);
+  });
+
+  it("AC-8: keeps jumps, stays and stops' ends, and makes no new jump or long gap", async () => {
+    // A straight road, a point each minute and km, with an 80 km jump and a 5-hour stay.
+    const road = Array.from({ length: 300 }, (_, i) =>
+      spot(i + (i > 200 ? 300 : 0), 39 + i * 0.009 + (i >= 150 ? 0.72 : 0)),
+    );
+    const stay = [1, 2, 3, 4, 5].map((h) => ({ ...road[200]!, time: road[200]!.time + h * HOUR }));
+    road.splice(201, 0, ...stay);
+    const stop = { ...road[40]!, start: road[40]!.time, end: road[60]!.time, label: "" };
+    const left = await thin(road, [stop]);
+    for (const i of [40, 60, 149, 150, 200, 205]) expect(left, `point ${i}`).toContain(road[i]);
+    const long = left.filter((p, i) => i && kmToLeg(left[i - 1]!, p, p) > 50);
+    expect(long, "the one jump").toEqual([road[150]]);
+
+    const slow = await thin(Array.from({ length: 200 }, (_, h) => spot(h * 60, 39 + h * 0.006)));
+    expect(slow.length).toBeLessThan(40);
+    for (let i = 1; i < slow.length; i++)
+      expect(slow[i]!.time - slow[i - 1]!.time).toBeLessThan(STAY_HOURS * HOUR);
+  });
+
+  it("AC-8: thins 300,000 points in a few seconds", async () => {
+    const { thinned } = await cleaning();
+    const points = Array.from({ length: 300_000 }, (_, i) =>
+      spot(i, 39 + (i % 1000) * 0.002, -112 + 0.02 * Math.sin(i / 20)),
+    );
+    const start = performance.now();
+    const left = thinned({ points, stops: [] }).points;
+    expect(performance.now() - start).toBeLessThan(10_000);
+    expect(left.length).toBeLessThan(points.length / 5);
+  });
+
+  it("AC-8: the page's travel is cleaned, then cut to the region, with its stops, and thinned", async () => {
+    const { travelIn } = await travel();
+    // A straight road, a point each minute, with a stop on the way and an error in Japan.
+    const road = Array.from({ length: 60 }, (_, i) => spot(i, 39 + i * 0.009));
+    const error = { ...spot(59.5, 39), ...HOME_JAPAN };
+    const stop = { ...road[20]!, start: road[20]!.time, end: road[20]!.time + 4 * HOUR, label: "" };
+    const last = spot(60, 39.54);
+    const found = travelIn({ points: [...road, error, last], stops: [stop] }, utah);
+    expect(found.journey.points).toEqual([road[0], road[20], last]);
+    expect(found.journey.stops).toEqual([stop]);
+    expect([found.days, found.allDays]).toEqual([1, 1]);
+    expect(travelIn({ points: [...road, error, last], stops: [] }, japan).days).toBe(0);
+  });
+
+  it("AC-9: a long visit has an icon, near ones share it, and home is labelled", async () => {
+    const { readTimeline } = await reader();
+    const { withPlaces } = await cleaning();
+    const north = (lat: number) => ({ lon: -112, lat });
+    const day = (d: number) => `2019-03-0${d}T10:00:00.000Z`;
+    const { journey } = readTimeline(
+      android(
+        visit(day(1), 1, north(39.1)),
+        visit(day(2), 5, north(39.3)),
+        visit(day(3), 4, north(39.5)),
+        visit(day(4), 3, north(39.5045)), // 0.5 km on
+        visit(day(5), 3, north(39.5135)), // 1.5 km from the first of them
+        visit(day(6), 8, north(39.7), "HOME"),
+        visit(day(7), 8, north(39.9)),
+        visit(day(8), 1, north(39.9), "WORK"), // too short to name the place
+        visit(day(9), 8, north(39.9), "HOME"),
+      ),
+    );
+    expect(journey.stops).toHaveLength(9); // short ones too, until the places are made
+    const places = withPlaces(journey);
+    expect(places.points).toEqual(journey.points);
+    const [, five, four, , apart, home, later] = journey.stops;
+    expect(places.stops).toEqual([five, four, apart, home, { ...later, label: "Home" }]);
+    expect(home!.label).toBe("Home");
+  });
+
+  it("AC-9: takes home and work from the file's spellings, and only in the region", async () => {
+    const { readTimeline } = await reader();
+    const { inRegion } = await travel();
+    const kinds = {
+      Home: ["HOME", "INFERRED_HOME", "TYPE_HOME", "Home"],
+      Work: ["WORK", "INFERRED_WORK", "Work"],
+      "": ["UNKNOWN", "SEARCHED_ADDRESS", "HOME_GOODS_STORE", undefined],
+    };
+    for (const [label, types] of Object.entries(kinds))
+      for (const type of types) {
+        const file = android(visit("2019-03-01T10:00:00Z", 1, HOME_UTAH, type));
+        expect(readTimeline(file).journey.stops[0]?.label, String(type)).toBe(label);
+      }
+    const { journey } = readTimeline(
+      android(
+        visit("2019-03-01T10:00:00Z", 5, HOME_UTAH),
+        visit("2019-03-02T10:00:00Z", 5, ELSEWHERE),
+        visit("2019-03-03T10:00:00Z", 5, HOME_UTAH, "HOME", 1), // inside another visit
+      ),
+    );
+    expect(inRegion(journey, utah).journey.stops).toEqual([journey.stops[0]]);
+    expect(journey.stops).toHaveLength(2);
   });
 });

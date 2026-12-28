@@ -12,10 +12,14 @@ in vec3 a, b; // x, y from the origin, and the replay second
 uniform mat4 matrix;
 uniform float now, reach;
 out vec2 p, from, to;
+flat out float done;
 void main() {
+  // The whole leg's quad, however much is done: the mask keeps the highest value of each pixel,
+  // so a part must round as the whole does.
   from = a.xy;
+  to = b.xy;
   // A leg whose ends share one time is whole as soon as it is reached.
-  to = now >= b.z ? b.xy : mix(a.xy, b.xy, clamp((now - a.z) / max(b.z - a.z, 1e-6), 0.0, 1.0));
+  done = now >= b.z ? 1.0 : clamp((now - a.z) / max(b.z - a.z, 1e-6), 0.0, 1.0);
   vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1);
   p = mix(min(from, to) - reach, max(from, to) + reach, corner);
   gl_Position = now < a.z ? vec4(2.0, 2.0, 2.0, 1.0) : matrix * vec4(p, 0.0, 1.0);
@@ -24,11 +28,12 @@ void main() {
 const LEG_FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 p, from, to;
+flat in float done;
 uniform vec4 edges;
 out vec4 color;
 void main() {
   vec2 d = to - from;
-  float t = clamp(dot(p - from, d) / max(dot(d, d), 1e-20), 0.0, 1.0);
+  float t = clamp(dot(p - from, d) / max(dot(d, d), 1e-20), 0.0, done);
   float far = distance(p, from + t * d);
   color = vec4(1.0 - smoothstep(edges.xz, edges.yw, vec2(far)), 0.0, 1.0);
 }`;
@@ -93,19 +98,33 @@ function canvas(gl: WebGL2RenderingContext) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0);
   };
-  const clear = (width: number, height: number) => {
+  const bind = (width: number, height: number) => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, frame);
     gl.viewport(0, 0, width, height);
+  };
+  const clear = (width: number, height: number) => {
+    bind(width, height);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT);
   };
   const free = () => (gl.deleteTexture(texture), gl.deleteFramebuffer(frame));
-  return { texture, resize, clear, free };
+  return { texture, resize, bind, clear, free };
 }
 
 // A long path has too many points to pass to Math.min.
 const least = (values: number[]) => values.reduce((a, b) => Math.min(a, b));
 const most = (values: number[]) => values.reduce((a, b) => Math.max(a, b));
+
+/** The index of the first value over a limit, in values that only rise. */
+function firstOver(values: number[], limit: number) {
+  let [low, high] = [0, values.length];
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    if (values[middle]! > limit) high = middle;
+    else low = middle + 1;
+  }
+  return low;
+}
 
 /** The dark, the clearing and the glowing path, as one layer inside the map's own frame. */
 export function overlay(
@@ -122,7 +141,11 @@ export function overlay(
   const kmUnit = kmPerUnit((least(lats) + most(lats)) / 2);
   const node = (p: Timeline["points"][number]) => [...local(p), p.at];
   const nodes = timeline.points.map(node);
-  const legs = legsOf(timeline).flatMap(({ a, b }) => [...node(a), ...node(b)]);
+  const ground = legsOf(timeline);
+  const legs = ground.flatMap(({ a, b }) => [...node(a), ...node(b)]);
+  // When each leg starts and ends. Both only rise.
+  const leaves = ground.map(({ a }) => a.at);
+  const arrives = ground.map(({ b }) => b.at);
   // Jumps are drawn apart, on the trail only.
   const arcs = timeline.points.flatMap((b, i) => {
     if (!b.jump) return [];
@@ -175,17 +198,22 @@ export function overlay(
     const leg = program(gl, LEG_VERTEX, LEG_FRAGMENT);
     const cover = program(gl, COVER_VERTEX, COVER_FRAGMENT);
     const ends = ["a", "b"].map((name) => gl.getAttribLocation(leg.made, name));
+    /** Points the bound array's two ends at its buffer, from the leg `first` on. */
+    const point = (first: number) =>
+      ends.forEach((location, i) =>
+        gl.vertexAttribPointer(location, 3, gl.FLOAT, false, 24, first * 24 + i * 12),
+      );
     const upload = (data: number[]) => {
       const array = gl.createVertexArray();
       gl.bindVertexArray(array);
       const buffer = gl.createBuffer();
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), gl.STATIC_DRAW);
-      ends.forEach((location, i) => {
+      ends.forEach((location) => {
         gl.enableVertexAttribArray(location);
-        gl.vertexAttribPointer(location, 3, gl.FLOAT, false, 24, i * 12);
         gl.vertexAttribDivisor(location, 1);
       });
+      point(0);
       return { array, buffer, count: data.length / 6 };
     };
     const [path, jumps] = [upload(legs), upload(arcs)];
@@ -193,7 +221,7 @@ export function overlay(
     gl.bindVertexArray(null);
     const mask = canvas(gl);
     mask.resize(MASK_SIZE, MASK_SIZE);
-    return { leg, cover, path, jumps, bare, ends, mask, trail: canvas(gl) };
+    return { leg, cover, path, jumps, bare, ends, point, mask, trail: canvas(gl) };
   };
 
   return {
@@ -214,7 +242,7 @@ export function overlay(
     },
     prerender(gl, args) {
       if (!setUp) return;
-      const { leg, path, jumps, bare, ends, mask, trail } = setUp;
+      const { leg, path, jumps, bare, ends, point, mask, trail } = setUp;
       const now = second();
       const [width, height] = [gl.drawingBufferWidth, gl.drawingBufferHeight];
       const draw = (
@@ -234,10 +262,19 @@ export function overlay(
       gl.enable(gl.BLEND);
       gl.blendEquation(gl.MAX); // overlapping legs don't add up
       if (now !== maskedAt) {
+        // Forward, the mask keeps what it has and gains the legs since: a long path has too many
+        // to draw again in every frame. WebGL 2 has no first instance, so the pointers move.
+        const back = now < maskedAt;
+        const first = back ? 0 : firstOver(arrives, maskedAt);
         maskedAt = now;
-        mask.clear(MASK_SIZE, MASK_SIZE);
+        mask[back ? "clear" : "bind"](MASK_SIZE, MASK_SIZE);
         const [clear, edge] = [distances.clear / kmUnit, distances.edge / kmUnit];
-        draw(toMask, edge, [clear, edge, clear, edge]);
+        const added = { ...path, count: firstOver(leaves, now) - first };
+        gl.bindVertexArray(path.array);
+        gl.bindBuffer(gl.ARRAY_BUFFER, path.buffer);
+        point(first);
+        draw(toMask, edge, [clear, edge, clear, edge], added);
+        point(0); // the trail is drawn whole
       }
       if (size !== `${width}x${height}`) {
         size = `${width}x${height}`;

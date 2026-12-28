@@ -13,6 +13,14 @@ export function mercator({ lon, lat }: Place): [number, number] {
 /** Ground distance covered by one Mercator unit at this latitude. */
 export const kmPerUnit = (lat: number) => EQUATOR_KM * Math.cos(radians(lat));
 
+/** Great-circle distance, good at any length and across the date line. */
+export function kmBetween(a: Place, b: Place): number {
+  const half = (from: number, to: number) => Math.sin(radians(to - from) / 2) ** 2;
+  const cosines = Math.cos(radians(a.lat)) * Math.cos(radians(b.lat));
+  const chord = half(a.lat, b.lat) + cosines * half(a.lon, b.lon);
+  return (EQUATOR_KM / Math.PI) * Math.asin(Math.min(1, Math.sqrt(chord)));
+}
+
 /** Distance from a place to the straight leg a–b. Good for legs of tens of km. */
 export function kmToLeg(place: Place, a: Place, b: Place): number {
   const east = (EQUATOR_KM / 360) * Math.cos(radians(place.lat));

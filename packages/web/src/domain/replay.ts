@@ -11,26 +11,29 @@ export type Journey = { points: Point[]; stops: Stop[] };
 export type Timeline = { points: (Point & { at: number; jump: boolean })[] };
 
 const ARC = 0.15; // how far a jump bows sideways, as a part of its length
-const apart = (a: Place, b: Place) => kmToLeg(a, b, b);
+/** The length of a leg, as the replay takes it to tell a stay or a jump. */
+export const apart = (a: Place, b: Place) => kmToLeg(a, b, b);
 const STAY_MS = STAY_HOURS * 3_600_000; // the shortest stay
 
 /** The points from one index to another, sharing at most `cap` seconds. */
 type Span = { from: number; to: number; ms: number; cap: number; stay: boolean };
 
+/** The last of the points after `from` that all stay within STAY_KM of the anchor. */
+export function runEnd(points: Point[], anchor: Point, from: number): number {
+  let to = from;
+  while (to + 1 < points.length && apart(anchor, points[to + 1]!) <= STAY_KM) to++;
+  return to;
+}
+
 /** A stay, a jump or a long gap is one short span; every other leg is a span of its own. */
 function spansOf(points: Point[]): Span[] {
   const spans: Span[] = [];
-  for (let from = 0, to = 0; from < points.length - 1; from = to) {
+  for (let from = 0, to: number; from < points.length - 1; from = to) {
     const first = points[from]!;
-    const extend = (anchor: Point) => {
-      while (to + 1 < points.length && apart(anchor, points[to + 1]!) <= STAY_KM) to++;
-    };
-    to = from;
-    extend(first);
-    const stay = points[to]!.time - first.time >= STAY_MS;
+    const end = runEnd(points, first, from);
+    const stay = points[end]!.time - first.time >= STAY_MS;
     // The run may have started just before its stay, so finish it from inside the stay.
-    if (stay) extend(points[to]!);
-    else to = from + 1;
+    to = stay ? runEnd(points, points[end]!, end) : from + 1;
     const ms = points[to]!.time - first.time;
     // A long gap, a stay included, is shortened even when it ends near where it began, as after
     // days out of region.
