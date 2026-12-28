@@ -77,7 +77,7 @@ Too small:
 | [harness-foundation](harness-foundation.md) | harness | root | implemented |
 | [hooks](hooks.md) | harness | root, harness | implemented |
 | [japan-replay](japan-replay.md) | product | web | implemented |
-| [journey-pacing](journey-pacing.md) | product | web | approved |
+| [journey-pacing](journey-pacing.md) | product | web | implemented |
 | [learning-loop](learning-loop.md) | harness | root, harness | implemented |
 | [mcp](mcp.md) | harness | root, harness | implemented |
 | [merge-main-before-push](merge-main-before-push.md) | harness | root, harness | approved (AC-5 pending after merge) |
