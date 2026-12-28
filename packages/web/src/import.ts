@@ -7,10 +7,15 @@ const UNOPENED = "This file could not be opened. Choose it again.";
 
 /**
  * The button that reads a visitor's Timeline file, here in the browser, and the words about it.
- * Nothing from the file is stored or logged. `chosen` puts its travel in the region on the map,
- * and `done` is called as soon as a file has been dealt with, whether or not it was.
+ * Nothing from the file is stored or logged. `chosen` puts its travel in the region on the map
+ * and returns what the replay shows of it. `done` is called as soon as a file has been dealt with,
+ * whether or not it was.
  */
-export function fileChooser(region: Region, chosen: (journey: Journey) => void, done: () => void) {
+export function fileChooser(
+  region: Region,
+  chosen: (journey: Journey) => { trips: number; skipsRoutine: boolean } | undefined,
+  done: () => void,
+) {
   const row = document.querySelector<HTMLElement>("#import")!;
   const button = row.querySelector("button")!;
   const input = row.querySelector("input")!;
@@ -40,11 +45,13 @@ export function fileChooser(region: Region, chosen: (journey: Journey) => void, 
         : `Your file has no travel on either map: ${REGIONS.map((r) => r.name).join(" or ")}.`;
       return `${why} ${showing}`;
     }
-    chosen(journey);
+    const paced = chosen(journey);
+    const trips = `${paced?.trips} ${paced?.trips === 1 ? "trip" : "trips"}`;
+    const shown = `${trips}, ${paced?.skipsRoutine ? "without routine days" : "with every day"}`;
     showing = "This is your travel.";
     const counted = `${days} of ${allDays} ${allDays === 1 ? "day" : "days"}`;
     const note = found.skipped ? ` Unreadable entries skipped: ${found.skipped}.` : "";
-    return `Your travel: ${counted} ${days === 1 ? "is" : "are"} on this map.${note}`;
+    return `Your travel: ${counted} ${days === 1 ? "is" : "are"} on this map. Showing ${shown}.${note}`;
   }
 
   async function read(file: File) {

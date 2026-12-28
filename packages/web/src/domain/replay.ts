@@ -6,9 +6,10 @@ export type Stop = Place & { start: number; end: number; label: string };
 export type Journey = { points: Point[]; stops: Stop[] };
 /**
  * The journey's points, each with the replay second at which the path reaches it,
- * and whether the leg arriving there is a jump.
+ * and whether the leg arriving there is a jump. There is no leg to a `cut` point: the path stops,
+ * and starts again there at the same second.
  */
-export type Timeline = { points: (Point & { at: number; jump: boolean })[] };
+export type Timeline = { points: (Point & { at: number; jump: boolean; cut?: boolean })[] };
 
 const ARC = 0.15; // how far a jump bows sideways, as a part of its length
 /** The length of a leg, as the replay takes it to tell a stay or a jump. */
@@ -102,13 +103,13 @@ export function buildTimeline(journey: Journey): Timeline {
   };
 }
 
-/** The ground legs, one arriving at each point. The start and a jump's landing have no length. */
+/** The ground legs, one arriving at each point. The start, a landing and a cut have no length. */
 export function legsOf({ points }: Timeline) {
-  return points.map((b, i) => ({ a: i && !b.jump ? points[i - 1]! : b, b }));
+  return points.map((b, i) => ({ a: i && !b.jump && !b.cut ? points[i - 1]! : b, b }));
 }
 
 /** A part `t` (0 to 1) of the way along the leg a–b. A jump bows into a gentle arc. */
-export function along(a: Point, b: Timeline["points"][number], t: number): Point {
+export function along(a: Point, b: Point & { jump?: boolean }, t: number): Point {
   const mix = (from: number, to: number) => from * (1 - t) + to * t;
   const bow = b.jump ? ARC * 4 * t * (1 - t) : 0;
   return {

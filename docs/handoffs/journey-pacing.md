@@ -19,7 +19,7 @@ Reviewed 2026-12-27 by the main session. Paths are under `packages/web/`. Unit t
 - With no ground covered at all, fall back to `buildTimeline()`.
 - The last point, and every point that shares its second, is at exactly 60.
 
-**Waiting for Sam:** the 25 km of path that don't count as earlier are too short for Japan, where a straight road 25 km back is still near. Proposed: 2.5 times `near`, so 25 km in Utah and 67 km in Japan. If Sam agrees, slice 1 changes that line of the spec and dates the decision.
+**Japan:** the last stretch of path that doesn't count as earlier is 2.5 times `near`: 25 km in Utah, 67 km in Japan. Sam approved this on 2026-12-27.
 
 **Slice 1** (about 430 core lines; the rule sits in one module and half is tests)
 
@@ -47,17 +47,21 @@ Until slice 2: every gap over 50 km is a break, trips end without a rest, and a 
 
 ## Slices
 
-| #   | State       | Branch | PR  |
-| --- | ----------- | ------ | --- |
-| 1   | not started |        |     |
-| 2   | not started |        |     |
+| #   | State       | Branch                         | PR  |
+| --- | ----------- | ------------------------------ | --- |
+| 1   | in review   | `claude/project-thread-relm0y` |     |
+| 2   | not started |                                |     |
 
 ## Next session
 
-Start line: `Build slice 1 of docs/specs/journey-pacing.md`, in a new session from latest main. First get Sam's answer under Waiting for Sam. Until then, build and test Utah only.
+Start line: `Build slice 2 of docs/specs/journey-pacing.md`, in a new session from latest main, once slice 1 is merged.
 
-Now: branch `claude/project-thread-relm0y`, uncommitted none, last `pnpm check` passed, next action get Sam's answer on Japan, then write slice 1's failing tests.
+Now: branch `claude/project-thread-relm0y`, uncommitted none once the slice 1 PR is open, last `pnpm check` passed, next action queue the slice 1 PR once every check is green.
 
 Read: this file, the spec and `packages/web/AGENTS.md`.
 
-Lessons: the AC-2 browser test of `timeline-import` replays one 44 km leg, which takes about 40 of the 60 seconds with this pace. If it runs out of time, say so; don't loosen it.
+Lessons:
+
+- Out and back within 25 km of path counts as new both ways, as the spec says. So in tests a routine day needs less than 8 km in all, the way back and the night's gap included.
+- `cut` is on the point after a break, at the same second as the point before. A rest adds to the second of the point before it.
+- A lone point between two breaks has no leg, so it is not in the replay.
