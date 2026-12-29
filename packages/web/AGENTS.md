@@ -58,6 +58,8 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - A file's travel is cleaned in this order (`travelIn()`): GPS errors, region, stops, thinning. Errors first, so a far one adds no day. Stops before thinning, which keeps their points.
 - The clearing mask is built up as the second goes forward, and redrawn only going back. Whatever else changes what a leg draws there must clear it. A part-drawn leg uses the whole leg's quad and segment, so that steps and one seek give the same pixels.
 - The export steps are a `<dialog>` closed by `close()`, not a form: a sandboxed page blocks forms. `main.ts` wires it before anything is awaited, so it works without a map.
+- CI also runs `pnpm check` in a copy of the repository with no `.git`. A test that needs git makes its own repository.
+- CI's fonts have other widths than yours. In a browser test that checks whether text fits, leave a few pixels to spare.
 - A visitor's file has its own, smaller clearing distances (`fitted()`), which the overlay and landmarks take. `pace()` keeps the region's.
 - The follower jumps the camera in every frame, which swallows a wheel's zoom: `follow.ts` hears the wheel itself, in the capture phase.
 - On a visitor's file the map's minimum zoom may be below the region's, so that statewide travel fits a small phone.
