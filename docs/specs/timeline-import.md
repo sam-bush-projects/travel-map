@@ -1,5 +1,5 @@
 ---
-status: approved # draft | approved | implemented | superseded
+status: implemented # draft | approved | implemented | superseded
 phase: product
 packages: [web]
 evidence-date: 2026-12-27
@@ -99,4 +99,11 @@ Product-owner decisions, dated.
 
 ## Live procedure results
 
-None yet.
+- AC-12: done 2026-12-28 (Sam's local date), after [PR 73](https://github.com/sam-bush-projects/travel-map/pull/73) merged. Pass.
+  - Page: the private preview of the Utah map, with the frame counter always on. It had the changes of both pull requests named here.
+  - The steps match the phone: yes, on an iPhone, model not given. The Android steps were not checked on a phone.
+  - The replay shows the travel in the region: yes. Sam: "Yeah it worked".
+  - Median frame rate: 59 (goal: 30 or more).
+  - The first try used an empty export, `[ ]`, and the page's words about it were missed. Fixed in [PR 78](https://github.com/sam-bush-projects/travel-map/pull/78): an empty export has its own message, and every refusal is in a filled box.
+  - Sam also attached the file in the project, unasked. The session that built slice 4 counted its entries and read none of its places: the reader took every entry. Nothing from the file is in the repo.
+  - Asked for: zoom in on a small area of travel, and out as it grows. That is work of its own.
