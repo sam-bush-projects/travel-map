@@ -77,6 +77,7 @@ const texts = {
   noTravel: JSON.stringify({ note: MARKER }),
   japanOnly: android(japanDay),
   utahOnly: android(...utahDays),
+  empty: "[\n\n]", // an iPhone with no Timeline saved
   neither: android(elsewhereDay),
   partly: android(...utahDays, japanDay, elsewhereDay, { startTime: MARKER, visit: {} }),
 };
@@ -144,6 +145,14 @@ async function visit(page: Page, url: string) {
     return said;
   }
 
+  /** Whether the words stand out: a filled box, in larger type than the words beside it. */
+  const standsOut = () =>
+    status.evaluate((words) => {
+      const [box, beside] = [getComputedStyle(words), getComputedStyle(words.parentElement!)];
+      const filled = box.backgroundColor !== "rgba(0, 0, 0, 0)" && box.display === "block";
+      return filled && parseFloat(box.fontSize) > parseFloat(beside.fontSize);
+    });
+
   /** No sideways scroll, and on a phone the map keeps at least half the height. */
   async function fits() {
     const { width, height } = page.viewportSize()!;
@@ -151,7 +160,7 @@ async function visit(page: Page, url: string) {
     if (width === 360) expect((await mapBox(page)).height).toBeGreaterThanOrEqual(height / 2);
   }
 
-  return { button, status, choose, refused, fits, time };
+  return { button, status, choose, refused, standsOut, fits, time };
 }
 
 describe("timeline-import", () => {
@@ -330,17 +339,20 @@ describe("timeline-import", () => {
       const page = await site.browser.newPage({ viewport: { width, height } });
       const problems: string[] = [];
       page.on("pageerror", (error) => problems.push(error.message));
-      const { choose, refused, fits, time } = await visit(page, site.url);
+      const { choose, refused, standsOut, fits, time } = await visit(page, site.url);
+      expect(await standsOut(), "before a file is chosen").toBe(false);
 
       const why: string[] = [];
-      for (const text of [texts.notJson, texts.takeout, texts.noTravel]) {
+      for (const text of [texts.notJson, texts.takeout, texts.noTravel, texts.empty]) {
         const said = await refused(text, demoSpans.utah, text === texts.notJson);
         expect(said, "whose travel is on the map").toMatch(/made[ -]up/i);
+        expect(await standsOut(), said).toBe(true);
         why.push(said);
         await fits();
       }
-      expect(new Set(why).size, why.join(" | ")).toBe(3);
+      expect(new Set(why).size, why.join(" | ")).toBe(4);
       expect(why[1]).toMatch(/older|takeout/i);
+      expect(why[3]).toMatch(/empty/i);
 
       const japanOnly = await refused(texts.japanOnly, demoSpans.utah, true);
       expect(japanOnly).toMatch(/Japan/);
@@ -350,6 +362,7 @@ describe("timeline-import", () => {
       const neither = await refused(texts.neither, demoSpans.utah);
       expect(neither).toMatch(/either|neither|both/i);
       expect(neither).toMatch(/made[ -]up/i);
+      expect(await standsOut(), neither).toBe(true);
       await fits();
 
       // Two of the file's four days are in Utah, and one entry can't be read.
@@ -357,6 +370,7 @@ describe("timeline-import", () => {
       expect(partly).toMatch(/\b2 of (your |the )?4 days\b/i);
       expect(partly).toMatch(/skipped\D*1\b|\b1\b[^.]*skipped/i);
       expect(partly).not.toMatch(/made[ -]up/i);
+      expect(await standsOut(), "after a file that replays").toBe(false);
       const own = [Date.parse(utahDays[0]!.startTime), Date.parse(utahDays[1]!.endTime)] as const;
       await expect.poll(time).toBeGreaterThanOrEqual(own[0]);
       await expect.poll(time).toBeLessThanOrEqual(own[1]);

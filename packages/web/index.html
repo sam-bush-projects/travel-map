@@ -53,6 +53,19 @@
         flex: 1 1 20em; /* on a phone, a row of its own above the buttons */
         margin: 0;
       }
+      /* Why a file isn't replayed: easy to miss in the small type beside it. */
+      #import .refused {
+        display: block;
+        margin-bottom: 4px;
+        padding: 8px 12px;
+        border-radius: 8px;
+        background: #ffa93d;
+        color: #080b18;
+        font-size: 16px;
+      }
+      #import .refused + br {
+        display: none;
+      }
       #controls {
         display: flex;
         align-items: center;

@@ -23,6 +23,12 @@ export function fileChooser(
   let showing = status.textContent; // whose travel is on the map
   let off = false; // for good: there is no replay
 
+  /** Says why the file isn't replayed, in a box that stands out, and whose travel still is. */
+  function refuse(why: string): string {
+    status.className = "refused";
+    return `${why} ${showing}`;
+  }
+
   /** Puts the file's travel on the map, if it can. Returns what to say about it. */
   async function use(file: File): Promise<string> {
     let found: ReturnType<typeof readTimeline>;
@@ -34,7 +40,7 @@ export function fileChooser(
       found = readTimeline(text);
     } catch (error) {
       // These words are fixed: the page never quotes the file.
-      return `${(error as Error).message} ${showing}`;
+      return refuse((error as Error).message);
     }
     const { journey, days, allDays } = travelIn(found.journey, region);
     if (!days) {
@@ -43,7 +49,7 @@ export function fileChooser(
       const why = names
         ? `Your file has no travel on the ${region.name} map, but has some on ${names}. Choose it again there.`
         : `Your file has no travel on either map: ${REGIONS.map((r) => r.name).join(" or ")}.`;
-      return `${why} ${showing}`;
+      return refuse(why);
     }
     const paced = chosen(journey);
     const trips = `${paced?.trips} ${paced?.trips === 1 ? "trip" : "trips"}`;
@@ -56,12 +62,14 @@ export function fileChooser(
 
   async function read(file: File) {
     button.disabled = true;
+    status.className = "";
     status.textContent = "Reading your file…";
     // Reading holds up the page, so the words are painted first.
     await new Promise((painted) => requestAnimationFrame(() => setTimeout(painted)));
     const words = await use(file);
     done();
     // With no replay, nothing is said to be on the map: the alert says why.
+    if (off) status.className = "";
     status.textContent = off ? "" : words;
     button.disabled = off;
   }
