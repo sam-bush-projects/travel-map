@@ -55,12 +55,14 @@ const seek = async (page: Page, to: number) => {
   return view(page);
 };
 
+// prettier-ignore
+const settled = () => !document.querySelector("#import button:disabled") && /your travel/i.test(document.querySelector('[role="status"]')!.textContent!) && ["clientWidth" as const, "clientHeight" as const].every((side) => document.querySelector("canvas")![side] === document.querySelector("#map")![side]); // the file is dealt with, and the map has taken its box's size
 async function choose(page: Page, text: string) {
   const chooser = page.waitForEvent("filechooser");
   await press(page, "Use my Timeline");
   const file = { name: "made-up.json", mimeType: "application/json", buffer: Buffer.from(text) };
   await (await chooser).setFiles(file);
-  await expect.poll(() => page.locator('[role="status"]').innerText()).toMatch(/your travel/i);
+  await page.waitForFunction(settled);
 }
 
 /** Opens the site. Returns the zoom that shows the whole region. */
@@ -217,7 +219,7 @@ describe("replay-zoom", () => {
     await atRest(page);
     const chosen = (await view(page)).zoom;
     await page.setViewportSize({ width: 640, height: 360 });
-    await expect.poll(async () => (await mapBox(page)).width).toBe(640);
+    await page.waitForFunction(settled);
     await drawn(page);
     expect((await view(page)).zoom, "after a resize").toBeCloseTo(chosen, 6);
     // A file chosen after a move by hand is followed.
