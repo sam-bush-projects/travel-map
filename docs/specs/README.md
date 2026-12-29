@@ -86,6 +86,7 @@ Too small:
 | [pre-push-review](pre-push-review.md) | harness | root, harness | implemented |
 | [refactor-step](refactor-step.md) | harness | root, harness | implemented |
 | [replay-prototype](replay-prototype.md) | product | web | implemented |
+| [replay-zoom](replay-zoom.md) | product | web | implemented |
 | [retro-collect-accuracy](retro-collect-accuracy.md) | harness | root, harness | implemented |
 | [review-verdicts](review-verdicts.md) | harness | root, harness | approved (AC-5 and AC-13 pending after merge) |
 | [session-per-slice](session-per-slice.md) | harness | root, harness | approved (AC-7 pending after merge) |
@@ -95,6 +96,6 @@ Too small:
 | [subagents](subagents.md) | harness | root, harness | implemented |
 | [template-sync](template-sync.md) | harness | root, harness | approved (AC-8 pending after merge) |
 | [test-pyramid](test-pyramid.md) | harness | root, test-utils, harness | implemented |
-| [timeline-import](timeline-import.md) | product | web | approved (AC-12 pending after merge) |
+| [timeline-import](timeline-import.md) | product | web | implemented |
 | [usage-handoff](usage-handoff.md) | harness | root, harness | approved (AC-6 pending after merge) |
 | [vertical-slices](vertical-slices.md) | harness | root, harness | implemented (AC-12 failed: slice 1 over budget) |

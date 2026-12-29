@@ -1,6 +1,6 @@
 # packages/web
 
-The static site: a dark map that clears as a made-up path replays, of Utah, or of Japan at `?region=japan`, or a visitor's own Timeline file does. Specs: `docs/specs/replay-prototype.md`, `japan-replay.md`, `timeline-import.md`, `journey-pacing.md`.
+The static site: a dark map that clears as a made-up path replays, of Utah, or of Japan at `?region=japan`, or a visitor's own Timeline file does. Specs: `docs/specs/replay-prototype.md`, `japan-replay.md`, `timeline-import.md`, `journey-pacing.md`, `replay-zoom.md`.
 
 ## Commands
 
@@ -13,18 +13,19 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 
 ## Map
 
-| Path              | What it is                                                                                                                           |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/domain/`     | Regions, constants, journey checks, cleaning, travel in a region, timing, pace, clearing and icon timing. No DOM, MapLibre or clock. |
-| `src/overlay.ts`  | One MapLibre custom WebGL2 layer: the dark, the clearing and the trail.                                                              |
-| `src/icons.ts`    | Stop and landmark icons: one symbol layer above the dark, reset when one lights.                                                     |
-| `src/controls.ts` | The replay clock and frame loop, the button, slider and date, and the `?fps=1` counter.                                              |
-| `src/import.ts`   | The button that reads a Timeline file, and the words about it.                                                                       |
-| `src/main.ts`     | The map, the wiring and `globalThis.travelMap` for the e2e tests.                                                                    |
-| `src/style.ts`    | The light street-map look: layers for the region's files in `public/data/`.                                                          |
-| `index.html`      | The page's frame, styles, export steps and the link to the other region (`main.ts` turns it round on Japan).                         |
-| `public/data/`    | Each region's journey and map data, generated (its `README.md`).                                                                     |
-| `fetch/`          | Scripts run by hand to download region data. A sensitive path.                                                                       |
+| Path              | What it is                                                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/domain/`     | Regions, constants, journey checks, cleaning, travel in a region, timing, pace, clearing, icons and views. No DOM, MapLibre or clock. |
+| `src/overlay.ts`  | One MapLibre custom WebGL2 layer: the dark, the clearing and the trail.                                                               |
+| `src/icons.ts`    | Stop and landmark icons: one symbol layer above the dark, reset when one lights.                                                      |
+| `src/follow.ts`   | Moves the map with a visitor's own travel, until they move it themselves.                                                             |
+| `src/controls.ts` | The replay clock and frame loop, the button, slider and date, and the `?fps=1` counter.                                               |
+| `src/import.ts`   | The button that reads a Timeline file, and the words about it.                                                                        |
+| `src/main.ts`     | The map, the wiring and `globalThis.travelMap` for the e2e tests.                                                                     |
+| `src/style.ts`    | The light street-map look: layers for the region's files in `public/data/`.                                                           |
+| `index.html`      | The page's frame, styles, export steps and the link to the other region (`main.ts` turns it round on Japan).                          |
+| `public/data/`    | Each region's journey and map data, generated (its `README.md`).                                                                      |
+| `fetch/`          | Scripts run by hand to download region data. A sensitive path.                                                                        |
 
 ## Gotchas
 
@@ -60,3 +61,6 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - CI also runs `pnpm check` in a copy of the repository with no `.git`. A test that needs git makes its own repository.
 - CI's fonts have other widths than yours. In a browser test that checks whether text fits, leave a few pixels to spare.
 - A spec that changes how the map looks: show the owner a picture or a private preview before asking for approval.
+- A visitor's file has its own, smaller clearing distances (`fitted()`), which the overlay and landmarks take. `pace()` keeps the region's.
+- The follower jumps the camera in every frame, which swallows a wheel's zoom: `follow.ts` hears the wheel itself, in the capture phase.
+- On a visitor's file the map's minimum zoom may be below the region's, so that statewide travel fits a small phone.

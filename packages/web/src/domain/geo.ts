@@ -10,6 +10,11 @@ export function mercator({ lon, lat }: Place): [number, number] {
   return [(lon + 180) / 360, 0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)];
 }
 
+/** The longitude and latitude at a Web Mercator position. */
+export function fromMercator(x: number, y: number): [number, number] {
+  return [x * 360 - 180, (Math.atan(Math.sinh(Math.PI * (1 - 2 * y))) * 180) / Math.PI];
+}
+
 /** Ground distance covered by one Mercator unit at this latitude. */
 export const kmPerUnit = (lat: number) => EQUATOR_KM * Math.cos(radians(lat));
 

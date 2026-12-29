@@ -57,6 +57,13 @@ const restore = (loss: Awaited<ReturnType<typeof lose>>) =>
 
 const loseAndRestore = async (page: Page) => restore(await lose(page));
 
+/** Shows the whole region again: a file's travel is followed close in. */
+const wholeRegion = (page: Page) =>
+  page.evaluate(() => {
+    const { map } = (globalThis as Handle).travelMap!;
+    map.jumpTo(map.cameraForBounds([-114.1, 36.95, -109.0, 42.05], { padding: 24 })!);
+  });
+
 const japanData = await readFile(
   new URL("../public/data/japan/journey.json", import.meta.url),
   "utf8",
@@ -77,6 +84,7 @@ const texts = {
   noTravel: JSON.stringify({ note: MARKER }),
   japanOnly: android(japanDay),
   utahOnly: android(...utahDays),
+  empty: "[\n\n]", // an iPhone with no Timeline saved
   neither: android(elsewhereDay),
   partly: android(...utahDays, japanDay, elsewhereDay, { startTime: MARKER, visit: {} }),
 };
@@ -144,6 +152,14 @@ async function visit(page: Page, url: string) {
     return said;
   }
 
+  /** Whether the words stand out: a filled box, in larger type than the words beside it. */
+  const standsOut = () =>
+    status.evaluate((words) => {
+      const [box, beside] = [getComputedStyle(words), getComputedStyle(words.parentElement!)];
+      const filled = box.backgroundColor !== "rgba(0, 0, 0, 0)" && box.display === "block";
+      return filled && parseFloat(box.fontSize) > parseFloat(beside.fontSize);
+    });
+
   /** No sideways scroll, and on a phone the map keeps at least half the height. */
   async function fits() {
     const { width, height } = page.viewportSize()!;
@@ -151,7 +167,7 @@ async function visit(page: Page, url: string) {
     if (width === 360) expect((await mapBox(page)).height).toBeGreaterThanOrEqual(height / 2);
   }
 
-  return { button, status, choose, refused, fits, time };
+  return { button, status, choose, refused, standsOut, fits, time };
 }
 
 describe("timeline-import", () => {
@@ -239,6 +255,8 @@ describe("timeline-import", () => {
     expect(await page.locator("#controls output").innerText()).toMatch(/^Jul [45], 2019$/);
     expect(await status.innerText()).not.toMatch(/made[ -]up/i);
 
+    await page.getByRole("button", { name: "Pause", exact: true }).click();
+    await wholeRegion(page);
     await drawn(page);
     await hideNames(page);
     expect((await brightness(page, demoOnly)).max, "only the demo").toBeLessThan(DARK);
@@ -246,8 +264,8 @@ describe("timeline-import", () => {
       () => void (globalThis as Handle).travelMap!.map.jumpTo({ center: [-112, 39.3], zoom: 9 }),
     );
     await drawn(page);
-    const lit = async () => (await brightness(page, offLeg(10))).min;
-    const dark = async () => (await brightness(page, offLeg(30))).max;
+    const lit = async () => (await brightness(page, offLeg(1))).min;
+    const dark = async () => (await brightness(page, offLeg(4))).max;
     await expect.poll(lit).toBeGreaterThan(LIT);
     await expect.poll(dark).toBeLessThan(DARK);
     // The last is Chrome's note on brightness() in page.ts reading pixels, not on the site.
@@ -311,13 +329,16 @@ describe("timeline-import", () => {
     await page.getByRole("slider", { name: "Replay position" }).fill("60"); // all of it, lit
     await drawn(page);
     await hideNames(page);
+    await wholeRegion(page);
+    await drawn(page);
     expect((await brightness(page, demoOnly)).max, "only the demo").toBeLessThan(DARK);
     await page.evaluate(
       () => void (globalThis as Handle).travelMap!.map.jumpTo({ center: [-112, 39.3], zoom: 9 }),
     );
     await drawn(page);
-    await expect.poll(async () => (await brightness(page, offLeg(10))).min).toBeGreaterThan(LIT);
-    await expect.poll(async () => (await brightness(page, offLeg(30))).max).toBeLessThan(DARK);
+    // The file's 44.5 km clear about 1.8 km to each side.
+    await expect.poll(async () => (await brightness(page, offLeg(1))).min).toBeGreaterThan(LIT);
+    await expect.poll(async () => (await brightness(page, offLeg(4))).max).toBeLessThan(DARK);
     await page.close();
   });
 
@@ -330,17 +351,20 @@ describe("timeline-import", () => {
       const page = await site.browser.newPage({ viewport: { width, height } });
       const problems: string[] = [];
       page.on("pageerror", (error) => problems.push(error.message));
-      const { choose, refused, fits, time } = await visit(page, site.url);
+      const { choose, refused, standsOut, fits, time } = await visit(page, site.url);
+      expect(await standsOut(), "before a file is chosen").toBe(false);
 
       const why: string[] = [];
-      for (const text of [texts.notJson, texts.takeout, texts.noTravel]) {
+      for (const text of [texts.notJson, texts.takeout, texts.noTravel, texts.empty]) {
         const said = await refused(text, demoSpans.utah, text === texts.notJson);
         expect(said, "whose travel is on the map").toMatch(/made[ -]up/i);
+        expect(await standsOut(), said).toBe(true);
         why.push(said);
         await fits();
       }
-      expect(new Set(why).size, why.join(" | ")).toBe(3);
+      expect(new Set(why).size, why.join(" | ")).toBe(4);
       expect(why[1]).toMatch(/older|takeout/i);
+      expect(why[3]).toMatch(/empty/i);
 
       const japanOnly = await refused(texts.japanOnly, demoSpans.utah, true);
       expect(japanOnly).toMatch(/Japan/);
@@ -350,6 +374,7 @@ describe("timeline-import", () => {
       const neither = await refused(texts.neither, demoSpans.utah);
       expect(neither).toMatch(/either|neither|both/i);
       expect(neither).toMatch(/made[ -]up/i);
+      expect(await standsOut(), neither).toBe(true);
       await fits();
 
       // Two of the file's four days are in Utah, and one entry can't be read.
@@ -357,6 +382,7 @@ describe("timeline-import", () => {
       expect(partly).toMatch(/\b2 of (your |the )?4 days\b/i);
       expect(partly).toMatch(/skipped\D*1\b|\b1\b[^.]*skipped/i);
       expect(partly).not.toMatch(/made[ -]up/i);
+      expect(await standsOut(), "after a file that replays").toBe(false);
       const own = [Date.parse(utahDays[0]!.startTime), Date.parse(utahDays[1]!.endTime)] as const;
       await expect.poll(time).toBeGreaterThanOrEqual(own[0]);
       await expect.poll(time).toBeLessThanOrEqual(own[1]);
@@ -484,7 +510,7 @@ describe("timeline-import", () => {
     await drawn(page);
     await hideNames(page);
     const around = (at: { lon: number; lat: number }) =>
-      [-0.03, 0, 0.03].flatMap((x) =>
+      [-0.005, 0, 0.005].flatMap((x) =>
         [-0.02, 0.02].map((y) => ({ lon: at.lon + x, lat: at.lat + y })),
       );
     const look = async (at: { lon: number; lat: number }) => {

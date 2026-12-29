@@ -76,6 +76,7 @@ export function iconLayer(
   region: Region,
 ) {
   let icons = stopIcons(timeline, stops);
+  let distances = region.distances; // how near the path lights a landmark
   let places: Landmark[] = [];
   let lit = ""; // what the map has been told
 
@@ -141,12 +142,12 @@ export function iconLayer(
   }
 
   /** Changes to another journey, and tells the map. */
-  function load(next: Timeline, nextStops: Stop[]) {
-    [timeline, stops] = [next, nextStops];
+  function load(next: Timeline, nextStops: Stop[], nextDistances = distances) {
+    [timeline, stops, distances] = [next, nextStops, nextDistances];
     const [west, , east] = region.bounds;
     const made = places.map((p) => {
       const edge = !region.sea && p.lon < west + EDGE * (east - west);
-      return { ...p, edge, litFrom: landmarkLitFrom(timeline, p, region.distances) };
+      return { ...p, edge, litFrom: landmarkLitFrom(timeline, p, distances) };
     });
     icons = [...stopIcons(timeline, stops), ...made];
     lit = "stale";

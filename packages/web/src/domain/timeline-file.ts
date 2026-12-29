@@ -7,6 +7,8 @@ const CHOOSE =
   "Choose Timeline.json (Android) or location-history.json (iPhone), exported from Google Maps.";
 const NOT_JSON = `This file is not JSON. ${CHOOSE}`;
 const TAKEOUT = `This is an older Google Takeout file. ${CHOOSE}`;
+const EMPTY =
+  "This export is empty: the phone had no Timeline saved. In Google Maps, tap your profile picture, then Your Timeline. No trips there? Export from the phone that has them.";
 const NO_TRAVEL = `This file has no travel that can be read. ${CHOOSE}`;
 
 type Fields = Record<string, unknown>;
@@ -88,6 +90,7 @@ export function readTimeline(text: string): { journey: Journey; skipped: number 
   // An iPhone file is the list of entries itself.
   const entries: unknown = Array.isArray(data) ? data : semanticSegments;
   if (!Array.isArray(entries)) throw new Error(NO_TRAVEL);
+  if (!entries.length) throw new Error(EMPTY);
   const points: Point[] = [];
   const stops: Stop[] = [];
   let skipped = 0;
