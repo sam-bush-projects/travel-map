@@ -6,8 +6,8 @@
 
 ## Status
 
-- **Exists:** `packages/web`, a dark map of Utah, and one of Japan, that clears as a made-up path replays, with controls. The harness, guardrails included, copied from `sam-bush-projects/ai-bootstrap`.
-- **Planned:** the product, one approved spec at a time. Now: `timeline-import` (`docs/handoffs/`).
+- **Exists:** `packages/web`, a dark map of Utah, and one of Japan, that clears as a made-up path, or a visitor's own Timeline file, replays, with controls. The harness, guardrails included, copied from `sam-bush-projects/ai-bootstrap`.
+- **Planned:** the product, one approved spec at a time (`docs/specs/README.md`).
 
 ## Commands
 
