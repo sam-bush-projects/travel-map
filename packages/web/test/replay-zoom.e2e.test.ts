@@ -2,25 +2,24 @@ import type { Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Place } from "../src/domain/geo.js";
 import { openSite } from "./browser.js";
-import { android, HOME_JAPAN, HOME_UTAH } from "./made-up-timeline.js";
+import { android, HOME_JAPAN, HOME_UTAH, move } from "./made-up-timeline.js";
 import { brightness, DARK, drawn, hideNames, LIT, mapBox, type Handle } from "./page.js";
-
-/** A place this many km east and north of another. */
-const move = ({ lon, lat }: Place, east: number, north: number) => ({
-  lon: lon + east / 111.2 / Math.cos((lat * Math.PI) / 180),
-  lat: lat + north / 111.2,
-});
 
 /** 50 km north, a point every 5 km. */
 const short = (home: Place) => Array.from({ length: 11 }, (_, i) => move(home, 0, 5 * i));
-/** Across most of Utah, inside its outline, in steps of about 40 km. */
-const corners = [[-113.5, 37.3], [-112, 39], [-112, 41.7], [-111.5, 40.4], [-109.4, 40.3]] as const; // prettier-ignore
+/** Across most of Utah, inside its outline, in steps of up to 40 km. */
+const corners = [
+  [-113.5, 37.3],
+  [-112, 39],
+  [-112, 41.7],
+  [-111.5, 40.4],
+  [-109.4, 40.3],
+] as const;
 const statewide = corners.slice(1).flatMap(([lon, lat], i) => {
   const [x, y] = corners[i]!;
-  const steps = Math.ceil(Math.hypot((lon - x) * 86, (lat - y) * 111) / 40);
-  return Array.from({ length: steps + (i === 3 ? 1 : 0) }, (_, k) => ({
-    lon: x + ((lon - x) * k) / steps,
-    lat: y + ((lat - y) * k) / steps,
+  return Array.from({ length: 9 }, (_, k) => ({
+    lon: x + ((lon - x) * k) / 8,
+    lat: y + ((lat - y) * k) / 8,
   }));
 });
 
@@ -55,8 +54,13 @@ const seek = async (page: Page, to: number) => {
   return view(page);
 };
 
-// prettier-ignore
-const settled = () => !document.querySelector("#import button:disabled") && /your travel/i.test(document.querySelector('[role="status"]')!.textContent!) && ["clientWidth" as const, "clientHeight" as const].every((side) => document.querySelector("canvas")![side] === document.querySelector("#map")![side]); // the file is dealt with, and the map has taken its box's size
+/** The file is dealt with, and the map has taken its box's size. */
+const settled = () =>
+  !document.querySelector("#import button:disabled") &&
+  /your travel/i.test(document.querySelector('[role="status"]')!.textContent!) &&
+  ["clientWidth" as const, "clientHeight" as const].every(
+    (side) => document.querySelector("canvas")![side] === document.querySelector("#map")![side],
+  );
 async function choose(page: Page, text: string) {
   const chooser = page.waitForEvent("filechooser");
   await press(page, "Use my Timeline");
@@ -95,9 +99,10 @@ async function rim(page: Page) {
   const link = (await page.locator("#other").boundingBox())!;
   const map = await mapBox(page);
   const [right, bottom] = [map.width - 8, map.height - 72];
+  const at = (x: number, y: number): [number, number] => [x, y];
   const pixels = [0, 0.25, 0.5, 0.75, 1].flatMap((part) => {
     const [x, y] = [8 + part * (right - 8), 8 + part * (bottom - 8)];
-    return [[8, y], [right, y], [x, 8], [x, bottom]] as [number, number][]; // prettier-ignore
+    return [at(8, y), at(right, y), at(x, 8), at(x, bottom)];
   });
   const clear = pixels.filter(
     ([x, y]) => map.x + x < link.x - 2 || map.y + y > link.y + link.height + 2,
@@ -224,7 +229,6 @@ describe("replay-zoom", () => {
     expect((await view(page)).zoom, "after a resize").toBeCloseTo(chosen, 6);
     // A file chosen after a move by hand is followed.
     await page.setViewportSize(size);
-    await drawn(page);
     await choose(page, UTAH_FILE);
     expectSame(await seek(page, 30), followed, "follows a new file");
     await page.close();

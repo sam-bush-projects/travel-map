@@ -61,8 +61,7 @@ const loseAndRestore = async (page: Page) => restore(await lose(page));
 const wholeRegion = (page: Page) =>
   page.evaluate(() => {
     const { map } = (globalThis as Handle).travelMap!;
-    const all = map.cameraForBounds([-114.1, 36.95, -109.0, 42.05], { padding: 24 })!;
-    map.jumpTo(all);
+    map.jumpTo(map.cameraForBounds([-114.1, 36.95, -109.0, 42.05], { padding: 24 })!);
   });
 
 const japanData = await readFile(

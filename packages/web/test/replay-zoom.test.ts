@@ -4,16 +4,10 @@ import { pace } from "../src/domain/pace.js";
 import { regionFrom } from "../src/domain/regions.js";
 import { positionAt, type Timeline } from "../src/domain/replay.js";
 import { JAPAN_KM, UTAH_KM } from "../src/domain/rules.js";
-import { HOME_JAPAN, HOME_UTAH } from "./made-up-timeline.js";
+import { HOME_JAPAN, HOME_UTAH, move } from "./made-up-timeline.js";
 import { HOUR } from "./page.js";
 
 const rules = () => import("../src/domain/camera.js");
-
-/** A place this many km east and north of another. */
-const move = ({ lon, lat }: Place, east: number, north: number) => ({
-  lon: lon + (east * 360) / 40_075 / Math.cos((lat * Math.PI) / 180),
-  lat: lat + (north * 360) / 40_075,
-});
 
 /** A timeline through the places, at an even rate. */
 const through = (places: Place[]): Timeline => ({
@@ -67,11 +61,9 @@ describe("replay-zoom", () => {
     };
     const wrong: string[] = [];
     frames.forEach((v, i) => {
-      const reached = [
-        ...timeline.points.filter((p) => p.at <= i / 60),
-        positionAt(timeline, i / 60),
-      ];
-      if (!reached.every((p) => holds(v, p))) wrong.push(`${i}: path out of view`);
+      const reached = timeline.points.filter((p) => p.at <= i / 60);
+      if (![...reached, positionAt(timeline, i / 60)].every((p) => holds(v, p)))
+        wrong.push(`${i}: path out of view`);
       if (Math.min(v.east - v.west, v.south - v.north) < 0.98 * least)
         wrong.push(`${i}: too close`);
       const b = frames[i - 1];
@@ -84,7 +76,6 @@ describe("replay-zoom", () => {
     });
     expect(wrong.slice(0, 5)).toEqual([]);
     expect(timeline.points.every((p) => holds(last, p))).toBe(true);
-    // It did zoom out: the start is far closer than the end.
     expect(frames[0]!.south - frames[0]!.north).toBeLessThan(high / 3);
   });
 
