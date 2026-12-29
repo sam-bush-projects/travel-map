@@ -6,7 +6,17 @@ import { regionFrom } from "../src/domain/regions.js";
 import { along, buildTimeline } from "../src/domain/replay.js";
 import { clearnessAt } from "../src/domain/reveal.js";
 import { openSite } from "./browser.js";
-import { brightness, CREDITS, DARK, drawn, LIT, picture, setShown, type Handle } from "./page.js";
+import {
+  brightness,
+  CREDITS,
+  DARK,
+  drawn,
+  LIT,
+  picture,
+  setShown,
+  wholeRegion,
+  type Handle,
+} from "./page.js";
 
 /** Waits for the page's replay, and checks that it moves. */
 async function replaying(page: Page) {
@@ -74,6 +84,7 @@ describe("japan-replay", () => {
     await page.waitForFunction(() => (globalThis as Handle).travelMap?.replay.position);
     const end = await page.evaluate(() => (globalThis as Handle).travelMap!.replay.position);
     expect(end.lon, "the journey is in Japan").toBeGreaterThan(128);
+    await wholeRegion(page); // places all over the country are looked at
     await drawn(page);
     // Names, icons and border lines are darker than clear ground.
     const marks = await page.evaluate(() => {
@@ -109,7 +120,7 @@ describe("japan-replay", () => {
     const problems: string[] = [];
     page.on("response", (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`));
     await page.goto(`${site.url}?region=japan`);
-    await page.waitForFunction(() => (globalThis as Handle).travelMap);
+    await wholeRegion(page);
     await drawn(page);
     const { order, layers } = await page.evaluate(() => {
       const { map } = (globalThis as Handle).travelMap!;
@@ -139,7 +150,7 @@ describe("japan-replay", () => {
           .map((f) => String(f.properties.name)),
       from("towns"),
     );
-    expect(names, "city names on the opening view").not.toEqual([]);
+    expect(names, "city names on the whole map").not.toEqual([]);
     expect(names.filter((name) => !/^[\p{Script=Latin}\p{M} '’.-]+$/u.test(name))).toEqual([]);
     expect(await page.getByRole("alert").isVisible(), "nothing is missing").toBe(false);
     expect(problems).toEqual([]);

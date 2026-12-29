@@ -1,9 +1,10 @@
 // What the browser tests share: the page's handle, made-up journeys, and how to read the map.
 import { readFile } from "node:fs/promises";
-import type { Map } from "maplibre-gl";
+import type { JumpToOptions, Map } from "maplibre-gl";
 import type { Page } from "playwright-core";
 import { expect } from "vitest";
 import type { Place } from "../src/domain/geo.js";
+import { regionFrom } from "../src/domain/regions.js";
 import type { Journey, Point } from "../src/domain/replay.js";
 
 export type Handle = { travelMap?: { map: Map; replay: { position: Point } } };
@@ -47,11 +48,50 @@ export async function routed(
   );
 }
 
+/** Waits for a painted frame with all of the map in it. A playing replay has it loaded only then. */
 export const drawn = (page: Page) =>
   page.waitForFunction(() => {
     const map = (globalThis as Handle).travelMap?.map;
-    return map?.loaded() && map.areTilesLoaded();
+    if (!map) return false;
+    return new Promise<boolean>((done) => {
+      const look = () => {
+        if (!map.loaded() || !map.areTilesLoaded()) return;
+        map.off("render", look);
+        done(true);
+      };
+      map.on("render", look);
+      map.triggerRepaint();
+    });
   });
+
+/**
+ * Takes hold of the map as a visitor does, so the replay stops moving it, then shows this view.
+ */
+export async function held(page: Page, view: JumpToOptions) {
+  await page.waitForFunction(() => (globalThis as Handle).travelMap);
+  await page.evaluate((view) => {
+    const { map } = (globalThis as Handle).travelMap!;
+    map.getCanvasContainer().dispatchEvent(new WheelEvent("wheel"));
+    map.jumpTo(view);
+  }, view);
+}
+
+/** The view of the whole of the page's region. */
+export async function regionView(page: Page) {
+  await page.waitForFunction(() => (globalThis as Handle).travelMap);
+  const { bounds, padding } = regionFrom(new URL(page.url()).search);
+  return page.evaluate(
+    ([bounds, padding]) => {
+      const { map } = (globalThis as Handle).travelMap!;
+      const { center, zoom } = map.cameraForBounds(bounds, { padding })!;
+      return { center: center!, zoom: zoom! };
+    },
+    [bounds, padding] as const,
+  );
+}
+
+/** Takes hold of the map and shows the whole region. */
+export const wholeRegion = async (page: Page) => held(page, await regionView(page));
 
 /** The map's own box on the page: anything under or beside it is not the map. */
 export const mapBox = (page: Page) =>

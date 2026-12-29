@@ -18,7 +18,7 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 | `src/domain/`     | Regions, constants, journey checks, cleaning, travel in a region, timing, pace, clearing, icons and views. No DOM, MapLibre or clock. |
 | `src/overlay.ts`  | One MapLibre custom WebGL2 layer: the dark, the clearing and the trail.                                                               |
 | `src/icons.ts`    | Stop and landmark icons: one symbol layer above the dark, reset when one lights.                                                      |
-| `src/follow.ts`   | Moves the map with a visitor's own travel, until they move it themselves.                                                             |
+| `src/follow.ts`   | Moves the map with the journey on screen, until the visitor moves it.                                                                 |
 | `src/controls.ts` | The replay clock and frame loop, the button, slider and date, and the `?fps=1` counter.                                               |
 | `src/import.ts`   | The button that reads a Timeline file, and the words about it.                                                                        |
 | `src/main.ts`     | The map, the wiring and `globalThis.travelMap` for the e2e tests.                                                                     |
@@ -62,4 +62,4 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - CI's fonts have other widths than yours. In a browser test that checks whether text fits, leave a few pixels to spare.
 - A visitor's file has its own, smaller clearing distances (`fitted()`), which the overlay and landmarks take. `pace()` keeps the region's.
 - The follower jumps the camera in every frame, which swallows a wheel's zoom: `follow.ts` hears the wheel itself, in the capture phase.
-- On a visitor's file the map's minimum zoom may be below the region's, so that statewide travel fits a small phone.
+- The map's minimum zoom may be below the region's, so that statewide travel fits a small phone.

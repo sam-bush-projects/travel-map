@@ -33,7 +33,7 @@ function frameCounter() {
 
 /**
  * The replay's clock, with its button, slider and date. It owns the replay second,
- * and calls `changed` each time the clock or the slider moves it, and `played` when play starts.
+ * and calls `changed` each time the clock or the slider moves it, and `played` when the visitor presses play.
  */
 export function replayControls(
   timeline: Timeline,
@@ -87,7 +87,6 @@ export function replayControls(
   }
 
   function play() {
-    played();
     if (second === REPLAY_SECONDS) {
       counter?.reset();
       seek(0);
@@ -103,7 +102,11 @@ export function replayControls(
     counter?.show();
   }
 
-  button.addEventListener("click", () => (playing ? pause() : play()));
+  button.addEventListener("click", () => {
+    if (playing) return pause();
+    played();
+    play();
+  });
   slider.addEventListener("input", () => {
     pause();
     seek(slider.valueAsNumber);

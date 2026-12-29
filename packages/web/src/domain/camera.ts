@@ -2,7 +2,7 @@ import { fromMercator, kmPerUnit, mercator, type Place } from "./geo.js";
 import { positionAt, type Timeline } from "./replay.js";
 import * as rules from "./rules.js";
 
-// The view that follows a visitor's own travel, and the clearing that fits how far it spreads.
+// The view that follows the travel, and the clearing that fits how far it spreads.
 
 /** A view's south-west and north-east corners, as longitude and latitude. */
 export type View = [[number, number], [number, number]];
