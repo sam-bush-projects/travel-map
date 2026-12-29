@@ -2,11 +2,11 @@
 
 ## Product
 
-`travel-map`: a free public website that turns a Google Timeline export into a map that starts dark and clears as your path replays. **Rules.** Location history never leaves the person's device: no upload, no accounts. Never commit a real export; fixtures use made-up travel. We serve the base map from our own storage. Original art only: no Zelda or Nintendo names, icons or branding.
+`travel-map`: a free public website that turns a Google Timeline export into a map that starts dark and clears as your path replays. **Rules.** Location history never leaves the person's device: no upload, no accounts. Never commit a real export; fixtures use made-up travel. We serve the base map from our own storage. Original art only: no Zelda or Nintendo names, icons or branding. Preview a new look before asking to approve it.
 
 ## Status
 
-- **Exists:** `packages/web`, a dark map of Utah, and one of Japan, that clears as a made-up path, or a visitor's own Timeline file, replays, with controls. The harness, guardrails included, copied from `sam-bush-projects/ai-bootstrap`.
+- **Exists:** `packages/web`, a dark map of Utah, and one of Japan, that clears as a made-up path, or a visitor's own Timeline file, replays. The harness, guardrails included, copied from `sam-bush-projects/ai-bootstrap`.
 - **Planned:** the product, one approved spec at a time (`docs/specs/README.md`).
 
 ## Commands
@@ -45,7 +45,7 @@ pnpm pr:queue <n>  # queue: your own green PR; others when asked
 
 ## Golden slice
 
-The reference slice: new features copy its file structure. A project replaces it with its own first real slice. `checkGoldenSlice()` checks these lines.
+The reference slice: new features copy its file structure. Replace it with the first real slice. `checkGoldenSlice()` checks these.
 
 - `docs/examples/sliced-feature-spec.md` — spec
 - `docs/examples/golden-slice/domain.ts` — domain

@@ -60,7 +60,6 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - The export steps are a `<dialog>` closed by `close()`, not a form: a sandboxed page blocks forms. `main.ts` wires it before anything is awaited, so it works without a map.
 - CI also runs `pnpm check` in a copy of the repository with no `.git`. A test that needs git makes its own repository.
 - CI's fonts have other widths than yours. In a browser test that checks whether text fits, leave a few pixels to spare.
-- A spec that changes how the map looks: show the owner a picture or a private preview before asking for approval.
 - A visitor's file has its own, smaller clearing distances (`fitted()`), which the overlay and landmarks take. `pace()` keeps the region's.
 - The follower jumps the camera in every frame, which swallows a wheel's zoom: `follow.ts` hears the wheel itself, in the capture phase.
 - On a visitor's file the map's minimum zoom may be below the region's, so that statewide travel fits a small phone.

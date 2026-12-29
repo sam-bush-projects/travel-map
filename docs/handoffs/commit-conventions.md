@@ -24,7 +24,7 @@ AC → test map. All in `packages/harness/test/`, `describe("commit-conventions"
 - **Slice 1 (template #108):** code, tests and fixture as in the template. By hand: `AGENTS.md` (under its size cap, so only the `pnpm install` line is shortened), `packages/harness/AGENTS.md`, the ledger row and this file.
 - **Slice 2 (template #109, with #110):** `.github/workflows/pr-title.yml`, `docs/github/ruleset-main.json`, `.claude/rules/pr.md`, `docs/setup.md` (a ruleset row and an AC-7 row), and the `setup-check` fixtures that mirror the ruleset file. `pr-loop.test.ts` then expects `check` and `pr-title`; #110 updates the text of `docs/specs/pr-loop.md` in its own PR.
   - Never `PUT` the ruleset file over the live ruleset: it can turn the merge queue off. The setup row adds `pr-title` to the live rules instead.
-  - `pr-title` is a required check, as the approved spec says. For Portfolio, Sam chose not to require it, so Sam was asked on 2026-12-27; the spec applies unless Sam says otherwise.
+  - `pr-title` is a required check, as the approved spec says. For Portfolio, Sam chose not to require it, so Sam was asked on 2026-12-27, and chose to require it here.
 
 ## Slices
 
