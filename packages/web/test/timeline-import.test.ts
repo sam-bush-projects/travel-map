@@ -173,7 +173,7 @@ describe("timeline-import", () => {
     expect(run(12)).toBeCloseTo((60 * 12) / 20, 6);
   });
 
-  it("AC-5: refuses non-JSON, older Takeout and no travel, each with its own words", async () => {
+  it("AC-5: refuses non-JSON, older Takeout, an empty export and no travel, each with its own words", async () => {
     const MARKER = "Zyzzyva";
     const kinds = {
       "not JSON": [`${MARKER} {`, `{"semanticSegments": [ ${MARKER}`, ""],
@@ -181,14 +181,14 @@ describe("timeline-import", () => {
         JSON.stringify({ locations: [{ latitudeE7: 390000000, note: MARKER }] }),
         JSON.stringify({ timelineObjects: [{ note: MARKER }] }),
       ],
+      "an empty export": [android(), "[\n\n]"], // what a phone with no Timeline saved gives
       "no travel": [
-        android(),
         android({ startTime: MARKER, timelinePath: [{ point: MARKER, time: MARKER }] }),
         JSON.stringify({ note: MARKER }),
         JSON.stringify([{ startTime: "2019-07-04T08:00:00Z", note: MARKER }]),
         JSON.stringify(MARKER),
         "null",
-        "[]",
+        "{}",
       ],
     };
     const messages: string[] = [];
@@ -198,13 +198,14 @@ describe("timeline-import", () => {
       expect([...said], `one message for ${kind}`).toHaveLength(1);
       messages.push(...said);
     }
-    expect(new Set(messages).size, messages.join(" | ")).toBe(3);
+    expect(new Set(messages).size, messages.join(" | ")).toBe(4);
     for (const message of messages) {
       expect(message).not.toMatch(new RegExp(`${MARKER}|semantic|latitude|390000000`, "i"));
       expect(message, "what to do").toMatch(/choose|export|pick|use /i);
     }
     expect(messages[1]).toMatch(/older|takeout/i);
-    expect(messages[2]).toMatch(/travel/i);
+    expect(messages[2]).toMatch(/empty[\s\S]*Your Timeline/); // why, and where to look
+    expect(messages[3]).toMatch(/travel/i);
   });
 });
 
@@ -436,8 +437,8 @@ describe("timeline-import", () => {
     expect(skipped).toBe(0);
   });
 
-  it("AC-10: each refusal names the file of an Android phone and of an iPhone", async () => {
-    const texts = ["{", JSON.stringify({ timelineObjects: [] }), "[]"];
+  it("AC-10: each refusal of a wrong file names the file of an Android phone and of an iPhone", async () => {
+    const texts = ["{", JSON.stringify({ timelineObjects: [] }), "{}"];
     for (const text of texts) {
       const message = await refusal(text);
       expect(message).toContain("Timeline.json");
