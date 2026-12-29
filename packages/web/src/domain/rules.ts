@@ -57,7 +57,7 @@ export const RESTS_SECONDS = 12;
 /** Legs are judged in pieces no longer than this. */
 export const STEP_KM = 2;
 
-// The view that follows a visitor's own travel.
+// The view that follows the travel.
 
 /** The map's closest zoom. */
 export const CLOSEST_ZOOM = 11;

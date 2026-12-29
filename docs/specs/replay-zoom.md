@@ -1,5 +1,5 @@
 ---
-status: implemented # draft | approved | implemented | superseded
+status: approved # draft | approved | implemented | superseded
 phase: product
 packages: [web]
 evidence-date: 2026-12-28
@@ -17,16 +17,16 @@ Sam replayed their own Timeline file and said: "it was such a small location it 
 
 - A view that follows a visitor's own travel: close at the start, wider as the travel spreads.
 - A clearing distance that fits how far the travel spreads.
+- The same view for the made-up Utah and Japan journeys (slice 2).
 
 **Out:** (each item says where it goes instead)
 
-- The made-up Utah and Japan journeys → they keep showing the whole region.
 - Zooming back in for each trip → a later spec.
 - Smaller roads for close views → the worldwide map spec.
 
 ## Behaviour
 
-- This applies to journeys read from a visitor's file.
+- This applies to journeys read from a visitor's file, and to the made-up journeys. A made-up journey keeps its region's clearing distance, and its view is close from the first paint.
 - **View.** At each replay second the view fits all the path so far, and a little of what comes next. It eases over 3 seconds, and only ever gets wider. At the end it fits all the travel shown.
 - **Closest view.** The view is never closer than the map's closest zoom, nor narrower than 8 times the clearing distance.
 - **Clearing.** The clearing distance is 1/25 of the longer side of the travel's area: at least 1 km, and at most the region's own distance. The fade's edge and the distance at which a landmark lights keep their proportion to it. It stays the same for the whole replay. Pacing still uses the region's own distance.
@@ -43,12 +43,14 @@ Sam replayed their own Timeline file and said: "it was such a small location it 
 - **AC-3:** Given the built site and a made-up file with 50 km of travel, when it is chosen, then the map starts closer than the whole region and dark at its edges, ends wider with all the path in view and clear of the credits, and is close again when the slider goes back. — `packages/web/test/replay-zoom.e2e.test.ts`
 - **AC-4:** Given a visitor's replay that is playing, when the visitor drags the map, then the view stays where they put it, and pressing play makes it follow again. — `packages/web/test/replay-zoom.e2e.test.ts`
 - **AC-5:** Given a visitor who asks for less motion, when they choose a file and move the slider, then the view fits all the travel and does not move. — `packages/web/test/replay-zoom.e2e.test.ts`
+- **AC-6:** Given the built site at Utah and at Japan, when the page opens, then the made-up journey starts closer than the whole region, zooms out as it plays, and ends with all its path in view and clear of the credits. — `packages/web/test/replay-zoom.e2e.test.ts`
 
 ## Slices
 
 | #   | ACs                          | What ships                                                                                               | Est. core lines |
 | --- | ---------------------------- | -------------------------------------------------------------------------------------------------------- | --------------- |
 | 1   | AC-1, AC-2, AC-3, AC-4, AC-5 | Walking skeleton: a visitor's replay starts close, zooms out as the travel spreads, and yields to touch. | 380             |
+| 2   | AC-6                         | The made-up Utah and Japan journeys zoom out too.                                                        | 150             |
 
 ## Open questions
 
@@ -60,6 +62,7 @@ Product-owner decisions, dated.
 
 - 2026-12-28: Sam, on the replay of their own file: "I'd like it to be zoomed in and zoom out as the area expands."
 - 2026-12-28: spec approved by Sam as written, after a private preview of this zoom.
+- 2026-12-28: Sam, after trying the finished zoom: "Looks good except for on the example one it doesn't do it". So the made-up journeys zoom too: slice 2 and AC-6.
 
 ## Dependencies
 

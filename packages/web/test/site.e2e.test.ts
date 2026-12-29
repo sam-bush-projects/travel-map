@@ -8,6 +8,7 @@ import {
   CREDITS,
   DARK,
   drawn,
+  held,
   hideNames,
   hopped,
   journey,
@@ -18,6 +19,7 @@ import {
   picture,
   routed,
   setShown,
+  wholeRegion,
   type Handle,
 } from "./page.js";
 
@@ -50,10 +52,7 @@ async function replayed(
     points[1]!.time,
     { timeout: 70_000 },
   );
-  await page.evaluate((view) => void (globalThis as Handle).travelMap!.map.jumpTo(view), {
-    center,
-    zoom,
-  });
+  await held(page, { center, zoom });
   await drawn(page);
   await hideNames(page);
 }
@@ -187,10 +186,7 @@ describe("replay-prototype", () => {
     await expect.poll(changed, { timeout: 10_000 }).toBe(true);
     for (const name of ["state", "parks", "water", "roads", "towns", "landmarks"])
       expect(requests).toContain(`${site.url}data/${name}.json`);
-    await page.evaluate(
-      (center) => void (globalThis as Handle).travelMap!.map.jumpTo({ center, zoom: 9 }),
-      points[0]!,
-    );
+    await held(page, { center: points[0]!, zoom: 9 });
     await drawn(page);
     const outside = requests.filter((u) => !u.startsWith(site.url) && !/^(data|blob):/.test(u));
     expect(outside).toEqual([]);
@@ -246,10 +242,7 @@ describe("replay-prototype", () => {
     const stops = [{ ...stop, start: made[12]!.time, end: made[14]!.time, label: "Made-up stop" }];
     await routed(page, { points: made, stops }, [near, far]);
     await page.goto(site.url);
-    await page.waitForFunction(() => (globalThis as Handle).travelMap);
-    await page.evaluate(
-      () => void (globalThis as Handle).travelMap!.map.jumpTo({ center: [-111.8, 39.5], zoom: 9 }),
-    );
+    await held(page, { center: [-111.8, 39.5], zoom: 9 });
     await drawn(page);
     const { order, names } = await page.evaluate(() => {
       const { map } = (globalThis as Handle).travelMap!;
@@ -290,7 +283,6 @@ describe("replay-prototype", () => {
         reducedMotion: "reduce",
       });
       await page.goto(site.url);
-      await page.waitForFunction(() => (globalThis as Handle).travelMap);
       await drawn(page);
       /** A name's columns, from what MapLibre placed. Its icon is 11 px to each side. */
       const columns = (name: string) =>
@@ -311,8 +303,15 @@ describe("replay-prototype", () => {
         }, name);
       const message = `at ${width} px`;
       const park = "Snow Canyon State Park";
-      await expect.poll(async () => (await columns(park)).length, { message }).toBeGreaterThan(50);
-      expect((await columns(park))[0], message).toBeGreaterThan(0);
+      for (const show of [undefined, wholeRegion]) {
+        await show?.(page); // first as the page opens, then with the whole region in view
+        // MapLibre keeps a name where it last was, so a moved map has them placed afresh.
+        if (show) for (const shown of [false, true]) await setShown(page, ["icons"], shown);
+        await expect
+          .poll(async () => (await columns(park)).length, { message })
+          .toBeGreaterThan(50);
+        expect((await columns(park))[0], message).toBeGreaterThan(0);
+      }
       // The park's name takes room from the stops beside it, and they keep theirs.
       if (width > 320)
         expect((await columns("Bryce Canyon City")).length, message).toBeGreaterThan(50);
@@ -370,7 +369,7 @@ describe("replay-prototype", () => {
   it("AC-8: draws the state border, water, parks, roads and town names, all under the dark", async () => {
     const page = await site.browser.newPage();
     await page.goto(site.url);
-    await page.waitForFunction(() => (globalThis as Handle).travelMap);
+    await wholeRegion(page);
     await drawn(page);
     const { order, layers } = await page.evaluate(() => {
       const { map } = (globalThis as Handle).travelMap!;

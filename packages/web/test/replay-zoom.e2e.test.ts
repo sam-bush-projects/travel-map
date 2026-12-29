@@ -1,9 +1,20 @@
+import { readFile } from "node:fs/promises";
 import type { Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Place } from "../src/domain/geo.js";
+import type { Journey } from "../src/domain/replay.js";
 import { openSite } from "./browser.js";
 import { android, HOME_JAPAN, HOME_UTAH, move } from "./made-up-timeline.js";
-import { brightness, DARK, drawn, hideNames, LIT, mapBox, type Handle } from "./page.js";
+import {
+  brightness,
+  DARK,
+  drawn,
+  hideNames,
+  LIT,
+  mapBox,
+  regionView,
+  type Handle,
+} from "./page.js";
 
 /** 50 km north, a point every 5 km. */
 const short = (home: Place) => Array.from({ length: 11 }, (_, i) => move(home, 0, 5 * i));
@@ -74,7 +85,7 @@ async function open(page: Page, url: string) {
   await page.goto(url);
   const button = page.getByRole("button", { name: "Use my Timeline", exact: true });
   await button.click({ trial: true, timeout: 30_000 });
-  return (await view(page)).zoom;
+  return (await regionView(page)).zoom;
 }
 
 /** Every place is on the map, above the credits and not under the link to the other region. */
@@ -234,6 +245,31 @@ describe("replay-zoom", () => {
     await page.close();
   });
 
+  it("AC-4: a view chosen while the map still loads stays put", async () => {
+    const page = await site.browser.newPage();
+    let release = () => {};
+    const held = new Promise<void>((done) => (release = done));
+    await page.route("**/data/roads.json", async (route) => {
+      await held;
+      await route.continue();
+    });
+    await page.goto(site.url);
+    await page.waitForFunction(() => (globalThis as Handle).travelMap);
+    const before = await view(page);
+    const map = await mapBox(page);
+    await page.mouse.move(map.x + map.width / 2, map.y + map.height / 2);
+    await page.mouse.wheel(0, 300);
+    await expect.poll(async () => (await view(page)).zoom).toBeLessThan(before.zoom - 0.1);
+    release();
+    await expect.poll(() => second(page), { timeout: 15_000 }).toBeGreaterThan(1);
+    const chosen = await view(page);
+    expect(chosen.zoom, "still as chosen").toBeLessThan(before.zoom - 0.1);
+    const from = await second(page);
+    await expect.poll(() => second(page)).toBeGreaterThan(from + 1);
+    expectSame(await view(page), chosen, "while it plays");
+    await page.close();
+  });
+
   it("AC-5: with less motion, the view fits all the travel and does not move", async () => {
     const page = await site.browser.newPage({ reducedMotion: "reduce" });
     const region = await open(page, site.url);
@@ -246,4 +282,45 @@ describe("replay-zoom", () => {
     }
     await page.close();
   });
+
+  const madeUp = [
+    ["Utah", "", "data/journey.json"],
+    ["Japan", "?region=japan", "data/japan/journey.json"],
+  ] as const;
+  const madeUpPath = async (file: string) =>
+    (JSON.parse(await readFile(new URL(`../public/${file}`, import.meta.url), "utf8")) as Journey)
+      .points;
+
+  it.each(madeUp)(
+    "AC-6: with less motion, the made-up journey in %s opens with all of it in view, and stays",
+    async (_, at, file) => {
+      const viewport = { width: 360, height: 640 };
+      const page = await site.browser.newPage({ viewport, reducedMotion: "reduce" });
+      await open(page, site.url + at);
+      const opening = await view(page);
+      await allInView(page, await madeUpPath(file));
+      for (const to of [0, 30, 60]) expectSame(await seek(page, to), opening, `at ${to}`);
+      await page.close();
+    },
+  );
+
+  it.each(madeUp)(
+    "AC-6: the made-up journey in %s starts close and zooms out",
+    async (_, at, file) => {
+      const page = await site.browser.newPage({ viewport: { width: 360, height: 640 } });
+      const region = await open(page, site.url + at);
+      const opening = (await view(page)).zoom;
+      expect(opening, "opens closer than the region").toBeGreaterThan(region + 0.5);
+      const start = await seek(page, 0);
+      expect(start.zoom, "starts closer than the region").toBeGreaterThan(region + 0.5);
+
+      await press(page, "Play");
+      await expect.poll(async () => (await view(page)).zoom).toBeLessThan(start.zoom - 0.5);
+      expect(await second(page), "zoomed out while playing").toBeLessThan(60);
+
+      await seek(page, 60);
+      await allInView(page, await madeUpPath(file));
+      await page.close();
+    },
+  );
 });

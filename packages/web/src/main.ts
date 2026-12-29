@@ -150,6 +150,7 @@ player = replayControls(
 );
 const replay = { position: positionAt(timeline, player.second()) };
 Object.assign(globalThis, { travelMap: { map, replay } });
+follow.load(camera(timeline, distances.clear));
 
 const icons = iconLayer(map, timeline, stops, player.second, region);
 const marked = landmarks.then(icons.addLandmarks).catch(missing);

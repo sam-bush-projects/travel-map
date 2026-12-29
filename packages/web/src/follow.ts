@@ -5,11 +5,11 @@ import { REPLAY_SECONDS } from "./domain/rules.js";
 const TOP = 64; // pixels clear of the link to the other region
 const GAP = 16; // pixels at the sides, and above the credits
 
-/** Keeps the map on a visitor's own travel, until they move the map themselves. */
+/** Keeps the map on the journey on screen, until the visitor moves the map themselves. */
 export function follower(map: Map, second: () => number) {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const minZoom = map.getMinZoom(); // the region's own
-  let view: ((second: number) => View) | undefined; // none for a made-up journey
+  let view: ((second: number) => View) | undefined; // none until a journey is loaded
   let following = false;
   let padding = { top: 0, bottom: 0, left: 0, right: 0 };
 
