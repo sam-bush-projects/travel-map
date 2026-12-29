@@ -2,10 +2,13 @@ import { Map, setWorkerUrl, type MapOptions } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerFile from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { replayControls } from "./controls.js";
+import { camera, fitted } from "./domain/camera.js";
 import { parseJourney } from "./domain/journey.js";
 import { pace } from "./domain/pace.js";
 import { regionFrom } from "./domain/regions.js";
 import { buildTimeline, positionAt, type Journey } from "./domain/replay.js";
+import { CLOSEST_ZOOM } from "./domain/rules.js";
+import { follower } from "./follow.js";
 import { iconLayer, type Landmark } from "./icons.js";
 import { fileChooser } from "./import.js";
 import { overlay } from "./overlay.js";
@@ -105,7 +108,7 @@ const options: MapOptions = {
   bounds: region.bounds,
   fitBoundsOptions: { padding: region.padding },
   minZoom: region.minZoom,
-  maxZoom: 11,
+  maxZoom: CLOSEST_ZOOM,
   pixelRatio: Math.min(devicePixelRatio, 2),
   fadeDuration: 0,
   renderWorldCopies: false,
@@ -131,11 +134,20 @@ try {
 map.touchZoomRotate.disableRotation();
 map.keyboard.disableRotation();
 
-player = replayControls(timeline, region.timeZone, (position) => {
-  replay.position = position;
-  icons.update();
-  map.triggerRepaint();
-});
+const follow = follower(map, () => player!.second());
+let distances = region.distances; // of the journey on screen
+
+player = replayControls(
+  timeline,
+  region.timeZone,
+  (position) => {
+    replay.position = position;
+    follow.update();
+    icons.update();
+    map.triggerRepaint();
+  },
+  follow.resume,
+);
 const replay = { position: positionAt(timeline, player.second()) };
 Object.assign(globalThis, { travelMap: { map, replay } });
 
@@ -146,16 +158,18 @@ const marked = landmarks.then(icons.addLandmarks).catch(missing);
 function darken() {
   if (map.getLayer("overlay")) map.removeLayer("overlay");
   const under = map.getLayer("icons") ? "icons" : undefined;
-  drawing(() => map.addLayer(overlay(map, timeline, player!.second, region.distances), under));
+  drawing(() => map.addLayer(overlay(map, timeline, player!.second, distances), under));
 }
 
 /** Changes what is on screen to another journey. */
 function swap(journey: Journey) {
   const next = pace(journey, region);
   [timeline, stops] = [next, journey.stops];
-  icons.load(timeline, stops);
+  distances = fitted(region.distances, next);
+  icons.load(timeline, stops, distances);
   // With the graphics lost, as behind a phone's file picker, there is no style: a new one brings the dark.
   if (map.getLayer("overlay")) darken();
+  follow.load(camera(timeline, distances.clear));
   player!.load(timeline);
   return next;
 }

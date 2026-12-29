@@ -33,12 +33,13 @@ function frameCounter() {
 
 /**
  * The replay's clock, with its button, slider and date. It owns the replay second,
- * and calls `changed` each time the clock or the slider moves it.
+ * and calls `changed` each time the clock or the slider moves it, and `played` when play starts.
  */
 export function replayControls(
   timeline: Timeline,
   timeZone: string,
   changed: (position: Point) => void,
+  played: () => void,
 ) {
   const dates = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone });
   const box = document.querySelector<HTMLFieldSetElement>("#controls")!;
@@ -86,6 +87,7 @@ export function replayControls(
   }
 
   function play() {
+    played();
     if (second === REPLAY_SECONDS) {
       counter?.reset();
       seek(0);

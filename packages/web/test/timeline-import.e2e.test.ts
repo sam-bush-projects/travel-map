@@ -57,6 +57,14 @@ const restore = (loss: Awaited<ReturnType<typeof lose>>) =>
 
 const loseAndRestore = async (page: Page) => restore(await lose(page));
 
+/** Shows the whole region again: a file's travel is followed close in. */
+const wholeRegion = (page: Page) =>
+  page.evaluate(() => {
+    const { map } = (globalThis as Handle).travelMap!;
+    const all = map.cameraForBounds([-114.1, 36.95, -109.0, 42.05], { padding: 24 })!;
+    map.jumpTo(all);
+  });
+
 const japanData = await readFile(
   new URL("../public/data/japan/journey.json", import.meta.url),
   "utf8",
@@ -248,6 +256,8 @@ describe("timeline-import", () => {
     expect(await page.locator("#controls output").innerText()).toMatch(/^Jul [45], 2019$/);
     expect(await status.innerText()).not.toMatch(/made[ -]up/i);
 
+    await page.getByRole("button", { name: "Pause", exact: true }).click();
+    await wholeRegion(page);
     await drawn(page);
     await hideNames(page);
     expect((await brightness(page, demoOnly)).max, "only the demo").toBeLessThan(DARK);
@@ -255,8 +265,8 @@ describe("timeline-import", () => {
       () => void (globalThis as Handle).travelMap!.map.jumpTo({ center: [-112, 39.3], zoom: 9 }),
     );
     await drawn(page);
-    const lit = async () => (await brightness(page, offLeg(10))).min;
-    const dark = async () => (await brightness(page, offLeg(30))).max;
+    const lit = async () => (await brightness(page, offLeg(1))).min;
+    const dark = async () => (await brightness(page, offLeg(4))).max;
     await expect.poll(lit).toBeGreaterThan(LIT);
     await expect.poll(dark).toBeLessThan(DARK);
     // The last is Chrome's note on brightness() in page.ts reading pixels, not on the site.
@@ -320,13 +330,16 @@ describe("timeline-import", () => {
     await page.getByRole("slider", { name: "Replay position" }).fill("60"); // all of it, lit
     await drawn(page);
     await hideNames(page);
+    await wholeRegion(page);
+    await drawn(page);
     expect((await brightness(page, demoOnly)).max, "only the demo").toBeLessThan(DARK);
     await page.evaluate(
       () => void (globalThis as Handle).travelMap!.map.jumpTo({ center: [-112, 39.3], zoom: 9 }),
     );
     await drawn(page);
-    await expect.poll(async () => (await brightness(page, offLeg(10))).min).toBeGreaterThan(LIT);
-    await expect.poll(async () => (await brightness(page, offLeg(30))).max).toBeLessThan(DARK);
+    // The file's 44.5 km clear about 1.8 km to each side.
+    await expect.poll(async () => (await brightness(page, offLeg(1))).min).toBeGreaterThan(LIT);
+    await expect.poll(async () => (await brightness(page, offLeg(4))).max).toBeLessThan(DARK);
     await page.close();
   });
 
@@ -498,7 +511,7 @@ describe("timeline-import", () => {
     await drawn(page);
     await hideNames(page);
     const around = (at: { lon: number; lat: number }) =>
-      [-0.03, 0, 0.03].flatMap((x) =>
+      [-0.005, 0, 0.005].flatMap((x) =>
         [-0.02, 0.02].map((y) => ({ lon: at.lon + x, lat: at.lat + y })),
       );
     const look = async (at: { lon: number; lat: number }) => {
