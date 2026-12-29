@@ -5,6 +5,12 @@ export const HOME_UTAH = { lon: -112, lat: 39.1 };
 export const HOME_JAPAN = { lon: 139.7, lat: 35.7 };
 export const ELSEWHERE = { lon: -0.12, lat: 51.5 }; // in neither region
 
+/** A place this many km east and north of another. */
+export const move = ({ lon, lat }: Place, east: number, north: number) => ({
+  lon: lon + (east * 360) / 40_075 / Math.cos((lat * Math.PI) / 180),
+  lat: lat + (north * 360) / 40_075,
+});
+
 /** A path entry: a point each hour from `start` (ISO 8601), running north from a place. */
 export function path(start: string, from: Place, hours = 3) {
   const times = Array.from({ length: hours }, (_, i) =>

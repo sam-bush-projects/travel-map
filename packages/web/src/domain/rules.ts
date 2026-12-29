@@ -56,3 +56,20 @@ export const REST_SECONDS = 0.35;
 export const RESTS_SECONDS = 12;
 /** Legs are judged in pieces no longer than this. */
 export const STEP_KM = 2;
+
+// The view that follows a visitor's own travel.
+
+/** The map's closest zoom. */
+export const CLOSEST_ZOOM = 11;
+/** The view eases over this many replay seconds, by looking that far ahead. */
+export const VIEW_SECONDS = 3;
+/** The times in a replay at which the box round the path is worked out. */
+export const VIEW_STEPS = 1200;
+/** Room round the path, in clearing distances. */
+export const VIEW_MARGIN = 1.6;
+/** The view is never narrower than this many clearing distances. */
+export const VIEW_TIMES = 8;
+/** The clearing distance is this part of the longer side of the travel's area, */
+export const SPREAD_PART = 1 / 25;
+/** and at least this, and at most the region's own. */
+export const LEAST_CLEAR_KM = 1;

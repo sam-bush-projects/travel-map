@@ -34,15 +34,15 @@ Reviewed 2026-12-28 by the main session. Paths are under `packages/web/`. The ow
 
 ## Slices
 
-| #   | State       | Branch                         | PR  |
-| --- | ----------- | ------------------------------ | --- |
-| 1   | in progress | `claude/project-thread-rw3zn4` |     |
+| #   | State     | Branch                         | PR  |
+| --- | --------- | ------------------------------ | --- |
+| 1   | in review | `claude/project-thread-rw3zn4` |     |
 
 ## Next session
 
 Start line: `Build slice 1 of docs/specs/replay-zoom.md`, in a new session from latest main.
 
-Now: branch `claude/project-thread-rw3zn4`. The spec and this plan go in a docs PR first, as the slice with them is over the size cap. The slice is built and its tests pass; next action: clean up, review and open its PR.
+Now: the slice is in review on that branch, with its spec merged first (#81). Next action: once it merges, set the spec, its index row and this file to done.
 
 Read: the spec and this plan.
 
