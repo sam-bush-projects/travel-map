@@ -107,6 +107,23 @@ export const picture = async (page: Page) => {
   return (await page.screenshot({ clip })).toString("base64");
 };
 
+/** Every place is on the map, above the credits and not under the link to the other region. */
+export async function allInView(page: Page, places: Place[]) {
+  const map = await mapBox(page);
+  const credits = (await page.locator(".maplibregl-ctrl-attrib").boundingBox())!;
+  const link = (await page.locator("#other").boundingBox())!;
+  const points = await page.evaluate(
+    (places) => places.map((p) => (globalThis as Handle).travelMap!.map.project(p)),
+    places,
+  );
+  const hidden = points.filter((point) => {
+    const [x, y] = [map.x + point.x, map.y + point.y];
+    const under = x >= link.x && x <= link.x + link.width && y <= link.y + link.height;
+    return x < map.x || x > map.x + map.width || y < map.y || y >= credits.y || under;
+  });
+  expect(hidden, "path points out of view").toEqual([]);
+}
+
 /** Lowest and highest brightness (0 to 255) of the places in view, clear of the credits. */
 export async function brightness(page: Page, places: Place[], shot?: string) {
   const png = shot ?? (await page.screenshot()).toString("base64");

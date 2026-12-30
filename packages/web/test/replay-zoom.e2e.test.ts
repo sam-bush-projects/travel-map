@@ -6,6 +6,7 @@ import type { Journey } from "../src/domain/replay.js";
 import { openSite } from "./browser.js";
 import { android, HOME_JAPAN, HOME_UTAH, move } from "./made-up-timeline.js";
 import {
+  allInView,
   brightness,
   DARK,
   drawn,
@@ -86,23 +87,6 @@ async function open(page: Page, url: string) {
   const button = page.getByRole("button", { name: "Use my Timeline", exact: true });
   await button.click({ trial: true, timeout: 30_000 });
   return (await regionView(page)).zoom;
-}
-
-/** Every place is on the map, above the credits and not under the link to the other region. */
-async function allInView(page: Page, places: Place[]) {
-  const map = await mapBox(page);
-  const credits = (await page.locator(".maplibregl-ctrl-attrib").boundingBox())!;
-  const link = (await page.locator("#other").boundingBox())!;
-  const points = await page.evaluate(
-    (places) => places.map((p) => (globalThis as Handle).travelMap!.map.project(p)),
-    places,
-  );
-  const hidden = points.filter((point) => {
-    const [x, y] = [map.x + point.x, map.y + point.y];
-    const under = x >= link.x && x <= link.x + link.width && y <= link.y + link.height;
-    return x < map.x || x > map.x + map.width || y < map.y || y >= credits.y || under;
-  });
-  expect(hidden, "path points out of view").toEqual([]);
 }
 
 /** Places on the map's rim, clear of the link. */

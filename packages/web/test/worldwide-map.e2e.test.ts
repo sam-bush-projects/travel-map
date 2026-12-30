@@ -1,12 +1,199 @@
 import type { Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { kmToLeg, type Place } from "../src/domain/geo.js";
+import { kmPerUnit, kmToLeg, type Place } from "../src/domain/geo.js";
+import { clearness } from "../src/domain/reveal.js";
+import { JAPAN_KM } from "../src/domain/rules.js";
 import { openSite } from "./browser.js";
-import { FOUR_PLACES, fourContinents } from "./made-up-timeline.js";
-import { drawn, held, picture, setShown, type Handle } from "./page.js";
+import { android, FOUR_PLACES, fourContinents, path } from "./made-up-timeline.js";
+import {
+  allInView,
+  drawn,
+  held,
+  HOUR,
+  LIT,
+  mapBox,
+  picture,
+  routed,
+  setShown,
+  type Handle,
+} from "./page.js";
 
 const MAP_FILE = "data/world/world.pmtiles";
 const local = (url: string) => /^(blob|data):/.test(url);
+
+/** Legs of 44 km, too short to be jumps: north at the equator and at 65° north. */
+const NORTHWARD = [0, 65].map((lat) => [
+  { lon: 0, lat: lat - 0.2 },
+  { lon: 0, lat: lat + 0.2 },
+]);
+/** A straight path of 350 km running north-east across the equator, in eight legs. */
+const DIAGONAL = Array.from({ length: 9 }, (_, i) => ({
+  lon: 30 + (i - 4) * 0.28,
+  lat: (i - 4) * 0.28,
+}));
+/** The two legs, the diagonal and places far apart, so that the travel spans the world. */
+const SPREAD = {
+  points: [...NORTHWARD.flat(), ...DIAGONAL, { lon: 170, lat: -40 }, { lon: -170, lat: -40 }].map(
+    (place, i) => ({ ...place, time: i * HOUR }),
+  ),
+  stops: [],
+};
+
+/** Every point of a made-up file's paths. */
+function pathOf(file: string): Place[] {
+  const { semanticSegments } = JSON.parse(file) as {
+    semanticSegments: { timelinePath: { point: string }[] }[];
+  };
+  return semanticSegments.flatMap(({ timelinePath }) =>
+    timelinePath.map(({ point }) => {
+      const [lat, lon] = point.split(",").map((part) => Number.parseFloat(part));
+      return { lon: lon!, lat: lat! };
+    }),
+  );
+}
+
+/** Leaves only the one colour of the ground, and the dark with its clearing over it. */
+async function bare(page: Page) {
+  const ids = await page.evaluate(() => {
+    const { layers } = (globalThis as Handle).travelMap!.map.getStyle();
+    return layers.filter((layer) => layer.type !== "background").map((layer) => layer.id);
+  });
+  await setShown(page, ids, false);
+}
+
+/**
+ * One screenshot of the map, as the brightness (0 to 255) of each of its pixels. Pixel `x`, `y`
+ * has its middle at `x + 0.5`, `y + 0.5` on the map. Off the map it is NaN.
+ */
+async function shades(page: Page) {
+  const png = (await page.screenshot()).toString("base64");
+  const box = await mapBox(page);
+  const [width, height] = [Math.floor(box.width), Math.floor(box.height)];
+  const grey = await page.evaluate(
+    async ([png, x, y, width, height]) => {
+      const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
+      const image = await createImageBitmap(new Blob([bytes]));
+      const context = new OffscreenCanvas(image.width, image.height).getContext("2d")!;
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(x, y, width, height);
+      let text = "";
+      for (let i = 0; i < data.length; i += 4)
+        text += String.fromCharCode(Math.max(data[i]!, data[i + 1]!, data[i + 2]!));
+      return btoa(text);
+    },
+    [png, box.x, box.y, width, height] as const,
+  );
+  const values = Buffer.from(grey, "base64");
+  const at = (x: number, y: number) =>
+    x >= 0 && y >= 0 && x < width && y < height ? values[y * width + x]! : NaN;
+  return { at, width, height };
+}
+
+/** Where places are on the map, in its own pixels. */
+const projected = (page: Page, places: Place[]) =>
+  page.evaluate(
+    (places) => places.map((p) => (globalThis as Handle).travelMap!.map.project(p)),
+    places,
+  );
+
+/** The ground covered by one pixel of the map at this latitude and zoom. */
+const kmPerPixel = (lat: number, zoom: number) => kmPerUnit(lat) / (512 * 2 ** zoom);
+
+/**
+ * How far to the west and to the east of a northward leg the ground is half bright, in km: the
+ * mean over five rows about the leg's middle.
+ */
+async function halfBright(page: Page, lat: number) {
+  const zoom = 7;
+  await held(page, { center: [0, lat], zoom });
+  await drawn(page);
+  const shot = await shades(page);
+  const [middle] = await projected(page, [{ lon: 0, lat }]);
+  const km = kmPerPixel(lat, zoom);
+  return [-1, 1].map((side) => {
+    const found = [-12, -6, 0, 6, 12].map((down) => {
+      const y = Math.floor(middle!.y) + down;
+      /** The pixel this far from the leg, and how far its middle really is. */
+      const sample = (pixels: number) => {
+        const x = Math.floor(middle!.x + side * pixels);
+        return { value: shot.at(x, y), far: Math.abs(x + 0.5 - middle!.x) };
+      };
+      const [lit, dark] = [sample(10 / km).value, sample(80 / km).value];
+      const half = (lit + dark) / 2;
+      expect.soft(lit, `clear ground 10 km from the leg at ${lat}°`).toBeGreaterThan(LIT);
+      let before = sample(10 / km);
+      for (let pixels = 10 / km + 1; pixels <= 80 / km; pixels++) {
+        const next = sample(pixels);
+        if (next.value < half) {
+          const part = (before.value - half) / (before.value - next.value);
+          return (before.far + part * (next.far - before.far)) * km;
+        }
+        before = next;
+      }
+      return Infinity; // still bright 80 km away
+    });
+    return found.reduce((a, b) => a + b) / found.length;
+  });
+}
+
+/** The least-squares cubic through the points, as a function. */
+function cubic(points: [number, number][]) {
+  const rows = Array.from({ length: 4 }, (_, i) => [
+    ...Array.from({ length: 4 }, (_, j) => points.reduce((s, [x]) => s + x ** (i + j), 0)),
+    points.reduce((s, [x, y]) => s + y * x ** i, 0),
+  ]);
+  for (let i = 0; i < 4; i++)
+    for (let k = 0; k < 4; k++) {
+      if (k === i) continue;
+      const times = rows[k]![i]! / rows[i]![i]!;
+      rows[k] = rows[k]!.map((v, j) => v - times * rows[i]![j]!);
+    }
+  return (x: number) => rows.reduce((s, row, i) => s + (row[4]! / row[i]!) * x ** i, 0);
+}
+
+/**
+ * How much the brightness varies along the diagonal's half-bright line, on its south-east side,
+ * away from its ends. Every pixel within 1.5 px of the line is taken from one screenshot, and
+ * the part that its own distance from the path explains is taken out: an edge without steps
+ * leaves little more than the rounding to whole levels of brightness.
+ */
+async function unevenness(page: Page, zoom: number) {
+  const aside = (52.5 / 111.3) * Math.SQRT1_2; // degrees east and south, to the half-bright line
+  await held(page, { center: [30 + aside, -aside], zoom });
+  await drawn(page);
+  const shot = await shades(page);
+  const [from, to] = await projected(page, [DIAGONAL[0]!, DIAGONAL.at(-1)!]);
+  const length = Math.hypot(to!.x - from!.x, to!.y - from!.y);
+  const [ux, uy] = [(to!.x - from!.x) / length, (to!.y - from!.y) / length];
+  const [nx, ny] = [-uy, ux]; // down and to the right
+  const km = kmPerPixel(0, zoom);
+
+  const atMiddle = (far: number) =>
+    shot.at(
+      Math.floor((from!.x + to!.x) / 2 + nx * far),
+      Math.floor((from!.y + to!.y) / 2 + ny * far),
+    );
+  const [near, out] = [Math.max(8, 20 / km), Math.max(40, 80 / km)];
+  const half = (atMiddle(near) + atMiddle(out)) / 2;
+  let line = near;
+  while (line < out && atMiddle(line) >= half) line += 0.5;
+  expect(line, `a half-bright point at zoom ${zoom}`).toBeLessThan(out);
+
+  const band: [number, number][] = []; // pixels from the line, and brightness
+  for (let y = 0; y < shot.height - 60; y++)
+    for (let x = 0; x < shot.width; x++) {
+      const [dx, dy] = [x + 0.5 - from!.x, y + 0.5 - from!.y];
+      const along = (dx * ux + dy * uy) / length;
+      const off = dx * nx + dy * ny - line;
+      const underLink = y < 64 && x > shot.width - 180;
+      if (along > 0.15 && along < 0.85 && Math.abs(off) <= 1.5 && !underLink)
+        band.push([off, shot.at(x, y)]);
+    }
+  expect(band.length, `pixels along the line at zoom ${zoom}`).toBeGreaterThan(100);
+  const smooth = cubic(band);
+  const left = band.map(([off, value]) => value - smooth(off));
+  return left.reduce((a, b) => Math.max(a, b)) - left.reduce((a, b) => Math.min(a, b));
+}
 
 describe("worldwide-map", () => {
   let site: Awaited<ReturnType<typeof openSite>>;
@@ -121,6 +308,106 @@ describe("worldwide-map", () => {
       expect(await alert.innerText()).toMatch(/map could not be loaded/i);
       await page.waitForTimeout(2_000); // nothing turns the button on afterwards
       expect(await button.isEnabled()).toBe(false);
+      await page.close();
+    },
+  );
+
+  it("AC-7: clears the same distance at the equator and at 65° north, with no steps", async () => {
+    const viewport = { width: 800, height: 600 };
+    // With less motion the replay is at its end at once, with the whole path cleared.
+    const page = await site.browser.newPage({ viewport, reducedMotion: "reduce" });
+    await routed(page, SPREAD);
+    await page.goto(`${site.url}?region=world`);
+    const button = page.getByRole("button", { name: "Use my Timeline", exact: true });
+    await button.click({ trial: true, timeout: 30_000 });
+    await bare(page);
+
+    // The world has these distances until a file is chosen.
+    const expected = (JAPAN_KM.clear + JAPAN_KM.edge) / 2;
+    expect(clearness(expected, JAPAN_KM)).toBe(0.5);
+    const reach: number[] = [];
+    for (const lat of [0, 65]) {
+      const sides = await halfBright(page, lat);
+      sides.forEach((km, i) => {
+        const where = `km to half bright, ${["west", "east"][i]} of the leg at ${lat}°`;
+        expect.soft(km, where).toBeGreaterThan(expected * 0.95);
+        expect.soft(km, where).toBeLessThan(expected * 1.05);
+      });
+      reach.push(...sides);
+    }
+    expect
+      .soft(Math.max(...reach) / Math.min(...reach), "farthest over nearest")
+      .toBeLessThan(1.05);
+
+    for (const zoom of [4, 7, 9]) {
+      const spread = await unevenness(page, zoom);
+      expect
+        .soft(spread, `unevenness along the half-bright line at zoom ${zoom}`)
+        .toBeLessThanOrEqual(10);
+    }
+    await page.close();
+  });
+
+  /** Eight places round the world: 312° of longitude, its widest gap the 48° over the Pacific. */
+  const ROUND = [
+    { lon: -156, lat: 20 }, // Hawaii
+    { lon: -111, lat: 39 }, // Utah
+    { lon: -67, lat: 45 }, // Maine
+    { lon: -22, lat: 64 }, // Iceland
+    { lon: 22, lat: -33 }, // South Africa
+    { lon: 67, lat: 25 }, // Pakistan
+    { lon: 111, lat: 0 }, // Borneo
+    { lon: 156, lat: -7 }, // Solomon Islands
+  ];
+  const roundTheWorld = () =>
+    android(...ROUND.map((at, i) => path(`2019-0${i + 1}-01T12:00:00Z`, at)));
+  const onFour = { travel: "four continents", places: FOUR_PLACES, made: fourContinents };
+  const allRound = { travel: "all round the world", places: ROUND, made: roundTheWorld };
+
+  it.each([
+    { ...onFour, width: 360, height: 640 },
+    { ...onFour, width: 1280, height: 720 },
+    { ...allRound, width: 360, height: 640 },
+  ])(
+    "AC-8: at $width by $height, $travel ends all in view with at least 10 px of it clear",
+    async ({ width, height, places, made }) => {
+      const page = await site.browser.newPage({ viewport: { width, height } });
+      await page.goto(`${site.url}?region=world`);
+      const button = page.getByRole("button", { name: "Use my Timeline", exact: true });
+      await button.click({ trial: true, timeout: 30_000 });
+      const chooser = page.waitForEvent("filechooser");
+      await button.click();
+      const file = made();
+      const buffer = Buffer.from(file);
+      await (
+        await chooser
+      ).setFiles({ name: "made-up.json", mimeType: "application/json", buffer });
+      await expect
+        .poll(() => page.locator('[role="status"]').innerText())
+        .toMatch(/^Your travel: 8 days\./);
+      await page.getByRole("slider", { name: "Replay position" }).fill("60");
+      await drawn(page);
+      await allInView(page, pathOf(file));
+
+      await bare(page);
+      const shot = await shades(page);
+      // The middle of each path, which runs north from its place.
+      const middles = await projected(
+        page,
+        places.map(({ lon, lat }) => ({ lon, lat: lat + 0.05 })),
+      );
+      const beside = middles.map(({ x, y }) => {
+        // The pixels farthest out whose middles are no more than 10 px from the path.
+        const [west, east] = [Math.ceil(x - 10.5), Math.floor(x + 9.5)];
+        return [shot.at(west, Math.floor(y)), shot.at(east, Math.floor(y))];
+      });
+      // Clear ground is about 234, and the dark about 30.
+      const dim = beside.flatMap((sides, place) =>
+        sides.flatMap((value, i) =>
+          value > 220 ? [] : [`place ${place + 1}, ${["west", "east"][i]}: ${value}`],
+        ),
+      );
+      expect(dim, "not clear 10 px from the path").toEqual([]);
       await page.close();
     },
   );

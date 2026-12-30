@@ -38,8 +38,10 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - `Region.sea` marks the country-sized look: sea, borders, fewer roads, town sizes and small icons.
 - The link sits at the top right, so the alert starts below it.
 - A region's settings are in `src/domain/regions.ts`. Its bounds, with a margin, are also in its `fetch/` script. Change both.
-- The shader repeats `clearness()` with `smoothstep`, and the path interpolation from `positionAt()`. Change both sides.
-- The drawn clearing uses one km scale for the whole map, so it differs from `clearnessAt()` by up to about 4% in the far north and south of Utah, and 9% of Japan.
+- The shader repeats `clearness()` with `smoothstep`, after reading the clearing's texture, and the path interpolation from `positionAt()`. Change both sides.
+- The overlay draws the clearing in screen space in every frame, into a texture made smaller as the clearing gets wider on screen. It stores a straight ramp, not the curve: only a ramp survives being enlarged. Each pixel takes the km at its own latitude.
+- On the world map the clearing is never under `LEAST_CLEAR_PX` to each side, so zoomed far out it is wider than `clearnessAt()` says.
+- On the world map `setTransformConstrain()` replaces all of MapLibre's limits, so that a phone can zoom out to the whole world. It reads the zoom limits when called: `follow.ts` moves the least one.
 - The jump and cut rules are in `legsOf()` in `replay.ts`: clearing, landmarks and the overlay all use it.
 - The demo journeys are timed by `buildTimeline()`, a visitor's file by `pace()`. It takes a cleaned journey and cleans nothing. A trip's rest is its last point repeated, so two points can share a time.
 - The replay second lives in `controls.ts`. Move it only with `seek()`, so position, icons, slider, date and map stay together.
@@ -61,7 +63,6 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - After work that holds the page up, call `restartClock()`. Chrome may stamp the next frame with a time from before the work ended.
 - A long history has 100,000s of points: never spread them into a function call, or search all of them for each one.
 - A file's travel is cleaned in this order (`travelIn()`): GPS errors, region, stops, thinning. Errors first, so a far one adds no day. Stops before thinning, which keeps their points.
-- The clearing mask is built up as the second goes forward, and redrawn only going back. Whatever else changes what a leg draws there must clear it. A part-drawn leg uses the whole leg's quad and segment, so that steps and one seek give the same pixels.
 - The export steps are a `<dialog>` closed by `close()`, not a form: a sandboxed page blocks forms. `main.ts` wires it before anything is awaited, so it works without a map.
 - CI also runs `pnpm check` in a copy of the repository with no `.git`. A test that needs git makes its own repository.
 - CI's fonts have other widths than yours. In a browser test that checks whether text fits, leave a few pixels to spare.

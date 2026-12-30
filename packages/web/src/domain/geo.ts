@@ -1,5 +1,5 @@
 const EQUATOR_KM = 40_075;
-const MAX_LAT = 85.0511; // where Web Mercator's square ends
+export const MAX_LAT = 85.0511; // where Web Mercator's square ends
 const radians = (degrees: number) => (degrees * Math.PI) / 180;
 
 export type Place = { lon: number; lat: number };

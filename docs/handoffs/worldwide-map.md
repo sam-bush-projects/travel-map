@@ -17,11 +17,14 @@ Reviewed 2026-12-30 by the main session. W is `packages/web/`. Unit tests: `W/te
 - **Source:** `pmtiles` 4.5.0. `W/src/world.ts` (new) serves the file from memory through `addProtocol`, and refuses a file whose header points past its end. `WORLD` in `regions.ts`, kept out of `REGIONS` until slice 5, with new fields `map` and `credits`. `worldStyle()` in `style.ts`. `main.ts` shows the loading words before `fileChooser()` reads the status. `import.ts` says "Your travel: N days." on the world.
 - **Placeholder:** the page plays Utah's made-up journey until slice 5.
 
-**Slice 2**
+**Slice 2** (made more exact 2026-12-30, before its tests)
 
-- **AC-7 (e2e):** legs at the equator and 65° north. Find the half-bright point each side, in km: equal within 5%. Along a diagonal edge, brightness hardly varies. **AC-8 (e2e):** 360 and 1280 px at second 60; move `allInView()` to `page.ts`.
-- `overlay.ts`: draw the clearing in screen space each frame, as the trail is, with each fragment's own latitude. A least size in pixels for the world only (10; 0 elsewhere). Measure frames with a dense file here, not after slice 5.
-- `transformConstrain` for the world only. It replaces all of MapLibre's own limits, so clamp the zoom and keep the centre in the world.
+- **AC-7 (e2e):** one made-up path with a 44 km leg running north at the equator, one at 65° north, a diagonal leg and places far apart, so that the travel spans the world. Hide every layer but the background and the overlay. Find the half-bright point each side of each straight leg, in km on the ground: equal within 5%, and as `clearness()` says. Along the diagonal leg's half-bright line, at zooms 4, 7 and 9, brightness hardly varies.
+- **AC-8 (e2e):** `fourContinents()` at 360 and 1280 px, second 60: `allInView()` (moved from `replay-zoom.e2e.test.ts` to `page.ts`), and ground 10 px to each side of the path is clear.
+- **`overlay.ts`:** draw the clearing in screen space each frame, for every region, as the trail is. The mask, its area and its forward-only building go. Each fragment works out the km in a Mercator unit at its own latitude, as `kmToLeg()` does. The quad reaches far enough for its end nearest the pole.
+- **Least size:** `LEAST_CLEAR_PX = 10` in `rules.ts`, for the world only (0 elsewhere). It stretches the clearing and its edge together.
+- **Speed:** a clearing 600 px wide for each of 100,000 legs is too much to fill. Draw it into a smaller texture: halve its size until the edge is 12 to 24 texels from the path. Store the distance through the edge (0 to 1, a straight ramp), and apply `smoothstep` after the texture is read: a ramp survives being enlarged, a curve does not. Measure frames with a dense file, before and after.
+- **`main.ts`:** `map.setTransformConstrain()` for the world only, set once the map is made. It replaces all of MapLibre's own limits, so clamp the zoom to the map's own least and closest (`follow.ts` moves the least), and keep the centre in the world.
 
 **Slice 3**
 
@@ -46,17 +49,17 @@ Reviewed 2026-12-30 by the main session. W is `packages/web/`. Unit tests: `W/te
 
 | #   | State       | Branch                         | PR  |
 | --- | ----------- | ------------------------------ | --- |
-| 1   | in review   | `claude/project-thread-6oycgd` |     |
-| 2   | not started |                                |     |
+| 1   | merged      | `claude/project-thread-6oycgd` | 98  |
+| 2   | in review   | `claude/project-thread-mq32kq` |     |
 | 3   | not started |                                |     |
 | 4   | not started |                                |     |
 | 5   | not started |                                |     |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/worldwide-map.md`, in a new session from latest main.
+Start line: `Build slice 3 of docs/specs/worldwide-map.md`, in a new session from latest main.
 
-Now: slice 1 is built on branch `claude/project-thread-6oycgd`, `pnpm check` and all browser tests pass, nothing uncommitted. Next action: merge slice 1, then the failing tests of slice 2.
+Now: slice 2 is built on branch `claude/project-thread-mq32kq`, `pnpm check` and all browser tests pass, nothing uncommitted. Next action: merge slice 2, then the failing tests of slice 3.
 
 Read: the spec, this plan and the Gotchas in `packages/web/AGENTS.md`.
 
@@ -64,5 +67,7 @@ Lessons:
 
 - Two real Chrome pages at once is the most a cloud machine draws well.
 - `site.damage()` in `test/browser.ts` serves one file badly: missing, broken off, short or held halfway.
-- The clearing is blocky when travel is worldwide, and a phone can't zoom out to the whole world, until slice 2.
-- public-launch slice 2 puts a sentence about Utah and Japan in `index.html`, which the world page shares. It must not show there.
+- Every leg of the clearing is now drawn again in each frame. Eight made-up years came to 3,700 legs, as `pace()` leaves out routine days. In software drawing at phone size, a late frame took 87 ms on the world map (39 before) and 102 ms on Utah (81 before). A real phone is not measured: a row in `docs/setup.md` asks for it. If it is slow, draw at 6 to 12 texels, or leave out legs that repeat an earlier one.
+- Slice 4: AC-2 and AC-8 look for places at their own longitude. The widest gap in `fourContinents()` is between Utah and London, so cutting the map there moves Utah 360° east, and those tests must follow. `main.ts` also keeps the map's centre within 180° of longitude, which a view across the Pacific may need to pass.
+- Slice 5: the world map can be dragged until half the screen is empty. MapLibre's own limits, which stopped that, also stopped a phone zooming out.
+- `index.html` says that only Utah and Japan can be shown, and `main.ts` hides those words on the world map. Slice 5 replaces them.
