@@ -1,14 +1,15 @@
-import { Map, setWorkerUrl, type MapOptions } from "maplibre-gl";
+import { LngLat, Map, setWorkerUrl, type MapOptions } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerFile from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { keepAwake } from "./awake.js";
 import { replayControls } from "./controls.js";
 import { camera, fitted } from "./domain/camera.js";
+import { MAX_LAT } from "./domain/geo.js";
 import { parseJourney } from "./domain/journey.js";
 import { pace } from "./domain/pace.js";
 import { regionFrom } from "./domain/regions.js";
 import { buildTimeline, positionAt, type Journey } from "./domain/replay.js";
-import { CLOSEST_ZOOM } from "./domain/rules.js";
+import { CLOSEST_ZOOM, LEAST_CLEAR_PX } from "./domain/rules.js";
 import { follower } from "./follow.js";
 import { iconLayer, type Landmark } from "./icons.js";
 import { fileChooser } from "./import.js";
@@ -152,6 +153,15 @@ try {
 }
 map.touchZoomRotate.disableRotation();
 map.keyboard.disableRotation();
+// MapLibre stops zooming out where the world fills the screen, which cuts off travel round the
+// world on a phone. These limits, in place of all of its own, keep the centre in the world.
+if (region.map) {
+  const within = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
+  map.setTransformConstrain(({ lng, lat }, zoom) => ({
+    center: new LngLat(within(lng, -180, 180), within(lat, -MAX_LAT, MAX_LAT)),
+    zoom: within(zoom, map.getMinZoom(), map.getMaxZoom()),
+  }));
+}
 
 const follow = follower(map, () => player!.second());
 let distances = region.distances; // of the journey on screen
@@ -179,7 +189,8 @@ const marked = landmarks.then(icons.addLandmarks).catch(missing);
 function darken() {
   if (map.getLayer("overlay")) map.removeLayer("overlay");
   const under = map.getLayer("icons") ? "icons" : undefined;
-  drawing(() => map.addLayer(overlay(map, timeline, player!.second, distances), under));
+  const least = region.map ? LEAST_CLEAR_PX : 0;
+  drawing(() => map.addLayer(overlay(map, timeline, player!.second, distances, least), under));
 }
 
 /** Changes what is on screen to another journey. */

@@ -73,3 +73,5 @@ export const VIEW_TIMES = 8;
 export const SPREAD_PART = 1 / 25;
 /** and at least this, and at most the region's own. */
 export const LEAST_CLEAR_KM = 1;
+/** On the world map, the drawn clearing is never narrower than this to each side, in pixels. */
+export const LEAST_CLEAR_PX = 10;
