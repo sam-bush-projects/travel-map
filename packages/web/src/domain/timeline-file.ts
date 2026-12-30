@@ -27,24 +27,43 @@ const fields = (value: unknown): Fields => {
  * A point from the file's place and time. An Android file writes a place as "38.5733°, -109.5498°",
  * alone or under `latLng`, and an iPhone file as "geo:38.5733,-109.5498".
  */
-function point(where: unknown, time: number): Point {
+function point(where: unknown, { time, offset }: Stamp): Point {
   const text = typeof where === "string" ? where : fields(where).latLng;
   const found = /^\s*(?:geo:)?(-?[\d.]+)°?\s*,\s*(-?[\d.]+)°?\s*$/.exec(String(text));
   if (!found || Number.isNaN(time)) throw noTravel();
-  return { time, ...place({ lat: Number(found[1]), lon: Number(found[2]) }, "A point") };
+  return { time, offset, ...place({ lat: Number(found[1]), lon: Number(found[2]) }, "A point") };
 }
 
-const timeOf = (iso: unknown) => Date.parse(String(iso));
+/** A time, and its minutes ahead of UTC. `utc` is set when it is written with a Z. */
+type Stamp = { time: number; offset?: number | undefined; utc?: boolean };
+
+// A time of day, and the zone after it, if any. The "-04" of a date alone is no zone.
+const CLOCK = /[T ]\d\d:\d\d[\d:.]*(?:(Z)|([+-])(\d\d):?(\d\d))?$/i;
+
+/** A time with no zone is read as UTC: `Date.parse` alone would take the browser's zone. */
+function stampOf(iso: unknown): Stamp {
+  const text = String(iso).trim();
+  const found = CLOCK.exec(text);
+  const [, utc, sign, hours = 0, minutes = 0] = found ?? [];
+  const time = Date.parse(found && !utc && !sign ? `${text}Z` : text);
+  const offset = (sign === "-" ? -1 : 1) * (Number(hours) * 60 + Number(minutes));
+  return { time, offset, utc: Boolean(utc) };
+}
 
 /** A path point's own time, or in an iPhone file its minutes after the entry's start. */
-function stepTime(step: Fields, startTime: unknown): number {
-  if (step.time !== undefined) return timeOf(step.time);
+function stepTime(step: Fields, startTime: unknown): Stamp {
+  if (step.time !== undefined) return stampOf(step.time);
   const offset = step.durationMinutesOffsetFromStartTime;
   // Not Number() alone: it makes 0 of null and of an empty string.
   const written =
     typeof offset === "number" || (typeof offset === "string" && offset.trim() !== "");
-  const time = timeOf(startTime) + (written ? Number(offset) : NaN) * 60_000;
-  return new Date(time).getTime(); // NaN when it is too far off to be a date
+  const start = stampOf(startTime);
+  const time = start.time + (written ? Number(offset) : NaN) * 60_000;
+  return {
+    time: new Date(time).getTime(), // NaN when it is too far off to be a date
+    // An iPhone writes a path in UTC, which says nothing of the local time: see `borrowOffsets()`.
+    offset: start.utc ? undefined : start.offset,
+  };
 }
 
 /** "Home" or "Work" from the last word of the file's kind of place, such as "INFERRED_HOME". */
@@ -70,17 +89,37 @@ function pointsOf(entry: unknown, stops: Stop[]): Point[] {
     const { hierarchyLevel, topCandidate } = fields(visit);
     if (Number(hierarchyLevel) > 0) return []; // a visit inside another visit
     const { placeLocation } = fields(topCandidate);
-    const from = point(placeLocation, timeOf(startTime));
-    const to = point(placeLocation, timeOf(endTime));
+    const from = point(placeLocation, stampOf(startTime));
+    const to = point(placeLocation, stampOf(endTime));
     const label = labelOf(fields(topCandidate).semanticType);
-    stops.push({ lon: from.lon, lat: from.lat, start: from.time, end: to.time, label });
+    stops.push({
+      lon: from.lon,
+      lat: from.lat,
+      start: from.time,
+      end: to.time,
+      label,
+      offset: from.offset,
+    });
     return [from, to];
   }
   if (activity !== undefined) {
     const { start, end } = fields(activity);
-    return [point(start, timeOf(startTime)), point(end, timeOf(endTime))];
+    return [point(start, stampOf(startTime)), point(end, stampOf(endTime))];
   }
   return []; // something else, which holds no travel
+}
+
+/** Gives each point with no offset the one of the point nearest in time that has one. */
+function borrowOffsets(points: Point[]) {
+  const known = points.filter((p) => p.offset !== undefined);
+  let next = 0; // the first known point no earlier than the one in hand
+  for (const point of points) {
+    if (point.offset !== undefined) continue;
+    while (next < known.length && known[next]!.time < point.time) next++;
+    const [before, after] = [known[next - 1], known[next]];
+    const earlier = !after || (before && point.time - before.time <= after.time - point.time);
+    point.offset = (earlier ? before : after)?.offset ?? 0;
+  }
 }
 
 /** The file's travel in time order, and how many entries could not be read. */
@@ -110,5 +149,6 @@ export function readTimeline(text: string): { journey: Journey; skipped: number 
   if (!points.length) throw noTravel();
   points.sort((a, b) => a.time - b.time); // stable
   stops.sort((a, b) => a.start - b.start);
+  borrowOffsets(points);
   return { journey: { points, stops }, skipped };
 }

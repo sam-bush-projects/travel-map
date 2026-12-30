@@ -1,3 +1,4 @@
+import { clockOf } from "./domain/dates.js";
 import { positionAt, type Point, type Timeline } from "./domain/replay.js";
 import { REPLAY_SECONDS } from "./domain/rules.js";
 
@@ -38,12 +39,13 @@ function frameCounter() {
  */
 export function replayControls(
   timeline: Timeline,
-  timeZone: string,
+  timeZone: string | undefined,
   changed: (position: Point) => void,
   played: () => void,
   playingChanged: (playing: boolean) => void,
 ) {
-  const dates = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone });
+  const clock = clockOf(timeZone);
+  const dates = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
   const box = document.querySelector<HTMLFieldSetElement>("#controls")!;
   const button = box.querySelector("button")!;
   const slider = box.querySelector("input")!;
@@ -58,7 +60,7 @@ export function replayControls(
 
   function render(position: Point) {
     slider.value = String(second);
-    const date = dates.format(position.time);
+    const date = dates.format(clock(position));
     if (output.value === date) return;
     output.value = date;
     slider.setAttribute("aria-valuetext", date);

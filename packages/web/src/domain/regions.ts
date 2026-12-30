@@ -13,7 +13,8 @@ export type Region = {
   /** Room around the bounds, in pixels, for a name at the edge. */
   padding: number;
   minZoom: number;
-  timeZone: string;
+  /** The zone of the dates and days. With none, each is as the file wrote it. */
+  timeZone?: string;
   distances: Distances;
   /**
    * An island country: the sea lies under the ground, which comes from the state file. It also
@@ -73,7 +74,6 @@ const WORLD: Region = {
   bounds: [-180, -85, 180, 85], // all that a web map can draw
   padding: 0,
   minZoom: 0,
-  timeZone: "UTC",
   distances: JAPAN_KM, // until a file's travel sets them: see `fitted()`
   sea: true,
   files: [],
