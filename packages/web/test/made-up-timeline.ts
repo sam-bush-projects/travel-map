@@ -39,3 +39,19 @@ export function visit(start: string, hours: number, at: Place, semanticType?: st
     },
   };
 }
+
+/** Places on four continents, with the hours their clocks are ahead of UTC. */
+export const FOUR_PLACES = [
+  { ...HOME_UTAH, offset: "-07:00" },
+  { ...ELSEWHERE, offset: "+00:00" }, // London
+  { lon: 18.42, lat: -33.92, offset: "+02:00" }, // Cape Town
+  { lon: 151.2, lat: -33.87, offset: "+11:00" }, // Sydney
+];
+
+/** Two middays of travel at each of them: eight days. */
+export const fourContinents = () =>
+  android(
+    ...FOUR_PLACES.flatMap((at, i) =>
+      [1, 2].map((day) => path(`2019-0${i + 3}-0${day}T12:00:00${at.offset}`, at)),
+    ),
+  );

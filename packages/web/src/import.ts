@@ -46,9 +46,11 @@ export function fileChooser(
     if (!days) {
       const elsewhere = REGIONS.filter((r) => r !== region && travelIn(found.journey, r).days);
       const names = elsewhere.map((r) => `the ${r.name} map`).join(" and ");
-      const why = names
-        ? `Your file has no travel on the ${region.name} map, but has some on ${names}. Choose it again there.`
-        : `Your file has no travel on either map: ${REGIONS.map((r) => r.name).join(" or ")}.`;
+      const why = region.map
+        ? "Your file has no travel that the world map can show."
+        : names
+          ? `Your file has no travel on the ${region.name} map, but has some on ${names}. Choose it again there.`
+          : `Your file has no travel on either map: ${REGIONS.map((r) => r.name).join(" or ")}.`;
       return refuse(why);
     }
     const paced = chosen(journey);
@@ -57,7 +59,11 @@ export function fileChooser(
     showing = "This is your travel.";
     const counted = `${days} of ${allDays} ${allDays === 1 ? "day" : "days"}`;
     const note = found.skipped ? ` Unreadable entries skipped: ${found.skipped}.` : "";
-    return `Your travel: ${counted} ${days === 1 ? "is" : "are"} on this map. Showing ${shown}.${note}`;
+    // The world map leaves no travel out, so it only counts the days.
+    const travel = region.map
+      ? `${days} ${days === 1 ? "day" : "days"}`
+      : `${counted} ${days === 1 ? "is" : "are"} on this map`;
+    return `Your travel: ${travel}. Showing ${shown}.${note}`;
   }
 
   async function read(file: File) {

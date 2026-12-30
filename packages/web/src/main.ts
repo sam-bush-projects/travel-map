@@ -13,7 +13,8 @@ import { follower } from "./follow.js";
 import { iconLayer, type Landmark } from "./icons.js";
 import { fileChooser } from "./import.js";
 import { overlay } from "./overlay.js";
-import { baseStyle } from "./style.js";
+import { baseStyle, worldStyle } from "./style.js";
+import { serveWorld } from "./world.js";
 
 const region = regionFrom(location.search);
 document.title = region.title;
@@ -83,6 +84,17 @@ async function loadLandmarks(): Promise<Landmark[]> {
   });
 }
 
+/** The whole packed map, before anything can be chosen: no part of it is asked for later. */
+async function loadWorld(url: string) {
+  const response = await download(url, "world map");
+  await response
+    .arrayBuffer()
+    .then(serveWorld)
+    .catch((cause: unknown) => {
+      throw new Error("The world map could not be loaded. Check your connection.", { cause });
+    });
+}
+
 async function load() {
   // The worker goes through a blob so it runs whatever type the host gives .mjs files.
   const worker = await (await download(workerFile, "map worker")).text();
@@ -92,6 +104,7 @@ async function load() {
     throw new Error("The journey file is not valid JSON.");
   });
   const journey = parseJourney(json);
+  if (region.map) await loadWorld(`${data}${region.map}`);
   return { timeline: buildTimeline(journey), stops: journey.stops };
 }
 
@@ -105,7 +118,12 @@ const awake = keepAwake();
 // Asked for with the journey, but the map doesn't wait for it.
 const landmarks = region.files.includes("landmarks") ? loadLandmarks() : Promise.resolve([]);
 landmarks.catch(() => {}); // handled below, once there is a map
-let { timeline, stops } = await load().catch(fail); // of the journey on screen
+// The words are back before the file chooser reads them, as those about the travel on the map.
+const status = document.querySelector<HTMLElement>('#import [role="status"]')!;
+const words = status.textContent;
+if (region.map) status.textContent = "Loading the world map…";
+const loading = load().finally(() => (status.textContent = words));
+let { timeline, stops } = await loading.catch(fail); // of the journey on screen
 const options: MapOptions = {
   container: "map",
   bounds: region.bounds,
@@ -120,13 +138,9 @@ const options: MapOptions = {
   touchPitch: false,
   attributionControl: {
     compact: false,
-    customAttribution: [
-      '<a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a>',
-      '<a href="https://overturemaps.org">Overture Maps Foundation</a>',
-      '<a href="https://docs.overturemaps.org/attribution/">TomTom</a>',
-    ].join(", "),
+    customAttribution: region.credits.join(", "),
   },
-  style: baseStyle(data, region),
+  style: region.map ? worldStyle(region) : baseStyle(data, region),
 };
 let map: Map;
 try {
