@@ -1,5 +1,5 @@
 import type { CustomLayerInterface, CustomRenderMethodInput, Map } from "maplibre-gl";
-import { kmPerUnit, mercator, type Place } from "./domain/geo.js";
+import { kmPerUnit, MAX_LAT, mercator, type Place } from "./domain/geo.js";
 import { along, legsOf, positionAt, type Timeline } from "./domain/replay.js";
 import type { Distances } from "./domain/rules.js";
 
@@ -58,15 +58,12 @@ void main() {
     color = vec4(clamp((edges.y - km) / (edges.y - edges.x), 0.0, 1.0), 0.0, 0.0, 1.0);
   } else color = vec4(1.0 - smoothstep(edges.xz, edges.yw, vec2(far)), 0.0, 1.0);
 }`;
-// A quad over the whole world: first the dark with its clearing, then the trail.
+// A quad over the whole screen: first the dark with its clearing, then the trail.
 const COVER_VERTEX = `#version 300 es
-uniform mat4 matrix;
-uniform vec2 origin;
 out vec2 screen;
 void main() {
-  vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 3.0 - 1.0 - origin;
-  gl_Position = matrix * vec4(p, 0.0, 1.0);
-  screen = gl_Position.xy / gl_Position.w * 0.5 + 0.5;
+  screen = vec2(gl_VertexID & 1, gl_VertexID >> 1);
+  gl_Position = vec4(screen * 2.0 - 1.0, 0.0, 1.0);
 }`;
 const COVER_FRAGMENT = `#version 300 es
 precision highp float;
@@ -168,11 +165,31 @@ export function overlay(
     return Array.from({ length: ARC_LEGS }, (_, k) => [...bend(k), ...bend(k + 1)]).flat();
   });
 
+  // How far the path spreads, from the origin in x, and in latitude. Some files are too long to
+  // spread into one call.
+  let [left, right, lat] = [0, 0, 0];
+  for (const data of [legs, arcs])
+    for (let i = 0; i < data.length; i += 3)
+      [left, right] = [Math.min(left, data[i]!), Math.max(right, data[i]!)];
+  for (const point of timeline.points) lat = Math.max(lat, Math.abs(point.lat));
+
   /** The map's matrix, moved to our origin here in double precision to avoid jitter. */
-  const fromOrigin = (args: CustomRenderMethodInput) => {
+  const fromOrigin = (args: CustomRenderMethodInput, world: number) => {
     const m = Array.from(args.defaultProjectionData.mainMatrix);
-    for (let i = 0; i < 4; i++) m[12 + i]! += m[i]! * origin[0] + m[4 + i]! * origin[1];
+    for (let i = 0; i < 4; i++) m[12 + i]! += m[i]! * (origin[0] + world) + m[4 + i]! * origin[1];
     return new Float32Array(m);
+  };
+
+  /**
+   * A matrix for each copy of the world, side by side, whose path is on screen or within `room`
+   * of it, in Mercator units. A copy out of view costs nothing.
+   */
+  const copies = (args: CustomRenderMethodInput, room: number) => {
+    const middle = mercator({ lon: map.getCenter().lng, lat: 0 })[0] - origin[0];
+    const half = map.getContainer().clientWidth / (1024 * 2 ** map.getZoom()) + room;
+    const first = Math.ceil(middle - half - right);
+    const count = Math.max(0, Math.floor(middle + half - left) - first + 1);
+    return Array.from({ length: count }, (_, i) => fromOrigin(args, first + i));
   };
 
   let setUp: ReturnType<typeof create> | undefined; // stays so when the setup fails
@@ -220,26 +237,26 @@ export function overlay(
       const { leg, path, jumps, bare, ends, cleared, trail } = setUp;
       const now = second();
       const [width, height] = [gl.drawingBufferWidth, gl.drawingBufferHeight];
-      const draw = (
-        matrix: Float32Array,
-        reach: number,
-        edges: number[],
-        { array, count } = path,
-      ) => {
-        gl.bindVertexArray(array);
-        gl.uniformMatrix4fv(leg.at("matrix"), false, matrix);
-        gl.uniform1f(leg.at("reach"), reach);
-        gl.uniform4fv(leg.at("edges"), edges);
-        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
-      };
       const px = 1 / (512 * 2 ** map.getZoom()); // one pixel of the map in Mercator units
-      const matrix = fromOrigin(args);
       const floor = (leastPx * px) / distances.clear; // Mercator units in a km, at least
       // The ground is drawn smaller: a wide clearing for each leg of a long path is too much to
       // fill. The size is halved until the edge is 12 to 24 texels from the path.
       const unit = Math.max(1 / kmPerUnit(map.getCenter().lat), floor);
       const texels = ((distances.edge * unit) / px) * map.getPixelRatio();
       const small = 2 ** Math.max(0, Math.floor(Math.log2(texels / 12)));
+      const { clear, edge } = distances;
+      // Room for the clearing, at its widest near a pole, and for the head's glow.
+      const room = Math.max(edge / kmPerUnit(Math.min(MAX_LAT, lat + 1)), edge * floor, 16 * px);
+      const matrices = copies(args, room);
+      const draw = (reach: number, edges: number[], { array, count } = path) => {
+        gl.bindVertexArray(array);
+        gl.uniform1f(leg.at("reach"), reach);
+        gl.uniform4fv(leg.at("edges"), edges);
+        for (const matrix of matrices) {
+          gl.uniformMatrix4fv(leg.at("matrix"), false, matrix);
+          gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, count);
+        }
+      };
       gl.useProgram(leg.made);
       gl.uniform1f(leg.at("now"), now);
       gl.uniform1f(leg.at("north"), origin[1]);
@@ -249,31 +266,30 @@ export function overlay(
       gl.blendEquation(gl.MAX); // overlapping legs don't add up
       cleared.clear(Math.ceil(width / small), Math.ceil(height / small));
       gl.uniform1i(leg.at("ground"), 1);
-      const { clear, edge } = distances;
-      draw(matrix, edge, [clear, edge, 0, 0], { ...path, count: firstOver(leaves, now) });
+      draw(edge, [clear, edge, 0, 0], { ...path, count: firstOver(leaves, now) });
       gl.uniform1i(leg.at("ground"), 0);
       trail.clear(width, height);
-      draw(matrix, 9 * px, [1.6 * px, 2.6 * px, 0, 9 * px]);
-      draw(matrix, 3 * px, [-2, -1, -2.5 * px, 3 * px], jumps); // no solid line, a weak glow
+      draw(9 * px, [1.6 * px, 2.6 * px, 0, 9 * px]);
+      draw(3 * px, [-2, -1, -2.5 * px, 3 * px], jumps); // no solid line, a weak glow
       // The head: one leg of no length, at the current position.
       const head = local(positionAt(timeline, now));
       gl.bindVertexArray(bare);
       for (const location of ends) gl.vertexAttrib3f(location, head[0], head[1], 0);
-      gl.uniformMatrix4fv(leg.at("matrix"), false, matrix);
       gl.uniform1f(leg.at("reach"), 16 * px);
       gl.uniform4f(leg.at("edges"), 3.5 * px, 5 * px, 0, 16 * px);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      for (const matrix of matrices) {
+        gl.uniformMatrix4fv(leg.at("matrix"), false, matrix);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+      }
       gl.blendEquation(gl.FUNC_ADD);
       gl.bindVertexArray(null);
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     },
-    render(gl, args) {
+    render(gl) {
       if (!setUp) return;
       const { cover, bare, cleared, trail } = setUp;
       gl.useProgram(cover.made);
       gl.bindVertexArray(bare);
-      gl.uniformMatrix4fv(cover.at("matrix"), false, fromOrigin(args));
-      gl.uniform2f(cover.at("origin"), ...origin);
       gl.activeTexture(gl.TEXTURE0);
       [cleared, trail].forEach(({ texture }, i) => {
         gl.bindTexture(gl.TEXTURE_2D, texture);

@@ -34,7 +34,7 @@ The site is public, but it can only replay travel in Utah and Japan. Anyone who 
 - **All the travel.** No travel is left out for being outside a region, so the page only counts days: "Your travel: 412 days."
 - **Areas.** Travel is split into areas: a gap in the path of more than 300 km starts a new one. In each area the view starts close and widens as the travel spreads, as in [replay-zoom](replay-zoom.md). It then moves to the next area in about a second. The last 3 seconds show all the travel. An area that would be on screen for less than 3 seconds shares a wider view with the next one, so a frequent flyer's replay doesn't jump about.
 - **Clearing.** The clearing distance is 1/25 of the longer side of the largest area, from 1 to 40 km. It is right at every latitude. On screen it is never less than 10 pixels to each side, so that the end, with the whole world in view, still shows where the visitor has been. Its edge is smooth at every zoom.
-- **Dates.** The date shown is the local date written in the file, not one time zone's.
+- **Dates.** The date shown is the local date written in the file, not one time zone's. An iPhone writes its paths in UTC, so they take the offset of the nearest visit or trip.
 - **The Pacific.** The map is cut where the visitor's travel leaves the widest gap, so travel in Japan and in California can sit side by side across the Pacific.
 - **If the map can't be loaded,** the page says so, as now, and no file can be chosen.
 - With reduced motion asked for, the view fits all the travel and does not move, as now.
@@ -94,6 +94,7 @@ Product-owner decisions, dated.
 - 2026-12-30: Sam asked for the worldwide map as the next piece, after the site was published.
 - 2026-12-30: spec approved by Sam as written, with the default answers to the open questions: a plain map that is the same file for everyone, and a view that goes close to each area in turn.
 - 2026-12-30 (the building session, by the slice rules): slice 4 split into two, local dates and the Pacific, because with its tests it was over the 600-line cap. The criteria are unchanged.
+- 2026-12-30 (the building session, not Sam): the Dates bullet now also says what slice 4 does with an iPhone's paths. The criteria are unchanged.
 
 ## Dependencies
 

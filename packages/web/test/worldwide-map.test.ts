@@ -3,7 +3,7 @@ import type { View } from "../src/domain/camera.js";
 import { kmBetween, mercator, type Place } from "../src/domain/geo.js";
 import { pace } from "../src/domain/pace.js";
 import { regionFrom } from "../src/domain/regions.js";
-import { positionAt, type Point, type Timeline } from "../src/domain/replay.js";
+import { positionAt, type Journey, type Point, type Timeline } from "../src/domain/replay.js";
 import { readTimeline } from "../src/domain/timeline-file.js";
 import { travelIn } from "../src/domain/travel.js";
 import {
@@ -11,6 +11,8 @@ import {
   android,
   CALIFORNIA,
   ELSEWHERE,
+  FIJI_DRIVE,
+  fijiDrive,
   HOME_JAPAN,
   HOME_UTAH,
   move,
@@ -141,6 +143,9 @@ async function inZone(zone: string, step: () => Promise<void>) {
     else process.env.TZ = before;
   }
 }
+
+/** The longitude of the copy of a place that is nearest to another longitude. */
+const nearest = (lon: number, to: number) => lon + 360 * Math.round((to - lon) / 360);
 
 /** Visits of a day or more in California and then in Japan, with a flight between. */
 function flightAndStays() {
@@ -434,5 +439,80 @@ describe("worldwide-map", () => {
     const frames = framesOf(timeline);
     expect(await datesAt(frames, CALIFORNIA)).toEqual(["2019-02-27", "2019-02-28"]);
     expect(await datesAt(frames, HOME_JAPAN)).toEqual(["2019-03-02", "2019-03-03"]);
+  });
+
+  it("AC-10: ends on a view across the Pacific, not the Atlantic", async () => {
+    const [{ fitted, tour }, { areasOf }] = await Promise.all([rules(), split()]);
+    const timeline = paceOf(acrossThePacific());
+    const view = tour(timeline, fitted(WORLD.distances, ...areasOf(timeline)).clear);
+    const [[west, south], [east, high]] = view(60);
+    expect(east - west, "degrees of longitude across").toBeLessThan(180);
+    const holdsCopy = ({ lon, lat }: Place) => {
+      const x = nearest(lon, (west + east) / 2);
+      return x >= west && x <= east && lat >= south && lat <= high;
+    };
+    for (const place of [...north(CALIFORNIA), ...north(HOME_JAPAN)])
+      expect(holdsCopy(place), `${place.lon}, ${place.lat} in view`).toBe(true);
+    expect(holdsCopy({ lon: 180, lat: 38 }), "the Pacific in view").toBe(true);
+    expect(holdsCopy({ lon: -30, lat: 38 }), "the Atlantic in view").toBe(false);
+  });
+
+  it("AC-10: keeps a drive across the date line in Fiji as one unbroken path", async () => {
+    const [{ fitted, tour }, { areasOf }] = await Promise.all([rules(), split()]);
+    const timeline = paceOf(fijiDrive());
+    const { points, trips } = timeline;
+    expect(trips).toBe(1);
+    expect(points.slice(1).filter((p) => p.cut || p.jump)).toEqual([]);
+    const steps = points.slice(1).map((p, i) => Math.abs(p.lon - points[i]!.lon));
+    expect(Math.max(...steps), "degrees between points in a row").toBeLessThan(0.5);
+
+    const off = (p: Place) => Math.min(...FIJI_DRIVE.map((real) => kmBetween(p, real)));
+    expect(Math.max(...points.map(off)), "km from the drive, points").toBeLessThan(3);
+    expect(Math.max(...framesOf(timeline).map(off)), "km from the drive, head").toBeLessThan(3);
+    expect(kmBetween(points[0]!, FIJI_DRIVE[0]!)).toBeLessThan(1);
+    expect(kmBetween(points.at(-1)!, FIJI_DRIVE.at(-1)!)).toBeLessThan(1);
+
+    const areas = areasOf(timeline);
+    expect(areas).toHaveLength(1);
+    const { clear } = fitted(WORLD.distances, ...areas);
+    expect(clear, "a 25th of 43 km").toBeGreaterThan(1.5);
+    expect(clear).toBeLessThan(2);
+    const [[west], [east]] = tour(timeline, clear)(60);
+    expect(east - west, "degrees of longitude across at the end").toBeLessThan(1);
+  });
+
+  it("AC-10: moves a stop with its points", () => {
+    const stay = (at: Place, start: string, offset: string) =>
+      written(start, offset, Array<Place>(5).fill(at));
+    const where = ({ lat, lon }: Place) => ({ latLng: `${lat}°, ${lon}°` });
+    const visit = (at: Place, start: string, end: string) => ({
+      startTime: start,
+      endTime: end,
+      visit: { hierarchyLevel: 0, topCandidate: { placeLocation: where(at) } },
+    });
+    const file = android(
+      visit(CALIFORNIA, "2019-02-28T08:00:00-08:00", "2019-02-28T12:00:00-08:00"),
+      stay(CALIFORNIA, "2019-02-28T08:00:00", "-08:00"),
+      visit(HOME_JAPAN, "2019-03-02T08:00:00+09:00", "2019-03-02T12:00:00+09:00"),
+      stay(HOME_JAPAN, "2019-03-02T08:00:00", "+09:00"),
+    );
+    const { points, stops }: Journey = taken(file).journey;
+    expect(stops).toHaveLength(2);
+    for (const stop of stops)
+      expect(
+        points.some((p) => Math.abs(p.lon - stop.lon) < 1e-9 && p.time === stop.start),
+        `a point where the stop at ${stop.lon} is`,
+      ).toBe(true);
+    expect(Math.abs(stops[0]!.lon - stops[1]!.lon), "degrees apart").toBeLessThan(180);
+  });
+
+  // A guard: the widest gap is the one across 180°, so nothing is to move.
+  it("AC-10: leaves travel in Utah and London where it is", () => {
+    const file = android(
+      written("2019-03-01T12:00:00", "-07:00", north(HOME_UTAH)),
+      written("2019-04-01T12:00:00", "+00:00", north(ELSEWHERE)),
+    );
+    const { points } = taken(file).journey;
+    expect([...new Set(points.map((p) => p.lon))]).toEqual([HOME_UTAH.lon, ELSEWHERE.lon]);
   });
 });

@@ -71,15 +71,15 @@ Reviewed 2026-12-30 by the main session. W is `packages/web/`. Unit tests: `W/te
 | 1   | merged      | `claude/project-thread-6oycgd` | 98  |
 | 2   | merged      | `claude/project-thread-mq32kq` | 102 |
 | 3   | merged      | `claude/project-thread-mvqfdi` | 103 |
-| 4   | in review   | `claude/project-thread-mn162l` |     |
-| 5   | not started |                                |     |
+| 4   | merged      | `claude/project-thread-mn162l` | 110 |
+| 5   | in review   | `claude/project-thread-ckjm2q` |     |
 | 6   | not started |                                |     |
 
 ## Next session
 
-Start line: `Build slice 5 of docs/specs/worldwide-map.md`, in a new session from latest main.
+Start line: `Build slice 6 of docs/specs/worldwide-map.md`, in a new session from latest main.
 
-Now: slice 4 is built on branch `claude/project-thread-mn162l`, `pnpm check` and the browser tests pass, all committed. Next action: merge slice 4, then apply the failing tests of slice 5 (its plan says where they are).
+Now: slice 5 is built on branch `claude/project-thread-ckjm2q`, `pnpm check` and the browser tests pass, all committed. Next action: merge slice 5, then the small tests-only PR that moves Utah's tests to `?region=utah` (Answers, 1), then slice 6. Open: Sam has been asked whether the dates abroad are right in a real file, with no answer yet.
 
 Read: the spec, this plan and the Gotchas in `packages/web/AGENTS.md`.
 
@@ -89,8 +89,9 @@ Lessons:
 - `site.damage()` in `test/browser.ts` serves one file badly: missing, broken off, short or held halfway.
 - Every leg of the clearing is now drawn again in each frame. Eight made-up years came to 3,700 legs, as `pace()` leaves out routine days. In software drawing at phone size, a late frame took 87 ms on the world map (39 before) and 102 ms on Utah (81 before). Sam's own phone and file ran at 60 fps on 2026-12-30, so nothing more is needed. If another phone is slow, draw at 6 to 12 texels, or leave out legs that repeat an earlier one.
 - `pace()` repeats a trip's last point as its rest, at the same second as the next trip's first point. Tell areas apart by the order of the points, never by their seconds.
-- `areasOf()` measures gaps with `kmBetween()`, which is right across the date line. `camera()` and `fitted()` are not until slice 5: an area on both sides of it gets a box round the world.
-- Slice 5: AC-2 and AC-8 look for places at their own longitude. The widest gap in `fourContinents()` is between Utah and London, so cutting the map there moves Utah 360° east, and those tests must follow. `main.ts` also keeps the map's centre within 180° of longitude, which a view across the Pacific may need to pass.
+- `areasOf()` measures gaps with `kmBetween()`, which is right across the date line. `camera()` and `fitted()` are right only for a journey that has been through `unrolled()`, as `travelIn()` does.
+- Slice 6: only a visitor's file is unrolled. A made-up world journey that crosses the date line would need `unrolled()` too, in `load()` in `main.ts`.
+- On the world map a place can be on screen more than once, and a longitude can be over 180. In browser tests use `projected()` in `test/page.ts`.
 - The dates are as good as the offsets in the file. No source says for certain that a phone writes the offset of the place, not its own at the time of export. If Sam sees wrong dates abroad, look at Android's `startTimeTimezoneUtcOffsetMinutes` first.
 - Tests count towards the 600-line cap: write them with that in mind.
 - Slice 6: the world map can be dragged until half the screen is empty. MapLibre's own limits, which stopped that, also stopped a phone zooming out.
