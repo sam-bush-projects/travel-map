@@ -1,6 +1,6 @@
 import type { Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { kmPerUnit, kmToLeg, type Place } from "../src/domain/geo.js";
+import { kmBetween, kmPerUnit, kmToLeg, type Place } from "../src/domain/geo.js";
 import { clearness } from "../src/domain/reveal.js";
 import { JAPAN_KM } from "../src/domain/rules.js";
 import { openSite } from "./browser.js";
@@ -256,18 +256,22 @@ describe("worldwide-map", () => {
     await page.close();
   });
 
+  /** Where the path's head is at each tenth of a second, as the replay is sought to it. */
+  const sought = (page: Page) =>
+    page.evaluate(() => {
+      const slider = document.querySelector<HTMLInputElement>("#controls input")!;
+      return Array.from({ length: 601 }, (_, i) => {
+        slider.value = String(i / 10);
+        slider.dispatchEvent(new Event("input"));
+        return (globalThis as Handle).travelMap!.replay.position;
+      });
+    });
+
   /** Whether the replay, sought from end to end, comes within 50 km of each place. */
-  const replayed = (page: Page, places: Place[]) =>
-    page
-      .evaluate(() => {
-        const slider = document.querySelector<HTMLInputElement>("#controls input")!;
-        return Array.from({ length: 601 }, (_, i) => {
-          slider.value = String(i / 10);
-          slider.dispatchEvent(new Event("input"));
-          return (globalThis as Handle).travelMap!.replay.position;
-        });
-      })
-      .then((seen) => places.map((place) => seen.some((p) => kmToLeg(p, place, place) < 50)));
+  const replayed = async (page: Page, places: Place[]) => {
+    const seen = await sought(page);
+    return places.map((place) => seen.some((p) => kmToLeg(p, place, place) < 50));
+  };
 
   it("AC-2: replays travel on four continents, counts its days and asks the network for nothing", async () => {
     const { page, requests, problems, button, status, ready } = await opened();
@@ -294,6 +298,56 @@ describe("worldwide-map", () => {
 
     expect(requests.filter((url) => !local(url))).toEqual([]);
     expect(await page.getByRole("alert").isVisible()).toBe(false);
+    expect(problems).toEqual([]);
+    await page.close();
+  });
+
+  it("AC-4: goes to each place in turn, then shows all four", async () => {
+    const { page, problems, button, status, ready } = await opened();
+    await ready();
+    await drawn(page);
+    const chooser = page.waitForEvent("filechooser");
+    await button.click();
+    const file = fourContinents();
+    const buffer = Buffer.from(file);
+    await (await chooser).setFiles({ name: "made-up.json", mimeType: "application/json", buffer });
+    await expect.poll(() => status.innerText()).toMatch(/^Your travel: 8 days\./);
+
+    const seen = await sought(page);
+    const slider = page.getByRole("slider", { name: "Replay position" });
+    for (const [i, place] of FOUR_PLACES.entries()) {
+      const there = seen.flatMap((p, tenth) => (kmToLeg(p, place, place) < 50 ? [tenth] : []));
+      const middle = Math.round((there[0]! + there.at(-1)!) / 2) / 10;
+      await slider.fill(String(middle));
+      await drawn(page);
+      const { shown, west, south, east, north } = await page.evaluate(
+        (places) => {
+          const bounds = (globalThis as Handle).travelMap!.map.getBounds();
+          return {
+            shown: places.map(({ lon, lat }) => bounds.contains([lon, lat])),
+            west: bounds.getWest(),
+            south: bounds.getSouth(),
+            east: bounds.getEast(),
+            north: bounds.getNorth(),
+          };
+        },
+        [...FOUR_PLACES],
+      );
+      expect(shown, `places in view at second ${middle}`).toEqual(
+        FOUR_PLACES.map((_, j) => j === i),
+      );
+      // The paths are 11 km long, so the clearing is small and the view close. A clearing
+      // fitted to the whole travel would be 40 km, and the view at least 320 km.
+      const [lon, lat] = [(west + east) / 2, (south + north) / 2];
+      const narrower = Math.min(
+        kmBetween({ lon: west, lat }, { lon: east, lat }),
+        kmBetween({ lon, lat: south }, { lon, lat: north }),
+      );
+      expect(narrower, `km across the view at second ${middle}`).toBeLessThan(100);
+    }
+    await slider.fill("60");
+    await drawn(page);
+    await allInView(page, pathOf(file));
     expect(problems).toEqual([]);
     await page.close();
   });
