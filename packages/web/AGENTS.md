@@ -41,7 +41,9 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - The shader repeats `clearness()` with `smoothstep`, after reading the clearing's texture, and the path interpolation from `positionAt()`. Change both sides.
 - The overlay draws the clearing in screen space in every frame, into a texture made smaller as the clearing gets wider on screen. It stores a straight ramp, not the curve: only a ramp survives being enlarged. Each pixel takes the km at its own latitude.
 - On the world map the clearing is never under `LEAST_CLEAR_PX` to each side, so zoomed far out it is wider than `clearnessAt()` says.
-- On the world map `setTransformConstrain()` replaces all of MapLibre's limits, so that a phone can zoom out to the whole world. It reads the zoom limits when called: `follow.ts` moves the least one.
+- On the world map `setTransformConstrain()` replaces all of MapLibre's limits, so that a phone can zoom out to the whole world. It reads the zoom limits when called: `follow.ts` moves the least one. It brings a centre past 180° back round.
+- A journey's longitudes may be up to 540: `unrolled()` (`domain/unroll.ts`) cuts the world at the travel's widest gap, so that travel across the date line is in one piece. Compare places with `kmBetween()`, or take the copy of a place nearest the map's middle.
+- Only the world map repeats sideways. The overlay draws the path once for each copy of the world with the path on screen or near it, and its dark covers the screen.
 - The jump and cut rules are in `legsOf()` in `replay.ts`: clearing, landmarks and the overlay all use it.
 - The demo journeys are timed by `buildTimeline()`, a visitor's file by `pace()`. It takes a cleaned journey and cleans nothing. A trip's rest is its last point repeated, so two points can share a time.
 - The replay second lives in `controls.ts`. Move it only with `seek()`, so position, icons, slider, date and map stay together.

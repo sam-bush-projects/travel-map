@@ -89,3 +89,10 @@ export const acrossThePacific = () =>
     written("2019-02-28T20:00:00", "-08:00", north(CALIFORNIA)),
     written("2019-03-02T07:00:00", "+09:00", north(HOME_JAPAN)),
   );
+
+/** A 43 km drive east across the date line in Fiji, a point every 4 km. */
+export const FIJI_DRIVE = Array.from({ length: 11 }, (_, i) => {
+  const lon = 179.8 + i * 0.04;
+  return { lon: Number((lon > 180 ? lon - 360 : lon).toFixed(2)), lat: -16.8 };
+});
+export const fijiDrive = () => android(written("2019-03-02T06:00:00", "+12:00", FIJI_DRIVE));

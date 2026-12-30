@@ -3,6 +3,7 @@ import { clockOf } from "./dates.js";
 import type { Place } from "./geo.js";
 import type { Region } from "./regions.js";
 import type { Journey, Point } from "./replay.js";
+import { unrolled } from "./unroll.js";
 
 /**
  * The part of a journey inside a region's bounds, and on how many days: of travel there, and of
@@ -29,8 +30,9 @@ export function inRegion(journey: Journey, { bounds, timeZone }: Region) {
 /**
  * A file's travel in a region, cleaned and ready to replay, with the days as `inRegion()` counts
  * them. Errors go first, so that a far one adds no day, and stops before thinning keeps their points.
+ * Thinning takes longitudes as they are, so the date line is dealt with before it.
  */
 export function travelIn(journey: Journey, region: Region) {
   const found = inRegion(withoutErrors(journey), region);
-  return { ...found, journey: thinned(withPlaces(found.journey)) };
+  return { ...found, journey: thinned(withPlaces(unrolled(found.journey))) };
 }

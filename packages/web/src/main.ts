@@ -136,7 +136,8 @@ const options: MapOptions = {
   maxZoom: CLOSEST_ZOOM,
   pixelRatio: Math.min(devicePixelRatio, 2),
   fadeDuration: 0,
-  renderWorldCopies: false,
+  // The world repeats sideways, so that travel on both sides of the date line is side by side.
+  renderWorldCopies: Boolean(region.map),
   dragRotate: false,
   pitchWithRotate: false,
   touchPitch: false,
@@ -155,11 +156,12 @@ try {
 map.touchZoomRotate.disableRotation();
 map.keyboard.disableRotation();
 // MapLibre stops zooming out where the world fills the screen, which cuts off travel round the
-// world on a phone. These limits, in place of all of its own, keep the centre in the world.
+// world on a phone. These limits, in place of all of its own, keep the centre in the world: one
+// moved past 180° comes back round.
 if (region.map) {
   const within = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
   map.setTransformConstrain(({ lng, lat }, zoom) => ({
-    center: new LngLat(within(lng, -180, 180), within(lat, -MAX_LAT, MAX_LAT)),
+    center: new LngLat(lng, within(lat, -MAX_LAT, MAX_LAT)).wrap(),
     zoom: within(zoom, map.getMinZoom(), map.getMaxZoom()),
   }));
 }

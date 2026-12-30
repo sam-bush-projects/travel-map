@@ -107,15 +107,27 @@ export const picture = async (page: Page) => {
   return (await page.screenshot({ clip })).toString("base64");
 };
 
+/**
+ * Where places are on the map, in its own pixels. The world map shows copies of itself side by
+ * side: it is the copy of a place nearest the map's middle that counts.
+ */
+export const projected = (page: Page, places: Place[]) =>
+  page.evaluate(
+    (places) =>
+      places.map(({ lon, lat }) => {
+        const { map } = (globalThis as Handle).travelMap!;
+        const copy = lon + 360 * Math.round((map.getCenter().lng - lon) / 360);
+        return map.project([copy, lat]);
+      }),
+    places,
+  );
+
 /** Every place is on the map, above the credits and not under the link to the other region. */
 export async function allInView(page: Page, places: Place[]) {
   const map = await mapBox(page);
   const credits = (await page.locator(".maplibregl-ctrl-attrib").boundingBox())!;
   const link = (await page.locator("#other").boundingBox())!;
-  const points = await page.evaluate(
-    (places) => places.map((p) => (globalThis as Handle).travelMap!.map.project(p)),
-    places,
-  );
+  const points = await projected(page, places);
   const hidden = points.filter((point) => {
     const [x, y] = [map.x + point.x, map.y + point.y];
     const under = x >= link.x && x <= link.x + link.width && y <= link.y + link.height;

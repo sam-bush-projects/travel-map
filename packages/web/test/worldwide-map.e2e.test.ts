@@ -1,6 +1,6 @@
 import type { Page } from "playwright-core";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { kmBetween, kmPerUnit, kmToLeg, type Place } from "../src/domain/geo.js";
+import { kmBetween, kmPerUnit, type Place } from "../src/domain/geo.js";
 import { clearness } from "../src/domain/reveal.js";
 import { JAPAN_KM } from "../src/domain/rules.js";
 import { openSite } from "./browser.js";
@@ -8,19 +8,24 @@ import {
   acrossThePacific,
   android,
   CALIFORNIA,
+  FIJI_DRIVE,
+  fijiDrive,
   FOUR_PLACES,
   fourContinents,
   HOME_JAPAN,
+  north,
   path,
 } from "./made-up-timeline.js";
 import {
   allInView,
+  DARK,
   drawn,
   held,
   HOUR,
   LIT,
   mapBox,
   picture,
+  projected,
   routed,
   setShown,
   type Handle,
@@ -97,12 +102,29 @@ async function shades(page: Page) {
   return { at, width, height };
 }
 
-/** Where places are on the map, in its own pixels. */
-const projected = (page: Page, places: Place[]) =>
-  page.evaluate(
-    (places) => places.map((p) => (globalThis as Handle).travelMap!.map.project(p)),
-    places,
-  );
+/**
+ * Which places are not clear 10 px to the west and to the east, on a bare map. Clear ground is
+ * about 234, and the dark about 30.
+ */
+async function dimBeside(page: Page, places: Place[]) {
+  const shot = await shades(page);
+  const middles = await projected(page, places);
+  return middles.flatMap(({ x, y }, place) => {
+    // The pixels farthest out whose middles are no more than 10 px from the path.
+    const sides = [Math.ceil(x - 10.5), Math.floor(x + 9.5)];
+    return sides.flatMap((side, i) => {
+      const value = shot.at(side, Math.floor(y));
+      return value > 220 ? [] : [`place ${place + 1}, ${["west", "east"][i]}: ${value}`];
+    });
+  });
+}
+
+/** The brightness of a bare map at each place. NaN when it is off the map. */
+async function brightAt(page: Page, places: Place[]) {
+  const shot = await shades(page);
+  const points = await projected(page, places);
+  return points.map(({ x, y }) => shot.at(Math.floor(x), Math.floor(y)));
+}
 
 /** The ground covered by one pixel of the map at this latitude and zoom. */
 const kmPerPixel = (lat: number, zoom: number) => kmPerUnit(lat) / (512 * 2 ** zoom);
@@ -278,7 +300,7 @@ describe("worldwide-map", () => {
   /** Whether the replay, sought from end to end, comes within 50 km of each place. */
   const replayed = async (page: Page, places: Place[]) => {
     const seen = await sought(page);
-    return places.map((place) => seen.some((p) => kmToLeg(p, place, place) < 50));
+    return places.map((place) => seen.some((p) => kmBetween(p, place) < 50));
   };
 
   it("AC-2: replays travel on four continents, counts its days and asks the network for nothing", async () => {
@@ -324,15 +346,20 @@ describe("worldwide-map", () => {
     const seen = await sought(page);
     const slider = page.getByRole("slider", { name: "Replay position" });
     for (const [i, place] of FOUR_PLACES.entries()) {
-      const there = seen.flatMap((p, tenth) => (kmToLeg(p, place, place) < 50 ? [tenth] : []));
+      const there = seen.flatMap((p, tenth) => (kmBetween(p, place) < 50 ? [tenth] : []));
       const middle = Math.round((there[0]! + there.at(-1)!) / 2) / 10;
       await slider.fill(String(middle));
       await drawn(page);
       const { shown, west, south, east, north } = await page.evaluate(
         (places) => {
-          const bounds = (globalThis as Handle).travelMap!.map.getBounds();
+          const { map } = (globalThis as Handle).travelMap!;
+          const bounds = map.getBounds();
+          const { lng } = map.getCenter();
           return {
-            shown: places.map(({ lon, lat }) => bounds.contains([lon, lat])),
+            // The copy of each place nearest the middle of the map.
+            shown: places.map(({ lon, lat }) =>
+              bounds.contains([lon + 360 * Math.round((lng - lon) / 360), lat]),
+            ),
             west: bounds.getWest(),
             south: bounds.getSouth(),
             east: bounds.getEast(),
@@ -452,24 +479,9 @@ describe("worldwide-map", () => {
       await allInView(page, pathOf(file));
 
       await bare(page);
-      const shot = await shades(page);
       // The middle of each path, which runs north from its place.
-      const middles = await projected(
-        page,
-        places.map(({ lon, lat }) => ({ lon, lat: lat + 0.05 })),
-      );
-      const beside = middles.map(({ x, y }) => {
-        // The pixels farthest out whose middles are no more than 10 px from the path.
-        const [west, east] = [Math.ceil(x - 10.5), Math.floor(x + 9.5)];
-        return [shot.at(west, Math.floor(y)), shot.at(east, Math.floor(y))];
-      });
-      // Clear ground is about 234, and the dark about 30.
-      const dim = beside.flatMap((sides, place) =>
-        sides.flatMap((value, i) =>
-          value > 220 ? [] : [`place ${place + 1}, ${["west", "east"][i]}: ${value}`],
-        ),
-      );
-      expect(dim, "not clear 10 px from the path").toEqual([]);
+      const middles = places.map(({ lon, lat }) => ({ lon, lat: lat + 0.05 }));
+      expect(await dimBeside(page, middles), "not clear 10 px from the path").toEqual([]);
       await page.close();
     },
   );
@@ -491,6 +503,11 @@ describe("worldwide-map", () => {
     return { page, problems };
   }
 
+  const toEnd = async (page: Page) => {
+    await page.getByRole("slider", { name: "Replay position" }).fill("60");
+    await drawn(page);
+  };
+
   it("AC-9: shows the local date of the travel on each side of the Pacific", async () => {
     const { page, problems } = await chosen(acrossThePacific(), /^Your travel: 2 days\./);
     const seen = await page.evaluate(() => {
@@ -507,6 +524,65 @@ describe("worldwide-map", () => {
     ];
     expect(at(CALIFORNIA)).toEqual(["Feb 28, 2019"]);
     expect(at(HOME_JAPAN)).toEqual(["Mar 2, 2019"]);
+    expect(problems).toEqual([]);
+    await page.close();
+  });
+
+  it("AC-10: ends with Japan and California in view together across the Pacific, both clear", async () => {
+    const { page, problems } = await chosen(acrossThePacific(), /^Your travel: /);
+    await toEnd(page);
+    const travel = [...north(HOME_JAPAN), ...north(CALIFORNIA)];
+    await allInView(page, travel);
+
+    const pacific = { lon: 180, lat: 38 };
+    const [japan, middle, california, atlantic] = await projected(page, [
+      HOME_JAPAN,
+      pacific,
+      CALIFORNIA,
+      { lon: -30, lat: 38 },
+    ]);
+    expect(japan!.x, "Japan is west of the Pacific's middle").toBeLessThan(middle!.x);
+    expect(middle!.x, "California is east of it").toBeLessThan(california!.x);
+    const { width } = await mapBox(page);
+    expect(atlantic!.x < 0 || atlantic!.x > width, "the Atlantic is out of view").toBe(true);
+
+    await bare(page);
+    const middles = [north(HOME_JAPAN)[1]!, north(CALIFORNIA)[1]!];
+    expect(await dimBeside(page, middles), "not clear 10 px from the path").toEqual([]);
+    for (const value of await brightAt(page, [pacific]))
+      expect(value, "dark between them").toBeLessThan(DARK);
+    expect(problems).toEqual([]);
+    await page.close();
+  });
+
+  it("AC-10: clears both sides of the date line along a drive in Fiji, seen close", async () => {
+    const { page, problems } = await chosen(fijiDrive(), /^Your travel: 1 day\./);
+    await toEnd(page);
+    await allInView(page, FIJI_DRIVE);
+    const { west, east, lat } = await page.evaluate(() => {
+      const { map } = (globalThis as Handle).travelMap!;
+      const bounds = map.getBounds();
+      return { west: bounds.getWest(), east: bounds.getEast(), lat: map.getCenter().lat };
+    });
+    const across = kmBetween({ lon: west, lat }, { lon: east, lat });
+    expect(across, "km across the view").toBeLessThan(100);
+
+    await bare(page);
+    // Half a km each side of the line, and the whole drive, on it and 10 px north and south.
+    const along = [179.995, -179.995].map((lon) => ({ lon, lat: -16.8 }));
+    const places = [...along, ...FIJI_DRIVE];
+    const shot = await shades(page);
+    const dim = (await projected(page, places)).flatMap(({ x, y }, i) =>
+      [-10, 0, 10].flatMap((down) => {
+        const value = shot.at(Math.floor(x), Math.floor(y + down));
+        return value > 220 ? [] : [`${places[i]!.lon}, ${down} px down: ${value}`];
+      }),
+    );
+    expect(dim, "not clear along the drive").toEqual([]);
+    // 10 km north of the line it is still dark, on both sides.
+    const off = along.map(({ lon, lat }) => ({ lon, lat: lat + 0.09 }));
+    for (const value of await brightAt(page, off))
+      expect(value, "dark away from the drive").toBeLessThan(DARK);
     expect(problems).toEqual([]);
     await page.close();
   });
