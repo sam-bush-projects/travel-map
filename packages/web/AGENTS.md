@@ -1,6 +1,6 @@
 # packages/web
 
-The static site: a dark map that clears as a made-up path replays, of Utah, or of Japan at `?region=japan`, or a visitor's own Timeline file does. Published at `travel-map.samuelbush.me`. Specs: `docs/specs/public-launch.md`, `replay-prototype.md`, `japan-replay.md`, `timeline-import.md`, `journey-pacing.md`, `replay-zoom.md`.
+The static site: a dark map that clears as a made-up path replays, of Utah, or of Japan at `?region=japan`, or a visitor's own Timeline file does. A plain map of the whole world is at `?region=world`, with no link to it yet. Published at `travel-map.samuelbush.me`. Specs: `docs/specs/public-launch.md`, `replay-prototype.md`, `japan-replay.md`, `worldwide-map.md`, `timeline-import.md`, `journey-pacing.md`, `replay-zoom.md`.
 
 ## Commands
 
@@ -22,7 +22,8 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 | `src/controls.ts` | The replay clock and frame loop, the button, slider and date, and the `?fps=1` counter.                                               |
 | `src/import.ts`   | The button that reads a Timeline file, and the words about it.                                                                        |
 | `src/main.ts`     | The map, the wiring and `globalThis.travelMap` for the e2e tests.                                                                     |
-| `src/style.ts`    | The light street-map look: layers for the region's files in `public/data/`.                                                           |
+| `src/style.ts`    | The light street-map look: layers for the region's files in `public/data/`, or for the world's one packed file.                       |
+| `src/world.ts`    | Serves the downloaded world map to MapLibre from memory, and refuses one that is cut short.                                           |
 | `index.html`      | The page's frame, styles, export steps and the link to the other region (`main.ts` turns it round on Japan).                          |
 | `public/data/`    | Each region's journey and map data, generated (its `README.md`).                                                                      |
 | `fetch/`          | Scripts run by hand to download region data. A sensitive path.                                                                        |
@@ -51,6 +52,7 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - Overture has no usable row for some well-known places under an exact name. Himeji and Matsumoto castles are found by their castle parks.
 - The Shinkansen's rows are named in several ways, so `rail()` in `fetch/japan.py` looks at every name.
 - Overture gives Takamatsu, Marugame and Sakaide the same population, so the last two names are drawn too large. The data is left as it is.
+- The world map is downloaded whole before the file button turns on. Never ask for it in pieces: that would tell the host where a visitor has been. `WORLD` is not in `REGIONS` while nothing links to it.
 - A chosen file must cause no request. The button waits for the map and the landmarks. Never add a Worker file or a dynamic `import()`: each is a request.
 - Errors from `readTimeline()` are fixed words. Never show or log an error that could quote the file.
 - A failure while putting a file's travel on the map goes to `show()`, never to the file's words. `show()` turns the file button off for good.

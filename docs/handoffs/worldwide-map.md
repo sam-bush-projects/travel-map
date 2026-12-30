@@ -46,7 +46,7 @@ Reviewed 2026-12-30 by the main session. W is `packages/web/`. Unit tests: `W/te
 
 | #   | State       | Branch                         | PR  |
 | --- | ----------- | ------------------------------ | --- |
-| 1   | in progress | `claude/project-thread-6oycgd` |     |
+| 1   | in review   | `claude/project-thread-6oycgd` |     |
 | 2   | not started |                                |     |
 | 3   | not started |                                |     |
 | 4   | not started |                                |     |
@@ -54,10 +54,15 @@ Reviewed 2026-12-30 by the main session. W is `packages/web/`. Unit tests: `W/te
 
 ## Next session
 
-Start line: `Build slice 1 of docs/specs/worldwide-map.md`, in a new session from latest main.
+Start line: `Build slice 2 of docs/specs/worldwide-map.md`, in a new session from latest main.
 
-Now: branch `claude/project-thread-6oycgd`, the spec and this plan only, last `pnpm check` passed. Next action: the failing tests of slice 1.
+Now: slice 1 is built on branch `claude/project-thread-6oycgd`, `pnpm check` and all browser tests pass, nothing uncommitted. Next action: merge slice 1, then the failing tests of slice 2.
 
-Read: the spec and this plan.
+Read: the spec, this plan and the Gotchas in `packages/web/AGENTS.md`.
 
-Lessons: two real Chrome pages at once is the most a cloud machine draws well.
+Lessons:
+
+- Two real Chrome pages at once is the most a cloud machine draws well.
+- `site.damage()` in `test/browser.ts` serves one file badly: missing, broken off, short or held halfway.
+- The clearing is blocky when travel is worldwide, and a phone can't zoom out to the whole world, until slice 2.
+- public-launch slice 2 puts a sentence about Utah and Japan in `index.html`, which the world page shares. It must not show there.

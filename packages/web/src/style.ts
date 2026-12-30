@@ -1,5 +1,6 @@
 import type { ExpressionSpecification, LayerSpecification, StyleSpecification } from "maplibre-gl";
 import type { Region } from "./domain/regions.js";
+import { WORLD_TILES } from "./world.js";
 
 const WATER = "#9fd3ea";
 const LAND = "#f3f1ec";
@@ -129,5 +130,60 @@ export function baseStyle(data: string, region: Region): StyleSpecification {
         paint: { "text-color": "#3c4043", "text-halo-color": "#fff", "text-halo-width": 1.5 },
       },
     ]),
+  };
+}
+
+/** The whole world, from the layers of its one packed file, drawn much as a country is. */
+export function worldStyle(region: Region): StyleSpecification {
+  // The sea, lakes, rivers, main roads and city names are a country map's.
+  const country = baseStyle("", { ...region, files: ["water", "roads", "towns"] }).layers;
+  const [sea, water, rivers, ...rest] = country as [LayerSpecification, ...LayerSpecification[]];
+  const fill = (source: string, colour: string, kind?: string): LayerSpecification => ({
+    id: kind ?? source,
+    type: "fill",
+    source,
+    ...(kind && { filter: ["==", ["get", "kind"], kind] }),
+    paint: { "fill-color": colour },
+  });
+  const border = (id: string, colour: string, minzoom: number): LayerSpecification => ({
+    id,
+    type: "line",
+    source: "borders",
+    minzoom,
+    filter: ["==", ["get", "kind"], id],
+    paint: { "line-color": colour },
+  });
+  const layers = [
+    sea,
+    fill("ground", LAND),
+    fill("areas", "#ffffff", "ice"),
+    fill("areas", "#e6e1d6", "urban"),
+    water!,
+    rivers!,
+    border("state", "#b9bdc2", 4),
+    border("country", "#8b9097", 0),
+    ...rest,
+  ];
+  // Fewer names the further out, so that the biggest cities are the ones named.
+  const named: ExpressionSpecification = [
+    ">=",
+    ["get", "population"],
+    ["step", ["zoom"], 5_000_000, 3, 2_000_000, 5, 300_000, 6, 50_000, 7, 0],
+  ];
+  return {
+    version: 8,
+    sources: { world: { type: "vector", url: WORLD_TILES } },
+    // Each file of a country map is a layer of the world's. Its roads would hide a small world.
+    layers: layers.map((layer) =>
+      "source" in layer
+        ? ({
+            ...layer,
+            source: "world",
+            "source-layer": layer.source,
+            ...(layer.source === "roads" && { minzoom: Math.max(layer.minzoom ?? 0, 4) }),
+            ...(layer.id === "towns" && { filter: named }),
+          } as LayerSpecification)
+        : layer,
+    ),
   };
 }
