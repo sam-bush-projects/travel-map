@@ -10,9 +10,10 @@ on:
     types: [opened, synchronize, reopened, ready_for_review, closed]
     branches: [main]
 
+# Runs wait in line, up to 100, so no PR is left with a cancelled check.
 concurrency:
   group: pr-conflicts
-  cancel-in-progress: true
+  queue: max
 
 jobs:
   pr-conflicts:
@@ -37,19 +38,25 @@ jobs:
           set -euo pipefail
           gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&base=main&per_page=100" \
             --jq '.[].number' > open.txt
+          # One PR at a time: GitHub can take a few seconds to make the ref of a new PR.
+          fetch() { git fetch --no-tags origin "+refs/pull/$1/head:refs/remotes/origin/pr/$1"; }
           refs=()
-          if [ -s open.txt ]; then
-            specs=()
-            while read -r n; do
-              specs+=("+refs/pull/$n/head:refs/remotes/origin/pr/$n")
+          : > unchecked.txt
+          while read -r n; do
+            if fetch "$n" || { sleep 5; fetch "$n"; } || { sleep 5; fetch "$n"; }; then
               refs+=("origin/pr/$n")
-            done < open.txt
-            git fetch --no-tags origin "${specs[@]}"
-          fi
+            else
+              echo "$n" >> unchecked.txt
+            fi
+          done < open.txt
+          left=$(paste -sd ' ' unchecked.txt)
           node scripts/pr-conflicts.mjs --all --json "${refs[@]}" > result.json
+          # The comment step leaves the comments of PRs that were not checked as they are.
+          jq -r '.mainConflicts[]' result.json >> unchecked.txt
           {
             echo "### pr-conflicts"
             echo "Open PRs checked: ${#refs[@]}"
+            echo "Left out, ref not fetched: ${left:-none}"
             echo "Conflict with main: $(jq -r '.mainConflicts | join(", ") | if . == "" then "none" else . end' result.json)"
             echo "PRs with a conflict: $(jq -r '.comments | keys | join(", ") | if . == "" then "none" else . end' result.json)"
           } >> "$GITHUB_STEP_SUMMARY"
@@ -64,6 +71,7 @@ jobs:
 
           No conflicts with other open PRs.'
           while read -r n; do
+            if grep -qxF "$n" unchecked.txt; then continue; fi
             body=$(jq -r --arg n "$n" '.comments[$n] // empty' result.json)
             id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$n/comments?per_page=100" \
               --jq '.[] | select(.body | startswith("<!-- pr-conflicts -->")) | .id' | head -n 1)
