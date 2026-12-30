@@ -47,7 +47,7 @@ const GH_STUB = `#!/bin/sh
 printf '%s\\n' "$*" >> gh.log
 case "$*" in *"/comments?per_page=100"*) [ -z "$COMMENTS" ] || echo "$COMMENTS" ;; esac
 `;
-/** The label step's one jq call, so \`pnpm check\` doesn't need jq installed. */
+/** Stands in for the label step's one jq call. cross-pr-conflicts.test.ts needs the real jq, for another workflow. */
 const JQ_STUB = `#!/usr/bin/env node
 const files = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
 console.log(files.map((file) => "    " + file).join("\\n"));

@@ -369,7 +369,11 @@ describe("usage-handoff", () => {
       ["implement-spec", 9],
       ["open-pr", 2],
     ] as const) {
-      const text = step(name, n);
+      // The review part of the step may name the line too, so only the part before it counts.
+      const [text = "", review] = step(name, n).split(
+        /^\s*Then (?=review in session|run `reviewer`)/m,
+      );
+      expect(review, `${name} step ${n} updates the handoff, then reviews`).toBeDefined();
       expect(text, `${name} step ${n} writes Next session`).toContain("Next session");
       expect(text, `${name} step ${n} names the Now: line`).toContain("`Now:` line");
     }
