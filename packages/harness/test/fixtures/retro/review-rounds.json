@@ -65,6 +65,18 @@
       "title": "Another command not run",
       "body": "## Commands run\n\n- `pnpm check` → passed\n- Reviewer (in session): pass, round 2 of 2; e2e not run\n",
       "merged_at": "2026-12-08T09:00:00Z"
+    },
+    {
+      "number": 612,
+      "title": "One round, singular",
+      "body": "## Commands run\n\n- `pnpm check` → passed\n- Reviewer (in session): pass, 1 round\n",
+      "merged_at": "2026-12-08T09:00:00Z"
+    },
+    {
+      "number": 613,
+      "title": "Comment mark in double backticks",
+      "body": "Strips ``<!--`` before it reads.\n\n## Commands run\n\n- `pnpm check` → passed\n- Reviewer (in session): pass, round 2 of 2\n\n## Risks\n\nA lone --> ends a comment.\n",
+      "merged_at": "2026-12-08T09:00:00Z"
     }
   ]
 }
