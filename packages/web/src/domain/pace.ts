@@ -1,8 +1,8 @@
+import { clockOf } from "./dates.js";
 import type { Place } from "./geo.js";
 import type { Region } from "./regions.js";
 import { along, apart, buildTimeline, type Journey, type Point, type Timeline } from "./replay.js";
 import * as rules from "./rules.js";
-import { byQuarterHour } from "./travel.js";
 
 // The timing of a visitor's file: time goes to new ground, and routine days are left out.
 
@@ -54,18 +54,10 @@ function groundSeen(near: number) {
   };
 }
 
-/** The date a time belongs to, as a number of days. A day starts in the small hours. */
-function days(timeZone: string) {
-  const format = new Intl.DateTimeFormat("en-US", {
-    ...{ year: "numeric", month: "numeric", day: "numeric", hour: "numeric" },
-    hourCycle: "h23",
-    timeZone,
-  });
-  return byQuarterHour((time) => {
-    const parts = Object.fromEntries(format.formatToParts(time).map((p) => [p.type, +p.value]));
-    const date = Date.UTC(parts.year!, parts.month! - 1, parts.day) / 86_400_000;
-    return parts.hour! < rules.DAY_START_HOUR ? date - 1 : date;
-  });
+/** The date a point belongs to, as a number of days. A day starts in the small hours. */
+function days(timeZone?: string) {
+  const clock = clockOf(timeZone);
+  return (point: Point) => Math.floor((clock(point) - rules.DAY_START_HOUR * HOUR_MS) / 86_400_000);
 }
 
 /** Whether a gap too long to be a leg was probably driven. */
@@ -96,7 +88,7 @@ function stepsOf(points: Point[], { distances, timeZone }: Region): Step[] {
       const [from, to] = [km, km + length / count];
       const fresh = !seen.near(b, to - recent);
       seen.add(b, to);
-      steps.push({ a, b, from, to, fresh, day: dayOf(b.time), starts, ends: j === count });
+      steps.push({ a, b, from, to, fresh, day: dayOf(b), starts, ends: j === count });
       [a, km, starts] = [b, to, false];
     }
   }

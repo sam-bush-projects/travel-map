@@ -4,11 +4,24 @@ import { kmBetween, mercator, type Place } from "../src/domain/geo.js";
 import { pace } from "../src/domain/pace.js";
 import { regionFrom } from "../src/domain/regions.js";
 import { positionAt, type Point, type Timeline } from "../src/domain/replay.js";
-import { ELSEWHERE, HOME_JAPAN, HOME_UTAH, move } from "./made-up-timeline.js";
+import { readTimeline } from "../src/domain/timeline-file.js";
+import { travelIn } from "../src/domain/travel.js";
+import {
+  acrossThePacific,
+  android,
+  CALIFORNIA,
+  ELSEWHERE,
+  HOME_JAPAN,
+  HOME_UTAH,
+  move,
+  north,
+  written,
+} from "./made-up-timeline.js";
 import { HOUR } from "./page.js";
 
 const rules = () => import("../src/domain/camera.js");
 const split = () => import("../src/domain/areas.js");
+const clocks = () => import("../src/domain/dates.js");
 
 const WORLD = regionFrom("?region=world");
 const EUROPE = { lon: 0, lat: 46 };
@@ -93,6 +106,59 @@ async function toured(timeline: Timeline) {
   const view = tour(timeline, fitted(WORLD.distances, ...areasOf(timeline)).clear);
   const at = (second: number) => edges(view(second));
   return { at, frames: Array.from({ length: 3601 }, (_, i) => at(i / 60)) };
+}
+
+/** A made-up file's travel on a region's map, as the page takes it. */
+const taken = (file: string, region = WORLD) => travelIn(readTimeline(file).journey, region);
+const paceOf = (file: string) => pace(taken(file).journey, WORLD);
+
+/** The position at every frame of the replay. */
+const framesOf = (timeline: Timeline) =>
+  Array.from({ length: 3601 }, (_, i) => positionAt(timeline, i / 60));
+
+/** A function from a point to its local date, as the page shows it for this region. */
+async function localDates(region = WORLD) {
+  const { clockOf } = await clocks();
+  const clock = clockOf(region.timeZone);
+  return (point: Point) => new Date(clock(point)).toISOString().slice(0, 10);
+}
+
+/** The dates shown in all the frames within 200 km of a place. */
+async function datesAt(frames: Point[], place: Place) {
+  const dateOf = await localDates();
+  return [...new Set(frames.filter((p) => kmBetween(p, place) < 200).map(dateOf))];
+}
+
+/** Runs a step with the process in this time zone, as a visitor's browser may be. */
+async function inZone(zone: string, step: () => Promise<void>) {
+  const before = process.env.TZ;
+  process.env.TZ = zone;
+  try {
+    expect(new Date(2019, 2, 2).getTimezoneOffset(), `the zone is ${zone}`).not.toBe(0);
+    await step();
+  } finally {
+    if (before === undefined) delete process.env.TZ;
+    else process.env.TZ = before;
+  }
+}
+
+/** Visits of a day or more in California and then in Japan, with a flight between. */
+function flightAndStays() {
+  const where = ({ lat, lon }: Place) => ({ latLng: `${lat}°, ${lon}°` });
+  const stay = (startTime: string, endTime: string, at: Place) => ({
+    startTime,
+    endTime,
+    visit: { hierarchyLevel: 0, topCandidate: { placeLocation: where(at) } },
+  });
+  return android(
+    stay("2019-02-27T20:00:00-08:00", "2019-02-28T21:00:00-08:00", CALIFORNIA),
+    {
+      startTime: "2019-02-28T22:00:00-08:00",
+      endTime: "2019-03-02T03:00:00+09:00",
+      activity: { start: where(CALIFORNIA), end: where(HOME_JAPAN) },
+    },
+    stay("2019-03-02T05:00:00+09:00", "2019-03-03T07:00:00+09:00", HOME_JAPAN),
+  );
 }
 
 describe("worldwide-map", () => {
@@ -236,5 +302,137 @@ describe("worldwide-map", () => {
     expect(made.landmark / made.clear).toBeCloseTo(
       WORLD.distances.landmark / WORLD.distances.clear,
     );
+  });
+
+  it("AC-9: shows Japan's date in Japan and California's in California, on one day in UTC", async () => {
+    const frames = framesOf(paceOf(acrossThePacific()));
+    expect(await datesAt(frames, CALIFORNIA)).toEqual(["2019-02-28"]);
+    expect(await datesAt(frames, HOME_JAPAN)).toEqual(["2019-03-02"]);
+  });
+
+  it("AC-9: reads a time with no offset as UTC, whatever zone the visitor is in", async () => {
+    const hour = (h: number) => Date.UTC(2019, 2, 2, h);
+    const android9 = android(written("2019-03-02T01:00:00", "", north(HOME_JAPAN)));
+    const iphone = JSON.stringify([
+      {
+        startTime: "2019-03-02T01:00:00",
+        endTime: "2019-03-02T03:00:00",
+        timelinePath: north(HOME_JAPAN).map(({ lat, lon }, i) => ({
+          point: `geo:${lat},${lon}`,
+          durationMinutesOffsetFromStartTime: String(i * 60),
+        })),
+      },
+    ]);
+    // Far ahead of UTC and far behind it.
+    for (const zone of ["Pacific/Kiritimati", "Pacific/Pago_Pago"])
+      await inZone(zone, async () => {
+        for (const file of [android9, iphone]) {
+          const times = readTimeline(file).journey.points.map((p) => p.time);
+          expect(times, `times read in ${zone}`).toEqual([hour(1), hour(2), hour(3)]);
+          const frames = framesOf(paceOf(file));
+          expect(await datesAt(frames, HOME_JAPAN), `dates in ${zone}`).toEqual(["2019-03-02"]);
+        }
+      });
+  });
+
+  it("AC-9: takes Z as UTC", async () => {
+    await inZone("Pacific/Kiritimati", async () => {
+      const file = android(written("2019-03-02T21:00:00", "Z", north(HOME_JAPAN)));
+      expect(await datesAt(framesOf(paceOf(file)), HOME_JAPAN)).toEqual(["2019-03-02"]);
+    });
+  });
+
+  it("AC-9: dates an iPhone path's points by the offset of its entry's start", async () => {
+    const file = JSON.stringify([
+      {
+        startTime: "2019-03-02T00:30:00.000+09:00",
+        endTime: "2019-03-02T02:30:00.000+09:00",
+        timelinePath: north(HOME_JAPAN).map(({ lat, lon }, i) => ({
+          point: `geo:${lat},${lon}`,
+          durationMinutesOffsetFromStartTime: String(i * 60),
+        })),
+      },
+    ]);
+    expect(await datesAt(framesOf(paceOf(file)), HOME_JAPAN)).toEqual(["2019-03-02"]);
+  });
+
+  it("AC-9: dates an iPhone path written in UTC by the visit or trip nearest in time", async () => {
+    // iPhones write paths in UTC, and visits and trips with the local offset.
+    const path = (startTime: string, home: Place) => ({
+      startTime,
+      endTime: startTime,
+      timelinePath: north(home).map(({ lat, lon }, i) => ({
+        point: `geo:${lat},${lon}`,
+        durationMinutesOffsetFromStartTime: String(i * 60),
+      })),
+    });
+    const visit = (startTime: string, endTime: string, { lat, lon }: Place) => ({
+      startTime,
+      endTime,
+      visit: { hierarchyLevel: "0", topCandidate: { placeLocation: `geo:${lat},${lon}` } },
+    });
+    const file = JSON.stringify([
+      visit("2019-02-28T18:00:00.000-08:00", "2019-02-28T19:30:00.000-08:00", CALIFORNIA),
+      visit("2019-03-02T09:30:00.000+09:00", "2019-03-02T11:00:00.000+09:00", HOME_JAPAN),
+      path("2019-03-01T04:00:00.000Z", CALIFORNIA),
+      path("2019-03-01T22:00:00.000Z", HOME_JAPAN),
+    ]);
+    const frames = framesOf(paceOf(file));
+    expect(await datesAt(frames, CALIFORNIA)).toEqual(["2019-02-28"]);
+    expect(await datesAt(frames, HOME_JAPAN)).toEqual(["2019-03-02"]);
+    expect(taken(file)).toMatchObject({ days: 2, allDays: 2 });
+  });
+
+  it("AC-9: counts days by their local dates", () => {
+    // One date in Japan, over two in UTC.
+    const japan = android(
+      written("2019-03-02T07:00:00", "+09:00", north(HOME_JAPAN)),
+      written("2019-03-02T18:00:00", "+09:00", north(HOME_JAPAN)),
+    );
+    expect(taken(japan)).toMatchObject({ days: 1, allDays: 1 });
+    // Two local dates, over one in UTC.
+    expect(taken(acrossThePacific())).toMatchObject({ days: 2, allDays: 2 });
+  });
+
+  it("AC-9: starts a day at 4 am by the local clock when it leaves out routine days", () => {
+    // Each drive is 5.5 km, too short for a day of its own. They are on one day only when it runs
+    // to 4 am in California: midnight falls between them, and so does 4 am in UTC.
+    const [evening, night] = [CALIFORNIA, move(CALIFORNIA, 100, 0)];
+    const file = android(
+      written("2019-02-10T12:00:00", "+00:00", north(ELSEWHERE)),
+      written("2019-02-28T18:00:00", "-08:00", north(evening).slice(0, 2)),
+      written("2019-03-01T02:00:00", "-08:00", north(night).slice(0, 2)),
+    );
+    const { points } = paceOf(file);
+    for (const place of [evening, night])
+      expect(points.some((p) => kmBetween(p, place) < 10)).toBe(true);
+  });
+
+  // A guard on what Utah and Japan do now.
+  it.each([
+    ["utah", HOME_UTAH, ["2019-03-02T09:00:00", "+09:00"], ["2019-03-01T10:00:00", "-07:00"]],
+    ["japan", HOME_JAPAN, ["2019-03-01T10:00:00", "-07:00"], ["2019-03-02T12:00:00", "+09:00"]],
+  ] as const)("AC-9: counts days on the %s map in its own zone", (id, home, one, other) => {
+    const file = android(...[one, other].map(([at, offset]) => written(at, offset, north(home))));
+    expect(taken(file, regionFrom(`?region=${id}`))).toMatchObject({ days: 1, allDays: 1 });
+  });
+
+  it.each([
+    ["utah", HOME_UTAH, "2019-03-02T09:00:00", "+09:00", "2019-03-01"],
+    ["japan", HOME_JAPAN, "2019-03-01T10:00:00", "-07:00", "2019-03-02"],
+  ] as const)("AC-9: dates the %s map in its own zone", async (id, home, at, offset, date) => {
+    const region = regionFrom(`?region=${id}`);
+    const file = android(written(at, offset, north(home)));
+    const dateOf = await localDates(region);
+    const timeline = pace(taken(file, region).journey, region);
+    expect([...new Set(framesOf(timeline).map(dateOf))]).toEqual([date]);
+  });
+
+  it("AC-9: shows local dates for a file with only a flight and stays", async () => {
+    const timeline = paceOf(flightAndStays());
+    expect(timeline.trips, "no ground to pace").toBe(1);
+    const frames = framesOf(timeline);
+    expect(await datesAt(frames, CALIFORNIA)).toEqual(["2019-02-27", "2019-02-28"]);
+    expect(await datesAt(frames, HOME_JAPAN)).toEqual(["2019-03-02", "2019-03-03"]);
   });
 });

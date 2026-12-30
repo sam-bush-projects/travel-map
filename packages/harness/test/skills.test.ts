@@ -364,10 +364,10 @@ describe("usage-handoff", () => {
     expect(sectionText(agentsMd, "Commands")).toMatch(/^pnpm handoffs\b/m);
   });
 
-  it("AC-10: implement-spec step 9 and open-pr step 4, which write Next session, name the Now: line", () => {
+  it("AC-10: implement-spec step 9 and open-pr step 2, which write Next session, name the Now: line", () => {
     for (const [name, n] of [
       ["implement-spec", 9],
-      ["open-pr", 4],
+      ["open-pr", 2],
     ] as const) {
       const text = step(name, n);
       expect(text, `${name} step ${n} writes Next session`).toContain("Next session");
