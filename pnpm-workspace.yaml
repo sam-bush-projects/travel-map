@@ -2,5 +2,8 @@ packages:
   - packages/*
 
 # simple-git-hooks installs the hook through the root `prepare` script instead.
+# wrangler publishes our static files without esbuild's or workerd's.
 ignoredBuiltDependencies:
+  - esbuild
   - simple-git-hooks
+  - workerd
