@@ -4,7 +4,15 @@ import { kmBetween, kmPerUnit, kmToLeg, type Place } from "../src/domain/geo.js"
 import { clearness } from "../src/domain/reveal.js";
 import { JAPAN_KM } from "../src/domain/rules.js";
 import { openSite } from "./browser.js";
-import { android, FOUR_PLACES, fourContinents, path } from "./made-up-timeline.js";
+import {
+  acrossThePacific,
+  android,
+  CALIFORNIA,
+  FOUR_PLACES,
+  fourContinents,
+  HOME_JAPAN,
+  path,
+} from "./made-up-timeline.js";
 import {
   allInView,
   drawn,
@@ -465,4 +473,41 @@ describe("worldwide-map", () => {
       await page.close();
     },
   );
+
+  /** The world map with a made-up file chosen. The browser's own zone is neither of the travel's. */
+  async function chosen(file: string, days: RegExp) {
+    const viewport = { width: 800, height: 600 };
+    const page = await site.browser.newPage({ viewport, timezoneId: "Europe/Paris" });
+    const problems: string[] = [];
+    page.on("pageerror", (error) => problems.push(error.message));
+    await page.goto(`${site.url}?region=world`);
+    const button = page.getByRole("button", { name: "Use my Timeline", exact: true });
+    await button.click({ trial: true, timeout: 30_000 });
+    const chooser = page.waitForEvent("filechooser");
+    await button.click();
+    const buffer = Buffer.from(file);
+    await (await chooser).setFiles({ name: "made-up.json", mimeType: "application/json", buffer });
+    await expect.poll(() => page.locator('[role="status"]').innerText()).toMatch(days);
+    return { page, problems };
+  }
+
+  it("AC-9: shows the local date of the travel on each side of the Pacific", async () => {
+    const { page, problems } = await chosen(acrossThePacific(), /^Your travel: 2 days\./);
+    const seen = await page.evaluate(() => {
+      const slider = document.querySelector<HTMLInputElement>("#controls input")!;
+      const date = document.querySelector<HTMLOutputElement>("#controls output")!;
+      return Array.from({ length: 601 }, (_, i) => {
+        slider.value = String(i / 10);
+        slider.dispatchEvent(new Event("input"));
+        return { ...(globalThis as Handle).travelMap!.replay.position, date: date.value };
+      });
+    });
+    const at = (place: Place) => [
+      ...new Set(seen.filter((p) => kmBetween(p, place) < 200).map((p) => p.date)),
+    ];
+    expect(at(CALIFORNIA)).toEqual(["Feb 28, 2019"]);
+    expect(at(HOME_JAPAN)).toEqual(["Mar 2, 2019"]);
+    expect(problems).toEqual([]);
+    await page.close();
+  });
 });

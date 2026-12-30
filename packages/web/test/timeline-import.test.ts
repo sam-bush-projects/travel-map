@@ -21,6 +21,19 @@ const at = (iso: string, place: { lon: number; lat: number }) => ({
   ...place,
 });
 
+/**
+ * Points or stops without their offsets: an iPhone file writes its paths in UTC, so theirs come
+ * from the visits and trips, and one here differs. `worldwide-map` AC-9 covers offsets.
+ */
+const unzoned = (items: object[]) =>
+  items.map((item) => Object.fromEntries(Object.entries(item).filter(([key]) => key !== "offset")));
+/** A read file without them. */
+const bare = ({ journey, skipped }: { journey: Journey; skipped: number }) => ({
+  points: unzoned(journey.points),
+  stops: unzoned(journey.stops),
+  skipped,
+});
+
 /** The message a file is refused with. */
 async function refusal(text: string) {
   const { readTimeline } = await reader();
@@ -388,7 +401,7 @@ describe("timeline-import", () => {
       new URL("fixtures/timeline/iphone.json", import.meta.url),
       "utf8",
     );
-    expect(readTimeline(iphone)).toEqual(readTimeline(fixture));
+    expect(bare(readTimeline(iphone))).toEqual(bare(readTimeline(fixture)));
   });
 
   it("AC-10: a path point's time is its minutes after the start, or the entry is unreadable", async () => {
@@ -430,9 +443,13 @@ describe("timeline-import", () => {
       at("2019-03-01T10:00:00-07:00", HOME_UTAH),
       at("2019-03-01T15:00:00-07:00", HOME_UTAH),
     ];
-    expect(journey.points).toEqual([from, to]);
+    const offset = -7 * 60;
+    expect(journey.points).toEqual([
+      { ...from, offset },
+      { ...to, offset },
+    ]);
     expect(journey.stops).toEqual([
-      { ...HOME_UTAH, start: from.time, end: to.time, label: "Home" },
+      { ...HOME_UTAH, start: from.time, end: to.time, label: "Home", offset },
     ]);
     expect(skipped).toBe(0);
   });

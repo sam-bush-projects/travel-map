@@ -1,8 +1,14 @@
 import { kmToLeg, type Place } from "./geo.js";
 import { JUMP_KM, REPLAY_SECONDS, STAY_HOURS, STAY_KM, STAY_SECONDS } from "./rules.js";
 
-export type Point = Place & { time: number };
-export type Stop = Place & { start: number; end: number; label: string };
+/** `offset` is the minutes ahead of UTC of the local time a file wrote. */
+export type Point = Place & { time: number; offset?: number | undefined };
+export type Stop = Place & {
+  start: number;
+  end: number;
+  label: string;
+  offset?: number | undefined;
+};
 export type Journey = { points: Point[]; stops: Stop[] };
 /**
  * The journey's points, each with the replay second at which the path reaches it,
@@ -71,7 +77,7 @@ function withStops({ points, stops }: Journey): Point[] {
   const stays = stops.filter(
     (s) => s.end - s.start >= STAY_MS && s.start >= first && s.end <= last,
   );
-  const at = (time: number, { lon, lat }: Stop) => ({ time, lon, lat });
+  const at = (time: number, { lon, lat, offset }: Stop) => ({ time, offset, lon, lat });
   // The sort is stable: at a shared time, a stop ends before the points there and starts after.
   return [...stays.map((s) => at(s.end, s)), ...points, ...stays.map((s) => at(s.start, s))].sort(
     (a, b) => a.time - b.time,
@@ -118,6 +124,7 @@ export function along(a: Point, b: Point & { jump?: boolean }, t: number): Point
   const bow = b.jump ? ARC * 4 * t * (1 - t) : 0;
   return {
     time: mix(a.time, b.time),
+    offset: t < 1 ? a.offset : b.offset,
     lon: mix(a.lon, b.lon) - bow * (b.lat - a.lat),
     lat: mix(a.lat, b.lat) + bow * (b.lon - a.lon),
   };

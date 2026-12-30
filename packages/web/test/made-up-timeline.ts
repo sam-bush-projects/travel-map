@@ -55,3 +55,37 @@ export const fourContinents = () =>
       [1, 2].map((day) => path(`2019-0${i + 3}-0${day}T12:00:00${at.offset}`, at)),
     ),
   );
+
+/**
+ * A path entry with a point each hour, its times written as a phone writes them: the local clock
+ * from `start`, then the offset, which may be none.
+ */
+export function written(start: string, offset: string, places: Place[]) {
+  const first = Date.parse(`${start}Z`);
+  const times = places.map(
+    (_, i) => new Date(first + i * 3_600_000).toISOString().slice(0, 19) + offset,
+  );
+  return {
+    startTime: times[0]!,
+    endTime: times.at(-1)!,
+    timelinePath: places.map(({ lon, lat }, i) => ({
+      point: `${lat.toFixed(4)}°, ${lon.toFixed(4)}°`,
+      time: times[i]!,
+    })),
+  };
+}
+
+/** Three places 5.5 km apart, running north. */
+export const north = ({ lon, lat }: Place) => [0, 1, 2].map((i) => ({ lon, lat: lat + i * 0.05 }));
+
+export const CALIFORNIA = { lon: -121.5, lat: 38.6 };
+
+/**
+ * California on the evening of 28 February and Japan on the morning of 2 March, by their own
+ * clocks: both on 1 March in UTC.
+ */
+export const acrossThePacific = () =>
+  android(
+    written("2019-02-28T20:00:00", "-08:00", north(CALIFORNIA)),
+    written("2019-03-02T07:00:00", "+09:00", north(HOME_JAPAN)),
+  );

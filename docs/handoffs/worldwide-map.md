@@ -14,8 +14,8 @@ Reviewed 2026-12-30 by the main session. W is `packages/web/`. Unit tests: `W/te
 - **AC-2 (e2e):** a made-up file with midday paths in Utah, London, Cape Town and Sydney, two days each (`W/test/made-up-timeline.ts`). Offline before the choice: "Your travel: 8 days.", all four places replay, and jumps at zooms 0 to 11 ask for nothing.
 - **AC-3 (e2e, three cases):** missing, broken off, and complete but short. The alert says the map could not be loaded, and the button stays off.
 - **Data:** `W/fetch/world.py`, one `uv` script with exact versions and Natural Earth at a tag or commit, never `master`. It fails over 10 MB. Output: `W/public/data/world/world.pmtiles`, layers `ground`, `borders`, `water`, `areas`, `roads`, `towns`.
-- **Source:** `pmtiles` 4.5.0. `W/src/world.ts` (new) serves the file from memory through `addProtocol`, and refuses a file whose header points past its end. `WORLD` in `regions.ts`, kept out of `REGIONS` until slice 5, with new fields `map` and `credits`. `worldStyle()` in `style.ts`. `main.ts` shows the loading words before `fileChooser()` reads the status. `import.ts` says "Your travel: N days." on the world.
-- **Placeholder:** the page plays Utah's made-up journey until slice 5.
+- **Source:** `pmtiles` 4.5.0. `W/src/world.ts` (new) serves the file from memory through `addProtocol`, and refuses a file whose header points past its end. `WORLD` in `regions.ts`, kept out of `REGIONS` until slice 6, with new fields `map` and `credits`. `worldStyle()` in `style.ts`. `main.ts` shows the loading words before `fileChooser()` reads the status. `import.ts` says "Your travel: N days." on the world.
+- **Placeholder:** the page plays Utah's made-up journey until slice 6.
 
 **Slice 2** (made more exact 2026-12-30, before its tests)
 
@@ -36,20 +36,33 @@ Reviewed 2026-12-30 by the main session. W is `packages/web/`. Unit tests: `W/te
 - **`fitted(region, ...areas)`:** the longer side of the largest area, before any share a view. With one timeline it does what it did.
 - **`main.ts`:** `tour()` and `areasOf()` when `region.map` is set. Utah and Japan keep `camera()` and the undivided `fitted()`: their tests have gaps over 300 km.
 
-**Slice 4**
+**Slice 4** (made more exact 2026-12-30, before its tests; split from the Pacific, now slice 5, to stay under the size cap)
 
-- **AC-9, AC-10 (unit, and a browser check across 180°):** keep each time's offset on its point; `Date.parse` takes a time with none as the browser's zone, so add `Z`. New `domain/dates.ts`. New `domain/unroll.ts` cuts the map at the widest gap, before thinning. Try world copies with the overlay first: it is the least certain step.
+- **AC-9 (unit):** `W/test/worldwide-map.test.ts`, from a file's text to the date of each frame. **In the browser:** the dates shown for travel in Japan and California.
+- **Offsets:** `Point` gets `offset?: number`, in minutes ahead of UTC, set by `readTimeline()` from the text of each time (`+09:00`; `Z` is 0). A date and time with none is read as UTC, with offset 0: `Date.parse` alone takes the browser's zone.
+- **iPhone paths** are written in UTC (`Z`), and only visits and trips have the local offset. So an iPhone path's points in `Z` take the offset of the point nearest in time that has one, or 0 when the file has none. A path whose start has an offset of its own keeps it.
+- **Stops** get the offset of their start, and `withStops()` passes it on. `along()` keeps the offset of the point left until the next is reached.
+- **`domain/dates.ts` (new):** `clockOf(timeZone?)` returns a function from a point to its local clock time, as ms read as if UTC. With a zone, the zone's clock (worked out once a quarter hour, as now). With none, the point's own offset. Three users: the date shown (`controls.ts`), the days counted (`inRegion()`) and pace's days that start at 4 am. So `byQuarterHour()` moves there from `travel.ts`.
+- **`Region.timeZone` is optional.** The world has none: the file's own dates. Utah and Japan keep theirs, as their approved specs say.
 
-**Slice 5**
+**Slice 5** (made more exact 2026-12-30)
+
+- **AC-10 (unit):** the end view for Japan and California spans the Pacific, a Fiji drive is one unbroken path, and a stop moves with its points. **In the browser:** both sides of 180° clear at once, for that travel and for the drive. The failing tests are written: `backup/worldwide-map-pacific/tests-pacific.patch` in the project files, to apply on main after slice 4 with `patch -p0`. A rough trial passed them all.
+- **`domain/unroll.ts` (new):** `unrolled(journey): Journey`. Finds the widest gap in longitude, the one across 180° included, and adds 360 to every longitude west of the cut (points and stops). When the gap across 180° is widest, nothing changes. In `travelIn()`, after `inRegion()` and before the stops and thinning, for every region: in Utah and Japan it changes nothing. After it, longitudes may be up to 540, and `apart()`, `camera()` and `fitted()` are right across the line as they are.
+- **The map:** `renderWorldCopies` for the world only. Its constrain function wraps the centre's longitude into ±180 (`LngLat.wrap()`), in place of the clamp.
+- **`overlay.ts`:** the dark is a quad over the whole screen, not over the world. The path and its clearing are drawn once for each copy of the world whose path is near the view, with the matrix moved by whole worlds, so every copy on screen agrees. Copies out of view cost nothing.
+- **Tests that follow:** those that look for a path at its own longitude take the copy nearest the middle of the map, and distances use `kmBetween()`.
+
+**Slice 6**
 
 - **AC-11, AC-12 (e2e), AC-13 (live, a row in `docs/setup.md`):** `regionFrom("")` becomes the world, `?region=utah` Utah. A made-up world journey, links between the three maps, refusals that point to the world, the privacy page.
 
 **Answers**
 
-1. Utah's existing tests move to `?region=utah` in a small tests-only PR before slice 5.
-2. public-launch slice 2 is built as approved. Slice 5 here then strikes its AC-6, as this spec says.
+1. Utah's existing tests move to `?region=utah` in a small tests-only PR before slice 6.
+2. public-launch slice 2 is built as approved. Slice 6 here then strikes its AC-6, as this spec says.
 3. Pacing keeps the region's own 40 km for the world.
-4. Show Sam a picture of each new look: slices 2, 3 and 5.
+4. Show Sam a picture of each new look: slices 2, 3 and 6.
 
 ## Slices
 
@@ -57,15 +70,16 @@ Reviewed 2026-12-30 by the main session. W is `packages/web/`. Unit tests: `W/te
 | --- | ----------- | ------------------------------ | --- |
 | 1   | merged      | `claude/project-thread-6oycgd` | 98  |
 | 2   | merged      | `claude/project-thread-mq32kq` | 102 |
-| 3   | in review   | `claude/project-thread-mvqfdi` |     |
-| 4   | not started |                                |     |
+| 3   | merged      | `claude/project-thread-mvqfdi` | 103 |
+| 4   | in review   | `claude/project-thread-mn162l` |     |
 | 5   | not started |                                |     |
+| 6   | not started |                                |     |
 
 ## Next session
 
-Start line: `Build slice 4 of docs/specs/worldwide-map.md`, in a new session from latest main.
+Start line: `Build slice 5 of docs/specs/worldwide-map.md`, in a new session from latest main.
 
-Now: slice 3 is built on branch `claude/project-thread-mvqfdi`, `pnpm check` and the browser tests pass, nothing uncommitted. Next action: merge slice 3, then the failing tests of slice 4.
+Now: slice 4 is built on branch `claude/project-thread-mn162l`, `pnpm check` and the browser tests pass, all committed. Next action: merge slice 4, then apply the failing tests of slice 5 (its plan says where they are).
 
 Read: the spec, this plan and the Gotchas in `packages/web/AGENTS.md`.
 
@@ -73,10 +87,12 @@ Lessons:
 
 - Two real Chrome pages at once is the most a cloud machine draws well.
 - `site.damage()` in `test/browser.ts` serves one file badly: missing, broken off, short or held halfway.
-- Every leg of the clearing is now drawn again in each frame. Eight made-up years came to 3,700 legs, as `pace()` leaves out routine days. In software drawing at phone size, a late frame took 87 ms on the world map (39 before) and 102 ms on Utah (81 before). A real phone is not measured: a row in `docs/setup.md` asks for it. If it is slow, draw at 6 to 12 texels, or leave out legs that repeat an earlier one.
+- Every leg of the clearing is now drawn again in each frame. Eight made-up years came to 3,700 legs, as `pace()` leaves out routine days. In software drawing at phone size, a late frame took 87 ms on the world map (39 before) and 102 ms on Utah (81 before). Sam's own phone and file ran at 60 fps on 2026-12-30, so nothing more is needed. If another phone is slow, draw at 6 to 12 texels, or leave out legs that repeat an earlier one.
 - `pace()` repeats a trip's last point as its rest, at the same second as the next trip's first point. Tell areas apart by the order of the points, never by their seconds.
-- `areasOf()` measures gaps with `kmBetween()`, which is right across the date line. `camera()` and `fitted()` are not until slice 4: an area on both sides of it gets a box round the world.
-- Slice 4: AC-2 and AC-8 look for places at their own longitude. The widest gap in `fourContinents()` is between Utah and London, so cutting the map there moves Utah 360° east, and those tests must follow. `main.ts` also keeps the map's centre within 180° of longitude, which a view across the Pacific may need to pass.
-- Slice 5: the world map can be dragged until half the screen is empty. MapLibre's own limits, which stopped that, also stopped a phone zooming out.
-- `index.html` says that only Utah and Japan can be shown, and `main.ts` hides those words on the world map. `public/guide.html` says it twice more. Slice 5 changes all of these, and the help under `other-places`.
+- `areasOf()` measures gaps with `kmBetween()`, which is right across the date line. `camera()` and `fitted()` are not until slice 5: an area on both sides of it gets a box round the world.
+- Slice 5: AC-2 and AC-8 look for places at their own longitude. The widest gap in `fourContinents()` is between Utah and London, so cutting the map there moves Utah 360° east, and those tests must follow. `main.ts` also keeps the map's centre within 180° of longitude, which a view across the Pacific may need to pass.
+- The dates are as good as the offsets in the file. No source says for certain that a phone writes the offset of the place, not its own at the time of export. If Sam sees wrong dates abroad, look at Android's `startTimeTimezoneUtcOffsetMinutes` first.
+- Tests count towards the 600-line cap: write them with that in mind.
+- Slice 6: the world map can be dragged until half the screen is empty. MapLibre's own limits, which stopped that, also stopped a phone zooming out.
+- `index.html` says that only Utah and Japan can be shown, and `main.ts` hides those words on the world map. `public/guide.html` says it twice more. Slice 6 changes all of these, and the help under `other-places`.
 - At 360 x 640, the refusal of an empty export leaves the map only about 6 px above half the height. Longer words in the panel break `timeline-import` AC-6.

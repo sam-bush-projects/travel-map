@@ -64,8 +64,9 @@ The site is public, but it can only replay travel in Utah and Japan. Anyone who 
 | 1   | AC-1, AC-2, AC-3    | Walking skeleton: the world map from one file, and a visitor's whole file on it, at an address nothing links to. | 390             |
 | 2   | AC-7, AC-8          | A clearing that is smooth and the right size at every zoom and latitude, and an end that fits a phone.           | 330             |
 | 3   | AC-4, AC-5, AC-6    | The view goes to each area in turn, then shows everything.                                                       | 360             |
-| 4   | AC-9, AC-10         | Local dates, and travel across the Pacific.                                                                      | 300             |
-| 5   | AC-11, AC-12, AC-13 | The world map becomes the front page, with its made-up journey and the words that change.                        | 330             |
+| 4   | AC-9                | Local dates.                                                                                                     | 300             |
+| 5   | AC-10               | Travel across the Pacific, side by side.                                                                         | 350             |
+| 6   | AC-11, AC-12, AC-13 | The world map becomes the front page, with its made-up journey and the words that change.                        | 330             |
 
 ## Open questions
 
@@ -92,10 +93,11 @@ Product-owner decisions, dated.
 - 2026-12-25: everything is processed on the visitor's device, with no upload and no accounts (from `replay-prototype`).
 - 2026-12-30: Sam asked for the worldwide map as the next piece, after the site was published.
 - 2026-12-30: spec approved by Sam as written, with the default answers to the open questions: a plain map that is the same file for everyone, and a view that goes close to each area in turn.
+- 2026-12-30 (the building session, by the slice rules): slice 4 split into two, local dates and the Pacific, because with its tests it was over the 600-line cap. The criteria are unchanged.
 
 ## Dependencies
 
-- [public-launch](public-launch.md): its slice 2, the export guide, changes the same page and says that only Utah and Japan can be shown. Slice 5 here replaces that sentence and its AC-6.
+- [public-launch](public-launch.md): its slice 2, the export guide, changes the same page and says that only Utah and Japan can be shown. Slice 6 here replaces that sentence and its AC-6.
 - [replay-zoom](replay-zoom.md), [journey-pacing](journey-pacing.md) and [timeline-import](timeline-import.md): the view, the timing and the reading of the file.
 - Map data: [Natural Earth](https://github.com/nvkelso/natural-earth-vector/blob/master/LICENSE.md), which is in the public domain. A script packs it once by hand, and the result is committed.
 - One new library in the site, `pmtiles`, to read the packed file. It is under the BSD licence.
