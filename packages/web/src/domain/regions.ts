@@ -65,26 +65,25 @@ const JAPAN: Region = {
   credits: STREET_CREDITS,
 };
 
-// Not in REGIONS while nothing links to it. Its folder is Utah's, for the made-up journey.
 const WORLD: Region = {
   id: "world",
   name: "world",
   title: "travel-map: a replay across the world",
-  folder: "data/",
+  folder: "data/world/",
   bounds: [-180, -85, 180, 85], // all that a web map can draw
   padding: 0,
   minZoom: 0,
   distances: JAPAN_KM, // until a file's travel sets them: see `fitted()`
   sea: true,
   files: [],
-  map: "world/world.pmtiles",
+  map: "world.pmtiles",
   credits: ['<a href="https://www.naturalearthdata.com">Made with Natural Earth</a>'],
 };
 
-export const REGIONS = [UTAH, JAPAN];
+export const REGIONS = [WORLD, UTAH, JAPAN];
 
-/** The region a page address names, from its query string. Utah when it names no other. */
+/** The region a page address names, from its query string. The world when it names no other. */
 export function regionFrom(search: string): Region {
   const id = new URLSearchParams(search).get("region");
-  return [JAPAN, WORLD].find((region) => region.id === id) ?? UTAH;
+  return REGIONS.find((region) => region.id === id) ?? WORLD;
 }

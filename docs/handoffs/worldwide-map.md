@@ -53,9 +53,20 @@ Reviewed 2026-12-30 by the main session. W is `packages/web/`. Unit tests: `W/te
 - **`overlay.ts`:** the dark is a quad over the whole screen, not over the world. The path and its clearing are drawn once for each copy of the world whose path is near the view, with the matrix moved by whole worlds, so every copy on screen agrees. Copies out of view cost nothing.
 - **Tests that follow:** those that look for a path at its own longitude take the copy nearest the middle of the map, and distances use `kmBetween()`.
 
-**Slice 6**
+**Slice 6** (made more exact 2026-12-30, before its tests)
 
-- **AC-11, AC-12 (e2e), AC-13 (live, a row in `docs/setup.md`):** `regionFrom("")` becomes the world, `?region=utah` Utah. A made-up world journey, links between the three maps, refusals that point to the world, the privacy page.
+- **AC-11 (e2e, 360 x 640 and 1280 x 720):** with no query, the title is the world's, the replay plays, and the status says that the journey is made up. Links named "Utah" and "Japan" are at least 44 px high, on the screen, and lead to `./?region=utah` and `./?region=japan`. Each of those pages links to the world (`./`) and to the other. On all three pages and in the guide, no words say that only Utah and Japan can be shown. The map keeps half the height, and nothing scrolls sideways (both from `public-launch` AC-6).
+- **AC-11 (e2e):** dragged as far as it goes, north and south, the world map shows nothing beyond the world's edge (85.06°) when the world is taller than the view.
+- **AC-11 (unit):** the committed `W/public/data/world/journey.json` is accepted by `parseJourney()`, has travel on six continents, no leg across the date line, no ground leg over 50 km (each jump is a flight over 300 km), and `tour()` holds each area for 3 seconds.
+- **AC-12 (e2e, no JavaScript):** the privacy page links to `https://www.naturalearthdata.com`, and says that every visitor downloads the same world map.
+- **AC-13:** live. A row in `docs/setup.md`: the front page, airplane mode, the owner's file, `?fps=1`, a median of 30 or more.
+- **`regions.ts`:** `REGIONS = [WORLD, UTAH, JAPAN]`. `regionFrom()` gives the world when the address names no region it knows. The world's folder is `data/world/`, its map `world.pmtiles`.
+- **Links:** `#other` becomes a `<nav aria-label="Maps">` at the top right, with one short link for each other map, no wider than 172 px and no lower than 64 px. As written in `index.html` it is the front page's. `main.ts` turns the link to the page's own map into "World", to `./`.
+- **Words:** the `.regions` sentence goes, with its style and its line in `main.ts`. `import.ts` needs little: with the world in `REGIONS`, a refusal on Utah's or Japan's page names the world map, and Japan's or Utah's when the travel is there (`timeline-import` AC-6). When no map can show the file's travel: "Your file has no travel that the maps can show.", with the help `no-travel`. `guide.html` twice, and `privacy.html`.
+- **The journey:** `W/fetch/world_journey.py`, a `uv` script like Utah's, along Natural Earth's roads at v5.1.2: San Francisco to Denver, Buenos Aires to Santiago, Lisbon to Rome, Cape Town to Victoria Falls, Bangkok to Singapore, Sydney to Cairns, with a flight between each. It never crosses the date line, so `load()` needs no `unrolled()`. It keeps the 40 km clearing and `buildTimeline()`.
+- **The edge:** the constrain function in `main.ts` also keeps the view inside the world north and south, or the world inside the view when it is the smaller.
+- **Tests that follow:** `routed()` also serves the world's journey. `public-launch` AC-6 goes: its spec's criterion is struck through, as `worldwide-map` says. Its AC-8 and `timeline-import` AC-6 expect "either map" for travel elsewhere: now the refusal names the world map.
+- **Not touched:** `docs/specs/worldwide-map.md`, so that the PR changes one spec file only.
 
 **Answers**
 
@@ -66,20 +77,20 @@ Reviewed 2026-12-30 by the main session. W is `packages/web/`. Unit tests: `W/te
 
 ## Slices
 
-| #   | State       | Branch                         | PR  |
-| --- | ----------- | ------------------------------ | --- |
-| 1   | merged      | `claude/project-thread-6oycgd` | 98  |
-| 2   | merged      | `claude/project-thread-mq32kq` | 102 |
-| 3   | merged      | `claude/project-thread-mvqfdi` | 103 |
-| 4   | merged      | `claude/project-thread-mn162l` | 110 |
-| 5   | merged      | `claude/project-thread-ckjm2q` | 112 |
-| 6   | not started |                                |     |
+| #   | State     | Branch                         | PR  |
+| --- | --------- | ------------------------------ | --- |
+| 1   | merged    | `claude/project-thread-6oycgd` | 98  |
+| 2   | merged    | `claude/project-thread-mq32kq` | 102 |
+| 3   | merged    | `claude/project-thread-mvqfdi` | 103 |
+| 4   | merged    | `claude/project-thread-mn162l` | 110 |
+| 5   | merged    | `claude/project-thread-ckjm2q` | 112 |
+| 6   | in review | `claude/project-thread-237zav` |     |
 
 ## Next session
 
-Start line: `Build slice 6 of docs/specs/worldwide-map.md`, in a new session from latest main.
+Start line: `Record worldwide-map AC-13 and close docs/specs/worldwide-map.md`, in a new session from latest main.
 
-Now: slices 1 to 5 are merged. Utah's tests ask for `?region=utah` (Answers, 1), in a small PR from `claude/project-thread-5ztxw2`. Next action: merge that PR, then build slice 6. Open: Sam has been asked whether the dates abroad are right in a real file, with no answer yet.
+Now: slices 1 to 5 are merged. Slice 6 is built on `claude/project-thread-237zav`: `pnpm check` and all browser tests pass, and its PR is next. Next action, once it is merged and published: Sam does the AC-13 check on the front page (`docs/setup.md`). Then mark slice 6 merged, record the result in the spec, set the spec to `implemented`, move the lessons below that still apply to `packages/web/AGENTS.md`, and delete this file. Open: Sam has been asked whether the dates abroad are right in a real file, with no answer yet.
 
 Read: the spec, this plan and the Gotchas in `packages/web/AGENTS.md`.
 
@@ -90,11 +101,7 @@ Lessons:
 - Every leg of the clearing is now drawn again in each frame. Eight made-up years came to 3,700 legs, as `pace()` leaves out routine days. In software drawing at phone size, a late frame took 87 ms on the world map (39 before) and 102 ms on Utah (81 before). Sam's own phone and file ran at 60 fps on 2026-12-30, so nothing more is needed. If another phone is slow, draw at 6 to 12 texels, or leave out legs that repeat an earlier one.
 - `pace()` repeats a trip's last point as its rest, at the same second as the next trip's first point. Tell areas apart by the order of the points, never by their seconds.
 - `areasOf()` measures gaps with `kmBetween()`, which is right across the date line. `camera()` and `fitted()` are right only for a journey that has been through `unrolled()`, as `travelIn()` does.
-- Slice 6: only a visitor's file is unrolled. A made-up world journey that crosses the date line would need `unrolled()` too, in `load()` in `main.ts`.
 - On the world map a place can be on screen more than once, and a longitude can be over 180. In browser tests use `projected()` in `test/page.ts`.
 - The dates are as good as the offsets in the file. No source says for certain that a phone writes the offset of the place, not its own at the time of export. If Sam sees wrong dates abroad, look at Android's `startTimeTimezoneUtcOffsetMinutes` first.
 - Tests count towards the 600-line cap: write them with that in mind.
-- Slice 6: the world map can be dragged until half the screen is empty. MapLibre's own limits, which stopped that, also stopped a phone zooming out.
-- `index.html` says that only Utah and Japan can be shown, and `main.ts` hides those words on the world map. `public/guide.html` says it twice more. Slice 6 changes all of these, and the help under `other-places`.
 - At 360 x 640, the refusal of an empty export leaves the map only about 6 px above half the height. Longer words in the panel break `timeline-import` AC-6.
-- Slice 6: with the world tried as the front page, every Utah test passes but `japan-replay` AC-5: Japan's link to Utah leads to `./`, in `main.ts`. Make it `?region=utah`.

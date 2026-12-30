@@ -18,6 +18,7 @@ import {
 } from "./made-up-timeline.js";
 import {
   allInView,
+  CREDITS,
   DARK,
   drawn,
   held,
@@ -585,5 +586,87 @@ describe("worldwide-map", () => {
       expect(value, "dark away from the drive").toBeLessThan(DARK);
     expect(problems).toEqual([]);
     await page.close();
+  });
+
+  it.each([
+    [360, 640],
+    [1280, 720],
+  ])(
+    "AC-11: at %i by %i, the site's address plays the world, with links",
+    async (width, height) => {
+      const page = await site.browser.newPage({ viewport: { width, height } });
+      const requests: string[] = [];
+      page.on("request", (request) => requests.push(request.url()));
+      const button = page.getByRole("button", { name: "Use my Timeline", exact: true });
+      const only = /only[^.]*Utah and Japan/i;
+      /** Opens a map's page: what its links say and lead to. All of them are easy to tap. */
+      async function links(search: string) {
+        await page.goto(`${site.url}${search}`);
+        await button.click({ trial: true, timeout: 30_000 });
+        const found: Record<string, string> = {};
+        for (const link of await page
+          .getByRole("navigation", { name: "Maps" })
+          .locator("a")
+          .all()) {
+          const box = (await link.boundingBox())!;
+          expect(box.height, "height of a link").toBeGreaterThanOrEqual(44);
+          expect(box.x, "no wider than 172 px").toBeGreaterThanOrEqual(width - 180);
+          expect(box.x + box.width).toBeLessThanOrEqual(width);
+          expect(box.y + box.height, "no lower than 64 px").toBeLessThanOrEqual(64);
+          found[await link.innerText()] = (await link.getAttribute("href"))!;
+        }
+        expect(await page.locator("body").innerText()).not.toMatch(only);
+        expect((await mapBox(page)).height).toBeGreaterThanOrEqual(height / 2);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+        return found;
+      }
+      const [utah, japan] = ["./?region=utah", "./?region=japan"];
+
+      expect(await links("")).toEqual({ Utah: utah, Japan: japan });
+      expect(await page.title()).toBe("travel-map: a replay across the world");
+      expect(await page.locator('[role="status"]').innerText()).toMatch(/made[ -]up/i);
+      expect(requests).toContain(`${site.url}data/world/journey.json`);
+      const time = () =>
+        page.evaluate(() => (globalThis as Handle).travelMap!.replay.position.time);
+      const first = await time();
+      await expect.poll(time).toBeGreaterThan(first);
+
+      expect(await links("?region=utah")).toEqual({ World: "./", Japan: japan });
+      expect(await links("?region=japan")).toEqual({ Utah: utah, World: "./" });
+      await page.goto(`${site.url}guide.html`);
+      expect(await page.locator("body").innerText()).not.toMatch(only);
+      await page.close();
+    },
+  );
+
+  it("AC-11: dragged as far north or south as it goes, shows nothing beyond the world", async () => {
+    const { page, ready } = await opened();
+    await ready();
+    await held(page, { center: [0, 0], zoom: 2 }); // the world is far taller than the view
+    for (const down of [-5000, 5000]) {
+      const { south, north } = await page.evaluate((down) => {
+        const { map } = (globalThis as Handle).travelMap!;
+        map.panBy([0, down], { duration: 0 });
+        const bounds = map.getBounds();
+        return { south: bounds.getSouth(), north: bounds.getNorth() };
+      }, down);
+      expect(north, "the north edge of the view").toBeLessThanOrEqual(85.06);
+      expect(south, "the south edge of the view").toBeGreaterThanOrEqual(-85.06);
+    }
+    await page.close();
+  });
+
+  it("AC-12: without JavaScript, the privacy page credits Natural Earth and the one map", async () => {
+    const viewport = { width: 360, height: 640 };
+    const context = await site.browser.newContext({ viewport, javaScriptEnabled: false });
+    const page = await context.newPage();
+    await page.goto(`${site.url}privacy.html`);
+    const credit = page.locator('a[href^="https://www.naturalearthdata.com"]');
+    expect(await credit.count(), "a link to Natural Earth").toBeGreaterThan(0);
+    const text = (await page.locator("body").innerText()).replace(/\s+/g, " ");
+    expect(text).toMatch(/every visitor downloads the same world map/i);
+    for (const credited of CREDITS) expect(text).toMatch(credited);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
+    await context.close();
   });
 });

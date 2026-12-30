@@ -5,7 +5,7 @@ import { keepAwake } from "./awake.js";
 import { replayControls } from "./controls.js";
 import { areasOf } from "./domain/areas.js";
 import { camera, fitted, tour } from "./domain/camera.js";
-import { MAX_LAT } from "./domain/geo.js";
+import { fromMercator, mercator } from "./domain/geo.js";
 import { parseJourney } from "./domain/journey.js";
 import { pace } from "./domain/pace.js";
 import { regionFrom } from "./domain/regions.js";
@@ -20,14 +20,12 @@ import { serveWorld } from "./world.js";
 
 const region = regionFrom(location.search);
 document.title = region.title;
-// The page's link leads to the other region. As written, it leads from Utah to Japan.
-if (region.id === "japan") {
-  const link = document.querySelector<HTMLAnchorElement>("#other")!;
-  link.href = "./";
-  link.textContent = "Utah replay";
+// As written, the links are the front page's. On another map's page, its own leads to the world.
+const own = document.querySelector<HTMLAnchorElement>(`nav a[href="./?region=${region.id}"]`);
+if (own) {
+  own.href = "./";
+  own.textContent = "World";
 }
-// Travel anywhere can be shown on the world map.
-if (region.map) document.querySelector("#import .regions")!.remove();
 // Absolute URLs: the site sits under a sub-path, and the blob worker can't resolve relative ones.
 const data = new URL(region.folder, document.baseURI).href;
 
@@ -156,14 +154,19 @@ try {
 map.touchZoomRotate.disableRotation();
 map.keyboard.disableRotation();
 // MapLibre stops zooming out where the world fills the screen, which cuts off travel round the
-// world on a phone. These limits, in place of all of its own, keep the centre in the world: one
-// moved past 180° comes back round.
+// world on a phone. These limits, in place of all of its own, keep the view inside the world north
+// and south, or the world inside the view when it is the smaller. A centre moved past 180° comes
+// back round.
 if (region.map) {
   const within = (value: number, low: number, high: number) => Math.min(high, Math.max(low, value));
-  map.setTransformConstrain(({ lng, lat }, zoom) => ({
-    center: new LngLat(lng, within(lat, -MAX_LAT, MAX_LAT)).wrap(),
-    zoom: within(zoom, map.getMinZoom(), map.getMaxZoom()),
-  }));
+  map.setTransformConstrain(({ lng, lat }, zoom) => {
+    const closest = within(zoom, map.getMinZoom(), map.getMaxZoom());
+    // In Mercator units, from 0 to 1 north to south: the world is 512 px wide at zoom 0.
+    const half = map.getContainer().clientHeight / (1024 * 2 ** closest);
+    const [, y] = mercator({ lon: 0, lat }); // a latitude past the square is at its end
+    const middle = within(y, Math.min(half, 1 - half), Math.max(half, 1 - half));
+    return { center: new LngLat(lng, fromMercator(0, middle)[1]).wrap(), zoom: closest };
+  });
 }
 
 const follow = follower(map, () => player!.second());

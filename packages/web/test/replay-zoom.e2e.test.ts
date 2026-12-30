@@ -89,9 +89,9 @@ async function open(page: Page, url: string) {
   return (await regionView(page)).zoom;
 }
 
-/** Places on the map's rim, clear of the link. */
+/** Places on the map's rim, clear of the links. */
 async function rim(page: Page) {
-  const link = (await page.locator("#other").boundingBox())!;
+  const link = (await page.locator('nav[aria-label="Maps"]').boundingBox())!;
   const map = await mapBox(page);
   const [right, bottom] = [map.width - 8, map.height - 72];
   const at = (x: number, y: number): [number, number] => [x, y];
