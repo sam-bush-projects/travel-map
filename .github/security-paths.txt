@@ -31,6 +31,8 @@ scripts/**
 **/fetch/**
 
 # Deploy
+**/_headers
+**/wrangler.json
 **/deploy/**
 **/k8s/**
 **/nginx/**

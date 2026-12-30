@@ -1,0 +1,15 @@
+/* The pages of words, in the map's colors. */
+body {
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 16px;
+  background: #080b18;
+  color: #fff5e0;
+  font:
+    16px/1.5 system-ui,
+    sans-serif;
+  overflow-wrap: break-word;
+}
+a {
+  color: #ffa93d;
+}

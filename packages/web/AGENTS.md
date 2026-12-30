@@ -1,6 +1,6 @@
 # packages/web
 
-The static site: a dark map that clears as a made-up path replays, of Utah, or of Japan at `?region=japan`, or a visitor's own Timeline file does. Specs: `docs/specs/replay-prototype.md`, `japan-replay.md`, `timeline-import.md`, `journey-pacing.md`, `replay-zoom.md`.
+The static site: a dark map that clears as a made-up path replays, of Utah, or of Japan at `?region=japan`, or a visitor's own Timeline file does. Published at `travel-map.samuelbush.me`. Specs: `docs/specs/public-launch.md`, `replay-prototype.md`, `japan-replay.md`, `timeline-import.md`, `journey-pacing.md`, `replay-zoom.md`.
 
 ## Commands
 
@@ -26,6 +26,8 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 | `index.html`      | The page's frame, styles, export steps and the link to the other region (`main.ts` turns it round on Japan).                          |
 | `public/data/`    | Each region's journey and map data, generated (its `README.md`).                                                                      |
 | `fetch/`          | Scripts run by hand to download region data. A sensitive path.                                                                        |
+| `public/`         | Copied to the site as is: `privacy.html`, `pages.css` and `_headers`, a sensitive path.                                               |
+| `wrangler.json`   | Publishes `dist/` to Cloudflare (`.github/workflows/publish.yml`). A sensitive path.                                                  |
 
 ## Gotchas
 
@@ -63,5 +65,6 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - A visitor's file has its own, smaller clearing distances (`fitted()`), which the overlay and landmarks take. `pace()` keeps the region's.
 - The follower jumps the camera in every frame, which swallows a wheel's zoom: `follow.ts` hears the wheel itself, in the capture phase.
 - The map's minimum zoom may be below the region's, so that statewide travel fits a small phone.
+- `_headers` lets a page load from its own host only, and every browser test runs under it. Never add `unsafe-eval` or another host. Cloudflare reads the file; it is never served.
 - The map moves in every frame of a playing replay. A browser test takes hold of it first (`held()`, `wholeRegion()`), and `drawn()` looks right after a `render` event: between frames the map never counts as loaded.
 - MapLibre keeps a name where it last fitted. A test of a name's place hides and shows the icons after it moves the map.
