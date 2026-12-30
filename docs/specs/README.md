@@ -101,3 +101,4 @@ Too small:
 | [timeline-import](timeline-import.md) | product | web | implemented |
 | [usage-handoff](usage-handoff.md) | harness | root, harness | approved (AC-6 pending after merge) |
 | [vertical-slices](vertical-slices.md) | harness | root, harness | implemented (AC-12 failed: slice 1 over budget) |
+| [worldwide-map](worldwide-map.md) | product | web | approved (AC-13 pending after merge) |
