@@ -56,6 +56,8 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - The Shinkansen's rows are named in several ways, so `rail()` in `fetch/japan.py` looks at every name.
 - Overture gives Takamatsu, Marugame and Sakaide the same population, so the last two names are drawn too large. The data is left as it is.
 - The world map is downloaded whole before the file button turns on. Never ask for it in pieces: that would tell the host where a visitor has been. `WORLD` is not in `REGIONS` while nothing links to it.
+- On the world map the view is `tour()`, and the clearing is fitted to the largest of `areasOf()`. Utah and Japan keep `camera()` and one area: their travel can have gaps longer than `AREA_KM`.
+- `tour()` moves between views frozen at the move's start and end, centred on the time the path changes area. For up to half a second each side, the path's head can be out of view.
 - A chosen file must cause no request. The button waits for the map and the landmarks. Never add a Worker file or a dynamic `import()`: each is a request.
 - Errors from `readTimeline()` are fixed words. Never show or log an error that could quote the file.
 - Each refusal has a help id, a heading in `public/guide.html`. The guide's export steps repeat those in `index.html`, with the date they were checked. Change both.

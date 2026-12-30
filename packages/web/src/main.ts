@@ -3,7 +3,8 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import workerFile from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import { keepAwake } from "./awake.js";
 import { replayControls } from "./controls.js";
-import { camera, fitted } from "./domain/camera.js";
+import { areasOf } from "./domain/areas.js";
+import { camera, fitted, tour } from "./domain/camera.js";
 import { MAX_LAT } from "./domain/geo.js";
 import { parseJourney } from "./domain/journey.js";
 import { pace } from "./domain/pace.js";
@@ -165,6 +166,8 @@ if (region.map) {
 
 const follow = follower(map, () => player!.second());
 let distances = region.distances; // of the journey on screen
+// The world's view goes to each part of the travel in turn. A region's only ever widens.
+const views = region.map ? tour : camera;
 
 player = replayControls(
   timeline,
@@ -180,7 +183,7 @@ player = replayControls(
 );
 const replay = { position: positionAt(timeline, player.second()) };
 Object.assign(globalThis, { travelMap: { map, replay } });
-follow.load(camera(timeline, distances.clear));
+follow.load(views(timeline, distances.clear));
 
 const icons = iconLayer(map, timeline, stops, player.second, region);
 const marked = landmarks.then(icons.addLandmarks).catch(missing);
@@ -197,11 +200,11 @@ function darken() {
 function swap(journey: Journey) {
   const next = pace(journey, region);
   [timeline, stops] = [next, journey.stops];
-  distances = fitted(region.distances, next);
+  distances = fitted(region.distances, ...(region.map ? areasOf(next) : [next]));
   icons.load(timeline, stops, distances);
   // With the graphics lost, as behind a phone's file picker, there is no style: a new one brings the dark.
   if (map.getLayer("overlay")) darken();
-  follow.load(camera(timeline, distances.clear));
+  follow.load(views(timeline, distances.clear));
   player!.load(timeline);
   return next;
 }

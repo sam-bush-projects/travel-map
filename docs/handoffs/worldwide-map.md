@@ -26,9 +26,15 @@ Reviewed 2026-12-30 by the main session. W is `packages/web/`. Unit tests: `W/te
 - **Speed:** a clearing 600 px wide for each of 100,000 legs is too much to fill. Draw it into a smaller texture: halve its size until the edge is 12 to 24 texels from the path. Store the distance through the edge (0 to 1, a straight ramp), and apply `smoothstep` after the texture is read: a ramp survives being enlarged, a curve does not. Measure frames with a dense file, before and after.
 - **`main.ts`:** `map.setTransformConstrain()` for the world only, set once the map is made. It replaces all of MapLibre's own limits, so clamp the zoom to the map's own least and closest (`follow.ts` moves the least), and keep the centre in the world.
 
-**Slice 3**
+**Slice 3** (made more exact 2026-12-30, before its tests)
 
-- **AC-4, AC-5, AC-6 (unit):** new `domain/areas.ts` (split over 300 km, then join areas shown under 3 seconds) and `tour()` in `camera.ts`. `fitted()` takes the largest area. Utah and Japan keep `camera()` and the undivided `fitted()`: their tests have gaps over 300 km.
+- **AC-4, AC-5, AC-6 (unit):** `W/test/worldwide-map.test.ts`. **AC-4 also in the browser:** with `fourContinents()`, the middle of each stretch shows its own place only, and second 60 shows all four. Only that proves that `main.ts` uses the new view.
+- **`domain/areas.ts` (new):** `areasOf(timeline): Timeline[]`. A new area starts where two points in a row are more than `AREA_KM = 300` apart by `kmBetween()`. Each area is a timeline of its own points with their times unchanged, so `camera()` takes it as it is.
+- **Scenes:** each has a start and the areas it shows. Two scenes meet where one area ends and the next starts (halfway through a flight that takes time). A move takes 1 second, centred there, so a scene lasts at least 4 seconds to be held for 3. A long area is a scene of its own, with `camera()` of that area. A shorter one shares one still view with those after it, until 4 seconds have passed. If the area then on screen has 4 seconds or more left, it gets its own close scene: a stop between two flights must not keep a long trip far away.
+- **The end:** the view of everything is still for seconds 57 to 60, so its move is centred on 56.5. It starts sooner when what is left before it is too short for a scene.
+- **`tour(timeline, clearKm)` in `camera.ts`:** the view at each replay second. A move follows van Wijk and Nuij's smooth zoom and pan: out, across and in, not a rush over the ground.
+- **`fitted(region, ...areas)`:** the longer side of the largest area, before any share a view. With one timeline it does what it did.
+- **`main.ts`:** `tour()` and `areasOf()` when `region.map` is set. Utah and Japan keep `camera()` and the undivided `fitted()`: their tests have gaps over 300 km.
 
 **Slice 4**
 
@@ -50,16 +56,16 @@ Reviewed 2026-12-30 by the main session. W is `packages/web/`. Unit tests: `W/te
 | #   | State       | Branch                         | PR  |
 | --- | ----------- | ------------------------------ | --- |
 | 1   | merged      | `claude/project-thread-6oycgd` | 98  |
-| 2   | in review   | `claude/project-thread-mq32kq` |     |
-| 3   | not started |                                |     |
+| 2   | merged      | `claude/project-thread-mq32kq` | 102 |
+| 3   | in review   | `claude/project-thread-mvqfdi` |     |
 | 4   | not started |                                |     |
 | 5   | not started |                                |     |
 
 ## Next session
 
-Start line: `Build slice 3 of docs/specs/worldwide-map.md`, in a new session from latest main.
+Start line: `Build slice 4 of docs/specs/worldwide-map.md`, in a new session from latest main.
 
-Now: slice 2 is built on branch `claude/project-thread-mq32kq`, `pnpm check` and all browser tests pass, nothing uncommitted. Next action: merge slice 2, then the failing tests of slice 3.
+Now: slice 3 is built on branch `claude/project-thread-mvqfdi`, `pnpm check` and the browser tests pass, nothing uncommitted. Next action: merge slice 3, then the failing tests of slice 4.
 
 Read: the spec, this plan and the Gotchas in `packages/web/AGENTS.md`.
 
@@ -68,6 +74,8 @@ Lessons:
 - Two real Chrome pages at once is the most a cloud machine draws well.
 - `site.damage()` in `test/browser.ts` serves one file badly: missing, broken off, short or held halfway.
 - Every leg of the clearing is now drawn again in each frame. Eight made-up years came to 3,700 legs, as `pace()` leaves out routine days. In software drawing at phone size, a late frame took 87 ms on the world map (39 before) and 102 ms on Utah (81 before). A real phone is not measured: a row in `docs/setup.md` asks for it. If it is slow, draw at 6 to 12 texels, or leave out legs that repeat an earlier one.
+- `pace()` repeats a trip's last point as its rest, at the same second as the next trip's first point. Tell areas apart by the order of the points, never by their seconds.
+- `areasOf()` measures gaps with `kmBetween()`, which is right across the date line. `camera()` and `fitted()` are not until slice 4: an area on both sides of it gets a box round the world.
 - Slice 4: AC-2 and AC-8 look for places at their own longitude. The widest gap in `fourContinents()` is between Utah and London, so cutting the map there moves Utah 360° east, and those tests must follow. `main.ts` also keeps the map's centre within 180° of longitude, which a view across the Pacific may need to pass.
 - Slice 5: the world map can be dragged until half the screen is empty. MapLibre's own limits, which stopped that, also stopped a phone zooming out.
 - `index.html` says that only Utah and Japan can be shown, and `main.ts` hides those words on the world map. `public/guide.html` says it twice more. Slice 5 changes all of these, and the help under `other-places`.
