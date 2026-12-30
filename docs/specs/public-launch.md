@@ -99,6 +99,7 @@ Product-owner decisions, dated.
 - 2026-12-25: a free public website, with everything processed on the visitor's device, no upload and no accounts (from `replay-prototype`).
 - 2026-12-29: Sam chose the public launch as the next piece, knowing that visitors can replay only Utah and Japan travel.
 - 2026-12-30: spec approved by Sam as written, at `travel-map.samuelbush.me`, with the default answers to the other questions: Cloudflare's static files, and a GitHub workflow that publishes after each merge.
+- 2026-12-30: Web Analytics stays on for the zone, because chin-up counts its visits with it. Claude's correction, told to Sam in the project thread. The aim is unchanged: `_headers` keeps the script out of our pages.
 
 ## Dependencies
 
@@ -126,4 +127,4 @@ Product-owner decisions, dated.
 - `curl -sI https://travel-map.samuelbush.me/` showed `HTTP/2 200` and `content-security-policy`, and no `set-cookie`, `nel` or `report-to`.
 - In Chrome with a phone-sized window, offline, a made-up file replayed on the live Utah and Japan maps. No request left after the file was chosen.
 - Cloudflare added two scripts of its own to the pages: Web Analytics and a bot check. The content security policy blocked both. `no-transform` in `_headers` asks Cloudflare not to add them; check it after the next publish.
-- The owner's phone: pending.
+- The owner's phone, in airplane mode: "Works well offline" (Sam).

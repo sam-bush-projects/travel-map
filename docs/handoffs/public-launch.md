@@ -42,7 +42,7 @@ Reviewed 2026-12-30 by the main session. W is `packages/web/`. Tests: `W/test/pu
 
 Start line: `Build slice 2 of docs/specs/public-launch.md`, in a new session from latest main.
 
-Now: slice 1 is merged and online. Branch `claude/project-thread-07qkb9` stops Cloudflare adding its scripts to the pages (AC-5), nothing uncommitted. Next action: after it publishes, run the AC-5 row's `curl` in `docs/setup.md`, and record the owner's phone check (AC-5) in the spec.
+Now: slice 1 is merged and online. Branch `claude/project-thread-07qkb9` stops Cloudflare adding its scripts to the pages (AC-5), nothing uncommitted. Next action: after it publishes, run the AC-5 row's `curl` in `docs/setup.md`, record it in the spec, and have Sam confirm that the `production` environment allows only `main` (its row there).
 
 Read: the spec and this plan.
 
