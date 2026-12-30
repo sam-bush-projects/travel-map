@@ -1,0 +1,70 @@
+{
+  "pulls": [
+    {
+      "number": 601,
+      "title": "Comment mark in inline code",
+      "body": "Strips `<!--` before it reads.\n\n## Commands run\n\n- `pnpm check` → passed\n- Reviewer (in session): pass, round 2 of 2\n\n## Risks\n\nA lone --> ends a comment.\n",
+      "merged_at": "2026-12-08T09:00:00Z"
+    },
+    {
+      "number": 602,
+      "title": "Count of rounds, CRLF body",
+      "body": "## Commands run\r\n\r\n- `pnpm check` → passed\r\n- Reviewer (in session): pass, 3 rounds\r\n",
+      "merged_at": "2026-12-08T09:00:00Z"
+    },
+    {
+      "number": 603,
+      "title": "Two round numbers, rising",
+      "body": "## Commands run\n\n- `pnpm check` → passed\n- Reviewer (in session): no blocking findings in round 1 or round 2\n",
+      "merged_at": "2026-12-08T09:00:00Z"
+    },
+    {
+      "number": 604,
+      "title": "Rounds and an earlier round",
+      "body": "## Commands run\n\n- `pnpm check` → passed\n- Reviewer (in session): 3 rounds, the finding from round 1 is fixed\n",
+      "merged_at": "2026-12-08T09:00:00Z"
+    },
+    {
+      "number": 605,
+      "title": "Not run, no bullet",
+      "body": "## Commands run\n\nReviewer (in session): not run: only Markdown\n",
+      "merged_at": "2026-12-08T09:00:00Z"
+    },
+    {
+      "number": 606,
+      "title": "Not run with a round number",
+      "body": "## Commands run\n\n- `pnpm check` → passed\n- Reviewer (in session): not run: only Markdown, as in round 1\n",
+      "merged_at": "2026-12-08T09:00:00Z"
+    },
+    {
+      "number": 607,
+      "title": "Sentence that mentions the line",
+      "body": "The collector reads Reviewer (in session): pass, round 2 of 2 from the body.\n",
+      "merged_at": "2026-12-08T09:00:00Z"
+    },
+    {
+      "number": 608,
+      "title": "Real comment around the line",
+      "body": "<!--\n## Commands run\n\n- `pnpm check` → passed\n- Reviewer (in session): pass, round 2 of 2\n-->\n",
+      "merged_at": "2026-12-08T09:00:00Z"
+    },
+    {
+      "number": 609,
+      "title": "No reviewer line",
+      "body": "## Commands run\n\n- `pnpm check` → passed\n",
+      "merged_at": "2026-12-08T09:00:00Z"
+    },
+    {
+      "number": 610,
+      "title": "Two round numbers, falling",
+      "body": "## Commands run\n\n- `pnpm check` → passed\n- Reviewer (in session): pass, round 2 found nothing new since round 1\n",
+      "merged_at": "2026-12-08T09:00:00Z"
+    },
+    {
+      "number": 611,
+      "title": "Another command not run",
+      "body": "## Commands run\n\n- `pnpm check` → passed\n- Reviewer (in session): pass, round 2 of 2; e2e not run\n",
+      "merged_at": "2026-12-08T09:00:00Z"
+    }
+  ]
+}

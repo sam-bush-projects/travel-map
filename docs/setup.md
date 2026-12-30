@@ -143,6 +143,7 @@ These rows came with the template. They prove the harness itself, and `sam-bush-
 | timeline-import        | AC-12       | The owner's phone and the private preview, after merge                                                                                                                                                                                         | done 2026-12-28 (iPhone, 59 fps)                     |
 | public-launch          | AC-5        | After the next publish, `curl -s -A 'Mozilla/5.0 Chrome/140' -H 'Accept: text/html' https://travel-map.samuelbush.me/`, and the same for `/privacy`, has no `cloudflareinsights` or `cdn-cgi` (without the browser name, Cloudflare adds less) | done 2026-12-30: headers, no added scripts and phone |
 | public-launch          | AC-9        | The owner's Android phone follows the steps at `/guide`, then the file replays; the owner lists what differs, and `guide.html` gets that date. Asked for before slice 2 merges                                                                 | pending                                              |
+| retro-collect-week     | AC-5        | `pnpm retro:collect --since 2026-12-21 --until 2026-12-27` after merge                                                                                                                                                                         | pending                                              |
 
 ## Private preview page
 
