@@ -1,6 +1,6 @@
 # packages/web
 
-The static site: a dark map that clears as a made-up path replays, of Utah, or of Japan at `?region=japan`, or a visitor's own Timeline file does. A plain map of the whole world is at `?region=world`, with no link to it yet. Published at `travel-map.samuelbush.me`. Specs: `docs/specs/public-launch.md`, `replay-prototype.md`, `japan-replay.md`, `worldwide-map.md`, `timeline-import.md`, `journey-pacing.md`, `replay-zoom.md`, `replay-awake.md`.
+The static site: a dark map that clears as a made-up path, or a visitor's own Timeline file, replays. The front page is a plain map of the whole world; Utah is at `?region=utah` and Japan at `?region=japan`. Published at `travel-map.samuelbush.me`. Specs: `docs/specs/public-launch.md`, `replay-prototype.md`, `japan-replay.md`, `worldwide-map.md`, `timeline-import.md`, `journey-pacing.md`, `replay-zoom.md`, `replay-awake.md`.
 
 ## Commands
 
@@ -25,7 +25,7 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 | `src/main.ts`     | The map, the wiring and `globalThis.travelMap` for the e2e tests.                                                                     |
 | `src/style.ts`    | The light street-map look: layers for the region's files in `public/data/`, or for the world's one packed file.                       |
 | `src/world.ts`    | Serves the downloaded world map to MapLibre from memory, and refuses one that is cut short.                                           |
-| `index.html`      | The page's frame, styles, export steps and the link to the other region (`main.ts` turns it round on Japan).                          |
+| `index.html`      | The page's frame, styles, export steps and the links to the other maps (`main.ts` turns the page's own into "World").                 |
 | `public/data/`    | Each region's journey and map data, generated (its `README.md`).                                                                      |
 | `fetch/`          | Scripts run by hand to download region data. A sensitive path.                                                                        |
 | `public/`         | Copied to the site as is: `privacy.html`, `guide.html` (the export guide), `pages.css` and `_headers`, a sensitive path.              |
@@ -36,15 +36,16 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - The site is served under a sub-path: build data URLs from `document.baseURI`.
 - MapLibre's worker is loaded through a blob, so hosts need not serve `.mjs` as JavaScript.
 - `Region.sea` marks the country-sized look: sea, borders, fewer roads, town sizes and small icons.
-- The link sits at the top right, so the alert starts below it.
+- The links sit at the top right, so the alert starts below them.
 - A region's settings are in `src/domain/regions.ts`. Its bounds, with a margin, are also in its `fetch/` script. Change both.
 - The shader repeats `clearness()` with `smoothstep`, after reading the clearing's texture, and the path interpolation from `positionAt()`. Change both sides.
 - The overlay draws the clearing in screen space in every frame, into a texture made smaller as the clearing gets wider on screen. It stores a straight ramp, not the curve: only a ramp survives being enlarged. Each pixel takes the km at its own latitude.
 - On the world map the clearing is never under `LEAST_CLEAR_PX` to each side, so zoomed far out it is wider than `clearnessAt()` says.
-- On the world map `setTransformConstrain()` replaces all of MapLibre's limits, so that a phone can zoom out to the whole world. It reads the zoom limits when called: `follow.ts` moves the least one. It brings a centre past 180° back round.
+- On the world map `setTransformConstrain()` replaces all of MapLibre's limits, so that a phone can zoom out to the whole world. It keeps the view inside the world north and south, or the world inside the view. It reads the zoom limits when called: `follow.ts` moves the least one. It brings a centre past 180° back round.
 - A journey's longitudes may be up to 540: `unrolled()` (`domain/unroll.ts`) cuts the world at the travel's widest gap, so that travel across the date line is in one piece. Compare places with `kmBetween()`, or take the copy of a place nearest the map's middle.
 - Only the world map repeats sideways. The overlay draws the path once for each copy of the world with the path on screen or near it, and its dark covers the screen.
 - The jump and cut rules are in `legsOf()` in `replay.ts`: clearing, landmarks and the overlay all use it.
+- The world's made-up journey never crosses the date line. One that did would need `unrolled()` in `load()` in `main.ts`.
 - The demo journeys are timed by `buildTimeline()`, a visitor's file by `pace()`. It takes a cleaned journey and cleans nothing. A trip's rest is its last point repeated, so two points can share a time.
 - The replay second lives in `controls.ts`. Move it only with `seek()`, so position, icons, slider, date and map stay together.
 - The clock adds up time between animation frames, and starts afresh when the tab is hidden or shown.
@@ -57,7 +58,7 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - Overture has no usable row for some well-known places under an exact name. Himeji and Matsumoto castles are found by their castle parks.
 - The Shinkansen's rows are named in several ways, so `rail()` in `fetch/japan.py` looks at every name.
 - Overture gives Takamatsu, Marugame and Sakaide the same population, so the last two names are drawn too large. The data is left as it is.
-- The world map is downloaded whole before the file button turns on. Never ask for it in pieces: that would tell the host where a visitor has been. `WORLD` is not in `REGIONS` while nothing links to it.
+- The world map is downloaded whole before the file button turns on. Never ask for it in pieces: that would tell the host where a visitor has been.
 - Dates and days are read with `clockOf()`. The world has no `timeZone`: each point has the offset its file wrote. A time with none is read as UTC, not in the browser's zone.
 - An iPhone writes a path in UTC, so `readTimeline()` gives its points the offset of the nearest point in time that has one.
 - On the world map the view is `tour()`, and the clearing is fitted to the largest of `areasOf()`. Utah and Japan keep `camera()` and one area: their travel can have gaps longer than `AREA_KM`.

@@ -1,9 +1,17 @@
+import { readFile } from "node:fs/promises";
 import { describe, expect, it } from "vitest";
 import type { View } from "../src/domain/camera.js";
 import { kmBetween, mercator, type Place } from "../src/domain/geo.js";
+import { parseJourney } from "../src/domain/journey.js";
 import { pace } from "../src/domain/pace.js";
 import { regionFrom } from "../src/domain/regions.js";
-import { positionAt, type Journey, type Point, type Timeline } from "../src/domain/replay.js";
+import {
+  buildTimeline,
+  positionAt,
+  type Journey,
+  type Point,
+  type Timeline,
+} from "../src/domain/replay.js";
 import { readTimeline } from "../src/domain/timeline-file.js";
 import { travelIn } from "../src/domain/travel.js";
 import {
@@ -514,5 +522,43 @@ describe("worldwide-map", () => {
     );
     const { points } = taken(file).journey;
     expect([...new Set(points.map((p) => p.lon))]).toEqual([HOME_UTAH.lon, ELSEWHERE.lon]);
+  });
+
+  it("AC-11: the made-up journey visits six continents, and each is held for 3 seconds", async () => {
+    const file = new URL("../public/data/world/journey.json", import.meta.url);
+    const journey = parseJourney(JSON.parse(await readFile(file, "utf8")));
+    const { points } = journey;
+    const cities = {
+      "San Francisco": { lon: -122.42, lat: 37.77 },
+      "Buenos Aires": { lon: -58.38, lat: -34.6 },
+      Lisbon: { lon: -9.14, lat: 38.72 },
+      "Cape Town": { lon: 18.42, lat: -33.92 },
+      Bangkok: { lon: 100.5, lat: 13.75 },
+      Sydney: { lon: 151.21, lat: -33.87 },
+    };
+    const missed = Object.entries(cities).filter(([, at]) =>
+      points.every((p) => kmBetween(p, at) > 100),
+    );
+    expect(missed.map(([name]) => name)).toEqual([]);
+
+    const legs = points.slice(1).map((to, i) => ({ from: points[i]!, to }));
+    expect(legs.filter(({ from, to }) => Math.abs(to.lon - from.lon) > 180)).toEqual([]);
+    const long = legs.map(({ from, to }) => kmBetween(from, to)).filter((km) => km > 50);
+    expect(long, "one flight between each two stretches").toHaveLength(5);
+    expect(Math.min(...long), "km of the shortest flight").toBeGreaterThan(300);
+
+    const [{ tour }, { areasOf }] = await Promise.all([rules(), split()]);
+    const timeline = buildTimeline(journey);
+    const areas = areasOf(timeline);
+    expect(areas).toHaveLength(6);
+    const view = tour(timeline, WORLD.distances.clear);
+    const views = Array.from({ length: 3601 }, (_, i) => edges(view(i / 60)));
+    const seconds = areas.map((_, own) => {
+      const alone = views.filter((v) =>
+        areas.every((area, other) => area.points.some((p) => holds(v, p)) === (other === own)),
+      );
+      return alone.length / 60;
+    });
+    expect(Math.min(...seconds), `seconds of each area: ${seconds}`).toBeGreaterThanOrEqual(3);
   });
 });

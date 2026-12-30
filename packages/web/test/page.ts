@@ -42,7 +42,8 @@ export async function routed(
     properties: { name, kind: "peak" },
     geometry: { type: "Point", coordinates: [lon, lat] },
   }));
-  await page.route("**/data/journey.json", (route) => route.fulfill({ json: journey }));
+  // Utah's made-up journey and the world's.
+  await page.route(/\/data\/(world\/)?journey\.json$/, (route) => route.fulfill({ json: journey }));
   await page.route("**/data/landmarks.json", (route) =>
     route.fulfill({ json: { type: "FeatureCollection", features } }),
   );
@@ -122,11 +123,11 @@ export const projected = (page: Page, places: Place[]) =>
     places,
   );
 
-/** Every place is on the map, above the credits and not under the link to the other region. */
+/** Every place is on the map, above the credits and not under the links to the other maps. */
 export async function allInView(page: Page, places: Place[]) {
   const map = await mapBox(page);
   const credits = (await page.locator(".maplibregl-ctrl-attrib").boundingBox())!;
-  const link = (await page.locator("#other").boundingBox())!;
+  const link = (await page.locator('nav[aria-label="Maps"]').boundingBox())!;
   const points = await projected(page, places);
   const hidden = points.filter((point) => {
     const [x, y] = [map.x + point.x, map.y + point.y];

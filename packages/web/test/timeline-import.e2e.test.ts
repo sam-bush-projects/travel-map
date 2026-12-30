@@ -369,7 +369,7 @@ describe("timeline-import", () => {
       await fits();
 
       const neither = await refused(texts.neither, demoSpans.utah);
-      expect(neither).toMatch(/either|neither|both/i);
+      expect(neither, "it is on the world map").toMatch(/world map/i);
       expect(neither).toMatch(/made[ -]up/i);
       expect(await standsOut(), neither).toBe(true);
       await fits();
