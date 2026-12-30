@@ -63,3 +63,5 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - A visitor's file has its own, smaller clearing distances (`fitted()`), which the overlay and landmarks take. `pace()` keeps the region's.
 - The follower jumps the camera in every frame, which swallows a wheel's zoom: `follow.ts` hears the wheel itself, in the capture phase.
 - The map's minimum zoom may be below the region's, so that statewide travel fits a small phone.
+- The map moves in every frame of a playing replay. A browser test takes hold of it first (`held()`, `wholeRegion()`), and `drawn()` looks right after a `render` event: between frames the map never counts as loaded.
+- MapLibre keeps a name where it last fitted. A test of a name's place hides and shows the icons after it moves the map.
