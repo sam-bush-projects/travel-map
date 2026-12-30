@@ -2,18 +2,24 @@ import { place } from "./journey.js";
 import type { Journey, Point, Stop } from "./replay.js";
 
 // Reads the Timeline export of an Android phone or an iPhone. Errors are fixed words: none may quote the file.
+// Each also has the id of its help in `public/guide.html`.
+
+export const refusal = (help: string, words: string) => Object.assign(new Error(words), { help });
 
 const CHOOSE =
   "Choose Timeline.json (Android) or location-history.json (iPhone), exported from Google Maps.";
-const NOT_JSON = `This file is not JSON. ${CHOOSE}`;
-const TAKEOUT = `This is an older Google Takeout file. ${CHOOSE}`;
-const EMPTY =
-  "This export is empty: the phone had no Timeline saved. In Google Maps, tap your profile picture, then Your Timeline. No trips there? Export from the phone that has them.";
-const NO_TRAVEL = `This file has no travel that can be read. ${CHOOSE}`;
+const notJson = () => refusal("not-json", `This file is not JSON. ${CHOOSE}`);
+const takeout = () => refusal("takeout", `This is an older Google Takeout file. ${CHOOSE}`);
+const empty = () =>
+  refusal(
+    "empty",
+    "This export is empty: the phone had no Timeline saved. In Google Maps, tap your profile picture, then Your Timeline. No trips there? Export from the phone that has them.",
+  );
+const noTravel = () => refusal("no-travel", `This file has no travel that can be read. ${CHOOSE}`);
 
 type Fields = Record<string, unknown>;
 const fields = (value: unknown): Fields => {
-  if (typeof value !== "object" || value === null) throw new Error(NO_TRAVEL);
+  if (typeof value !== "object" || value === null) throw noTravel();
   return value as Fields;
 };
 
@@ -24,7 +30,7 @@ const fields = (value: unknown): Fields => {
 function point(where: unknown, time: number): Point {
   const text = typeof where === "string" ? where : fields(where).latLng;
   const found = /^\s*(?:geo:)?(-?[\d.]+)°?\s*,\s*(-?[\d.]+)°?\s*$/.exec(String(text));
-  if (!found || Number.isNaN(time)) throw new Error(NO_TRAVEL);
+  if (!found || Number.isNaN(time)) throw noTravel();
   return { time, ...place({ lat: Number(found[1]), lon: Number(found[2]) }, "A point") };
 }
 
@@ -54,7 +60,7 @@ function labelOf(semanticType: unknown): string {
 function pointsOf(entry: unknown, stops: Stop[]): Point[] {
   const { startTime, endTime, timelinePath, visit, activity } = fields(entry);
   if (timelinePath !== undefined) {
-    if (!Array.isArray(timelinePath)) throw new Error(NO_TRAVEL);
+    if (!Array.isArray(timelinePath)) throw noTravel();
     return timelinePath.map((item) => {
       const step = fields(item);
       return point(step.point, stepTime(step, startTime));
@@ -83,14 +89,14 @@ export function readTimeline(text: string): { journey: Journey; skipped: number 
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error(NOT_JSON); // the parser's own message quotes the file
+    throw notJson(); // the parser's own message quotes the file
   }
   const { semanticSegments, locations, timelineObjects } = fields(data);
-  if (locations !== undefined || timelineObjects !== undefined) throw new Error(TAKEOUT);
+  if (locations !== undefined || timelineObjects !== undefined) throw takeout();
   // An iPhone file is the list of entries itself.
   const entries: unknown = Array.isArray(data) ? data : semanticSegments;
-  if (!Array.isArray(entries)) throw new Error(NO_TRAVEL);
-  if (!entries.length) throw new Error(EMPTY);
+  if (!Array.isArray(entries)) throw noTravel();
+  if (!entries.length) throw empty();
   const points: Point[] = [];
   const stops: Stop[] = [];
   let skipped = 0;
@@ -101,7 +107,7 @@ export function readTimeline(text: string): { journey: Journey; skipped: number 
       skipped++;
     }
   }
-  if (!points.length) throw new Error(NO_TRAVEL);
+  if (!points.length) throw noTravel();
   points.sort((a, b) => a.time - b.time); // stable
   stops.sort((a, b) => a.start - b.start);
   return { journey: { points, stops }, skipped };

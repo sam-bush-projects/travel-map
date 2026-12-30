@@ -25,6 +25,8 @@ if (region.id === "japan") {
   link.href = "./";
   link.textContent = "Utah replay";
 }
+// Travel anywhere can be shown on the world map.
+if (region.map) document.querySelector("#import .regions")!.remove();
 // Absolute URLs: the site sits under a sub-path, and the blob worker can't resolve relative ones.
 const data = new URL(region.folder, document.baseURI).href;
 

@@ -1,9 +1,18 @@
 import { REGIONS, type Region } from "./domain/regions.js";
 import type { Journey } from "./domain/replay.js";
-import { readTimeline } from "./domain/timeline-file.js";
+import { readTimeline, refusal } from "./domain/timeline-file.js";
 import { travelIn } from "./domain/travel.js";
 
 const UNOPENED = "This file could not be opened. Choose it again.";
+
+/** A link to a refusal's help. A host never sees what follows the `#`. */
+function helpLink(help: string): HTMLAnchorElement {
+  const link = document.createElement("a");
+  link.href = `./guide.html#${help}`;
+  link.target = "_blank";
+  link.textContent = "Help with this file";
+  return link;
+}
 
 /**
  * The button that reads a visitor's Timeline file, here in the browser, and the words about it.
@@ -22,9 +31,11 @@ export function fileChooser(
   const status = row.querySelector<HTMLElement>('[role="status"]')!;
   let showing = status.textContent; // whose travel is on the map
   let off = false; // for good: there is no replay
+  let help = ""; // the guide's id for why the last file was refused
 
   /** Says why the file isn't replayed, in a box that stands out, and whose travel still is. */
-  function refuse(why: string): string {
+  function refuse(why: string, id: string): string {
+    help = id;
     status.className = "refused";
     return `${why} ${showing}`;
   }
@@ -34,13 +45,14 @@ export function fileChooser(
     let found: ReturnType<typeof readTimeline>;
     try {
       const text = await file.text().catch(() => {
-        throw new Error(UNOPENED);
+        throw refusal("unopened", UNOPENED);
       });
       if (off) return "";
       found = readTimeline(text);
     } catch (error) {
       // These words are fixed: the page never quotes the file.
-      return refuse((error as Error).message);
+      const refused = error as ReturnType<typeof refusal>;
+      return refuse(refused.message, refused.help);
     }
     const { journey, days, allDays } = travelIn(found.journey, region);
     if (!days) {
@@ -51,7 +63,7 @@ export function fileChooser(
         : names
           ? `Your file has no travel on the ${region.name} map, but has some on ${names}. Choose it again there.`
           : `Your file has no travel on either map: ${REGIONS.map((r) => r.name).join(" or ")}.`;
-      return refuse(why);
+      return refuse(why, region.map ? "no-travel" : "other-places");
     }
     const paced = chosen(journey);
     const trips = `${paced?.trips} ${paced?.trips === 1 ? "trip" : "trips"}`;
@@ -69,6 +81,7 @@ export function fileChooser(
   async function read(file: File) {
     button.disabled = true;
     status.className = "";
+    help = "";
     status.textContent = "Reading your file…";
     // Reading holds up the page, so the words are painted first.
     await new Promise((painted) => requestAnimationFrame(() => setTimeout(painted)));
@@ -77,6 +90,7 @@ export function fileChooser(
     // With no replay, nothing is said to be on the map: the alert says why.
     if (off) status.className = "";
     status.textContent = off ? "" : words;
+    if (help && !off) status.append(" ", helpLink(help));
     button.disabled = off;
   }
 

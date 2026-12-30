@@ -192,6 +192,16 @@ describe("conflict-autofix", () => {
       expect(last?.run).toContain(text);
   });
 
+  it("AC-3: the prompt tells Claude to keep each file's final newline, and to check it before the commit", () => {
+    const { steps } = workflow().jobs.fix;
+    const claude = steps.find((s) => s.uses === "anthropics/claude-code-action@v1")?.with;
+    const prompt = String(claude?.prompt);
+    const newline = prompt.indexOf("Keep the newline at the end of each file.");
+    expect(newline).toBeGreaterThan(-1);
+    expect(prompt).toContain("`\\ No newline at end of file` under a `+` or unchanged line");
+    expect(prompt.indexOf("git commit --no-edit")).toBeGreaterThan(newline);
+  });
+
   it("AC-3: with the secret unset, job find's list step writes a notice, lists nothing and exits 0", () => {
     const list = workflow().jobs.find.steps.find((s) => s.id === "list");
     const r = runStep(list, () => ({ HAS_SECRET: "false", ONLY: "" }));
