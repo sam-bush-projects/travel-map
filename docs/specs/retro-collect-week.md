@@ -1,5 +1,5 @@
 ---
-status: approved # draft | approved | implemented | superseded
+status: implemented # draft | approved | implemented | superseded
 phase: harness # harness | product
 packages: [root, harness]
 evidence-date: 2026-12-28
@@ -77,4 +77,6 @@ Product-owner decisions, dated.
 
 ## Live procedure results
 
-Filled in after merge for AC-5: date, command, result, link.
+Date, command, result, link.
+
+- AC-5, 2026-12-30: pass. Cloud project thread with `gh` signed in, after [#95](https://github.com/sam-bush-projects/travel-map/pull/95) merged (main at `5483918`). `pnpm retro:collect --since 2026-12-21 --until 2026-12-27` printed 53 PRs, none of #70 to #76. #63 shows 2 rounds, #5 shows 3, and #1, #14, #46 and #56 show 0. Totals: 88 agent commits, 0 human commits, 421 CI runs, 5 red runs. Four PRs still show `?` (#4, #7, #10, #11): their reviewer lines give no number in digits (#7 says "Five rounds").

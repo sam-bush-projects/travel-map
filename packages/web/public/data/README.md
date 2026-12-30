@@ -20,3 +20,9 @@ The files in `japan/`. Longitude 128.6 to 146.0, latitude 30.9 to 45.6.
 - All of it is OpenStreetMap data, and TomTom data where Overture uses it on roads and railways. The script fails if a kept feature, position, population or English name comes from another provider.
 
 All eight files are generated. Make them again with `uv run packages/web/fetch/japan.py`.
+
+## World
+
+`world/world.pmtiles`: the whole world as one file of vector tiles, at most 10 MB, from [Natural Earth](https://www.naturalearthdata.com) v5.1.2 (public domain). Layers `ground`, `borders`, `water`, `areas`, `roads` and `towns`, with detail for zoom 6. The page at `?region=world` downloads all of it, and until it has its own journey plays Utah's.
+
+It is generated. Make it again with `uv run packages/web/fetch/world.py`.

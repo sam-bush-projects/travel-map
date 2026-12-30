@@ -11,7 +11,8 @@
     "test:e2e": "vitest run --config vitest.e2e.config.ts"
   },
   "dependencies": {
-    "maplibre-gl": "6.23.1"
+    "maplibre-gl": "6.23.1",
+    "pmtiles": "4.5.0"
   },
   "devDependencies": {
     "@ai-bootstrap/test-utils": "workspace:*",

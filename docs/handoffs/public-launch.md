@@ -50,7 +50,7 @@ Reviewed 2026-12-30 by the main session. W is `packages/web/`. Tests: `W/test/pu
 
 Start line: `Close docs/specs/public-launch.md`, in a new session from latest main, after slice 2 merges.
 
-Now: slice 2 is in review on `claude/project-thread-nm0owm`, nothing uncommitted. Every live procedure is recorded. Next action: after the merge, check that the live `/guide` has no Cloudflare scripts, mark slice 2 merged, set the spec to `implemented`, and delete this file. Open follow-up: Sam confirms that the `production` environment allows only `main` (its row in `docs/setup.md`).
+Now: slice 2 is in review on `claude/project-thread-nm0owm`, nothing uncommitted. The live procedures are recorded, all but AC-5's check of `/guide`. Next action: after the merge, check that the live `/guide` has no Cloudflare scripts, mark slice 2 merged, set the spec to `implemented`, and delete this file. Open follow-up: Sam confirms that the `production` environment allows only `main` (its row in `docs/setup.md`).
 
 Read: the spec and this plan.
 

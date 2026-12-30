@@ -84,13 +84,13 @@ Too small:
 | [model-selection](model-selection.md) | harness | root, harness | approved (AC-5 pending after merge) |
 | [pr-loop](pr-loop.md) | harness | root, harness | approved (AC-8 case 4 pending after merge) |
 | [pre-push-review](pre-push-review.md) | harness | root, harness | implemented |
-| [public-launch](public-launch.md) | product | web, harness | approved (slice 2 of 2 in review) |
+| [public-launch](public-launch.md) | product | web, harness | approved (AC-5 pending after merge) |
 | [refactor-step](refactor-step.md) | harness | root, harness | implemented |
 | [replay-awake](replay-awake.md) | product | web | approved (AC-5 pending after merge) |
 | [replay-prototype](replay-prototype.md) | product | web | implemented |
 | [replay-zoom](replay-zoom.md) | product | web | implemented |
 | [retro-collect-accuracy](retro-collect-accuracy.md) | harness | root, harness | implemented |
-| [retro-collect-week](retro-collect-week.md) | harness | root, harness | approved (AC-5 pending after merge) |
+| [retro-collect-week](retro-collect-week.md) | harness | root, harness | implemented |
 | [review-verdicts](review-verdicts.md) | harness | root, harness | approved (AC-5 and AC-13 pending after merge) |
 | [session-per-slice](session-per-slice.md) | harness | root, harness | approved (AC-7 pending after merge) |
 | [setup-check](setup-check.md) | harness | root, harness | implemented |

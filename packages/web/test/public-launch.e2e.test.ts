@@ -256,6 +256,13 @@ describe("public-launch", () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
       await page.close();
     }
+    // The world map shows travel anywhere, so its page doesn't say it.
+    const world = await site.browser.newPage({ viewport: { width, height } });
+    await world.goto(`${site.url}?region=world`);
+    const button = world.getByRole("button", { name: "Use my Timeline", exact: true });
+    await button.click({ trial: true, timeout: 30_000 });
+    expect(await world.locator("#import").innerText()).not.toContain("Only travel in");
+    await world.close();
   });
 
   it.each([360, 1280])(
@@ -288,7 +295,7 @@ describe("public-launch", () => {
         /search/i,
         // When the steps were checked, and on which phones.
         /iPhone[^.]*28 December 2026|28 December 2026[^.]*iPhone/,
-        new RegExp(`Android[^.]*${date.source}|${date.source}[^.]*Android`),
+        new RegExp(`Android[^.]*${date.source}`),
         /Timeline (has to|had to|must|needs to)[^.]*\bon\b|(if|unless|when) Timeline was[^.]*\b(on|off)\b/i,
         /delet\w+[^.]*(can[’']t|cannot|can not)[^.]*export|(can[’']t|cannot|can not) export[^.]*delet/i,
         /Downloads/,
