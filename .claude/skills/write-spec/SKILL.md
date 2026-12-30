@@ -16,6 +16,7 @@ Every change starts as a spec. You draft it; a human approves it. Nothing is bui
 - `docs/evidence.md`: basis labels, sources and the options table for open questions.
 - `docs/testing.md`: test tiers, so each criterion names a test file at the lowest tier that proves it.
 - Two or three existing specs in `docs/specs/`, for tone and size.
+- The `AGENTS.md` of each package the spec will name, if it has one: lessons kept there are otherwise first seen after approval.
 
 ## Steps
 
@@ -28,7 +29,7 @@ Every change starts as a spec. You draft it; a human approves it. Nothing is bui
    ```
 
 4. Fill in the frontmatter: `status: draft`, the phase, the packages it touches, and `evidence-date` (the day you read the sources).
-5. Write **Problem** (two or three sentences, for whom), **Scope** (In, and Out with where each item goes instead) and **Behaviour** (inputs, outputs, errors, seen from outside).
+5. If the feature uses an outside service or site, read its terms and limits first, and design within them: one approved criterion saved results that the service's terms ban saving. Write **Problem** (two or three sentences, for whom), **Scope** (In, and Out with where each item goes instead) and **Behaviour** (inputs, outputs, errors, seen from outside).
 6. Write the **Acceptance criteria**:
    - number them AC-1, AC-2, …; never renumber;
    - each is Given / When / Then with an observable value (exit code, output line, file);
@@ -39,7 +40,7 @@ Every change starts as a spec. You draft it; a human approves it. Nothing is bui
    - every criterion that is not struck through goes in exactly one slice;
    - slice 1 is the walking skeleton: the thinnest end-to-end path; its What ships starts with `Walking skeleton:`;
    - check each slice against the size signs in `docs/specs/README.md`, then split or merge it, or say in its Slices row why it stays;
-   - each slice stays within the target (`Core lines per slice`) and `Acceptance criteria per slice` in `AGENTS.md` Limits; split one that doesn't.
+   - each slice stays within the target (`Core lines per slice`) and `Acceptance criteria per slice` in `AGENTS.md` Limits; split one that doesn't. The estimate includes tests, because `pnpm slice:size` counts them: expect the tests to be as long as the source or longer.
 8. Write **Open questions**, each with a default that applies if nobody answers, and under each the options table from `docs/evidence.md`. Write **Dependencies**. From an agreed brief, copy its decisions under **Decisions**, turn each of its assumptions into an open question with its default, and link the brief under **Dependencies**.
 9. Add a row to the index in `docs/specs/README.md` with status `draft`, in slug order, on one line with single spaces around cells and no padding.
 10. Run `pnpm format`, then `pnpm check`. The spec index test fails if the row and the file disagree, or the row is out of slug order or padded; the slice check fails on a bad Slices table.

@@ -46,3 +46,5 @@ Since: 2026-12-25
 | #133        | adapted | #63  | Follow-up to #130. Stricter than the template: a stray backtick in a tag hides no second line.           |
 | #134        | skipped |      | Slice 2 of `harness-eval`, part 1: same reason as #131.                                                  |
 | #135        | adapted | #64  | Follow-up to #133. Replaces our own tag fix from #63; script as in the template. Own handoff note.       |
+| #136        | skipped |      | Slice 2 of `harness-eval`, part 2: same reason as #131.                                                  |
+| #138        | adapted |      | Rules only: retro, prompt, README and handoff notes left out. `retro-collect-week` comes once built.     |
