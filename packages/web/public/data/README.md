@@ -2,7 +2,7 @@
 
 ## Utah
 
-The files here. Longitude -114.1 to -109.0, latitude 36.95 to 42.05.
+The files here, but for the folders. Longitude -114.1 to -109.0, latitude 36.95 to 42.05.
 
 - `journey.json`: **made-up** travel along real roads, never a real export. Times are milliseconds. It has stays, listed as `stops`, and one flight.
 - `landmarks.json`: one point each for well-known peaks, parks and sights (`name`, `kind`), from the same Overture release.
@@ -23,6 +23,8 @@ All eight files are generated. Make them again with `uv run packages/web/fetch/j
 
 ## World
 
-`world/world.pmtiles`: the whole world as one file of vector tiles, at most 10 MB, from [Natural Earth](https://www.naturalearthdata.com) v5.1.2 (public domain). Layers `ground`, `borders`, `water`, `areas`, `roads` and `towns`, with detail for zoom 6. The page at `?region=world` downloads all of it, and until it has its own journey plays Utah's.
+`world/world.pmtiles`: the whole world as one file of vector tiles, at most 10 MB, from [Natural Earth](https://www.naturalearthdata.com) v5.1.2 (public domain). Layers `ground`, `borders`, `water`, `areas`, `roads` and `towns`, with detail for zoom 6. The front page downloads all of it.
 
-It is generated. Make it again with `uv run packages/web/fetch/world.py`.
+`world/journey.json`: **made-up** travel along Natural Earth's roads, never a real export: a drive on each of six continents, with a flight between them.
+
+Both are generated. Make them again with `uv run packages/web/fetch/world.py` and `uv run packages/web/fetch/world_journey.py`.

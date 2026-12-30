@@ -1,10 +1,9 @@
 import { createServer } from "node:http";
 import type { BrowserContext, Locator, Page } from "playwright-core";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { REGIONS } from "../src/domain/regions.js";
 import { openSite } from "./browser.js";
 import { android, ELSEWHERE, HOME_JAPAN, HOME_UTAH, path } from "./made-up-timeline.js";
-import { CREDITS, mapBox, type Handle } from "./page.js";
+import { CREDITS, type Handle } from "./page.js";
 
 const ISSUES = "https://github.com/sam-bush-projects/travel-map/issues";
 const maps = [
@@ -47,19 +46,24 @@ const refusals = [
   },
   { id: "no-travel", text: JSON.stringify({ note: MARKER }), says: /^This file has no travel/ },
   {
+    id: "no-travel",
+    text: withMarker({ lon: 0, lat: 87 }), // north of all that any map draws
+    says: /^Your file has no travel that the maps can show\./,
+  },
+  {
     id: "other-places",
     text: withMarker(ELSEWHERE),
-    says: /^Your file has no travel on either map/,
+    says: /^Your file has no travel on the Utah map, but has some on the world map\./,
   },
   {
     id: "other-places",
     text: withMarker(HOME_JAPAN),
-    says: /^Your file has no travel on the Utah map/,
+    says: /^Your file has no travel on the Utah map, but has some on the world map\b/,
   },
   {
     id: "other-places",
     text: withMarker(HOME_UTAH),
-    says: /^Your file has no travel on the Japan map/,
+    says: /^Your file has no travel on the Japan map, but has some on the world map\b/,
     query: "?region=japan",
   },
   // The browser can't read this one: see the test.
@@ -234,35 +238,6 @@ describe("public-launch", () => {
     await dialog.getByRole("button", { name: "Close", exact: true }).click();
     await stillReplaying();
     await context.close();
-  });
-
-  it.each([
-    [360, 640],
-    [1280, 720],
-  ])("AC-6: at %i px wide, the map page says which maps there are", async (width, height) => {
-    const names = REGIONS.map((region) => region.name).join(" and ");
-    const sentence = `Only travel in ${names} can be shown.`;
-    for (const { query } of maps) {
-      const page = await site.browser.newPage({ viewport: { width, height } });
-      await page.goto(`${site.url}${query}`);
-      // Enabled once the map has loaded, with no file chosen.
-      const button = page.getByRole("button", { name: "Use my Timeline", exact: true });
-      await button.click({ trial: true, timeout: 30_000 });
-      const panel = (await page.locator("#import").innerText()).replace(/\s+/g, " ");
-      expect(panel).toContain(sentence);
-      const box = (await page.getByText(sentence).boundingBox())!;
-      expect(box.y + box.height, "on the screen").toBeLessThanOrEqual(height);
-      expect((await mapBox(page)).height).toBeGreaterThanOrEqual(height / 2);
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
-      await page.close();
-    }
-    // The world map shows travel anywhere, so its page doesn't say it.
-    const world = await site.browser.newPage({ viewport: { width, height } });
-    await world.goto(`${site.url}?region=world`);
-    const button = world.getByRole("button", { name: "Use my Timeline", exact: true });
-    await button.click({ trial: true, timeout: 30_000 });
-    expect(await world.locator("#import").innerText()).not.toContain("Only travel in");
-    await world.close();
   });
 
   it.each([360, 1280])(

@@ -6,7 +6,7 @@
 
 ## Status
 
-- **Exists:** `packages/web`, dark maps of Utah and Japan, that clear as a made-up path, or a visitor's Timeline file, replays, published after each merge. Harness with guardrails, from `sam-bush-projects/ai-bootstrap`.
+- **Exists:** `packages/web`, dark world, Utah and Japan maps that clear as a made-up path, or a visitor's Timeline file, replays, published after each merge. Harness with guardrails, from `sam-bush-projects/ai-bootstrap`.
 - **Planned:** the product, one approved spec at a time (`docs/specs/README.md`).
 
 ## Commands

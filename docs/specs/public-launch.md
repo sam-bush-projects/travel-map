@@ -51,7 +51,7 @@ The site works, but only in private previews. Nobody else can open it. A strange
 - **AC-3:** Given the built site at 360 px and 1280 px wide with JavaScript off, when a visitor opens the privacy page, then it says each thing listed under Behaviour, sets no cookie, and never scrolls sideways. — `packages/web/test/public-launch.e2e.test.ts`
 - **AC-4:** Given a visitor whose own travel is on the map, when they open the privacy page or the guide, then it opens in a new tab and their replay is still there. — `packages/web/test/public-launch.e2e.test.ts`
 - **AC-5 (live procedure):** Given the merged site, when a human runs `curl -sI https://<address>/`, then the output shows `HTTP/2 200` and `content-security-policy`, and no `set-cookie`, `nel` or `report-to`. When the owner opens the address on a phone, turns on airplane mode and chooses their file, then it replays. The owner never sends the file. — results recorded below after merge.
-- **AC-6:** Given the built site at 360 px and 1280 px wide, when the map page opens, then it says that only travel in Utah and Japan can be shown, the map keeps half the height, and nothing scrolls sideways. — `packages/web/test/public-launch.e2e.test.ts`
+- ~~**AC-6:** Given the built site at 360 px and 1280 px wide, when the map page opens, then it says that only travel in Utah and Japan can be shown, the map keeps half the height, and nothing scrolls sideways. — `packages/web/test/public-launch.e2e.test.ts`~~ Replaced by [worldwide-map](worldwide-map.md) AC-11.
 - **AC-7:** Given the built site with JavaScript off, when a visitor opens the guide, then it shows the steps for Android and iPhone, the date they were checked, and help for each kind of refused file. — `packages/web/test/public-launch.e2e.test.ts`
 - **AC-8:** Given an empty export, an older Takeout file, or a file that isn't JSON, when a visitor chooses it, then the refusal links to the guide's help for it, and no message contains text from the file. — `packages/web/test/public-launch.e2e.test.ts`
 - **AC-9 (live procedure):** Given the public guide and an Android phone, when the owner follows its steps, then each step matches the phone and the file replays, or the owner lists what differs. The iPhone steps passed on 2026-12-28 (timeline-import AC-12). — results recorded below after merge.
@@ -61,7 +61,7 @@ The site works, but only in private previews. Nobody else can open it. A strange
 | #   | ACs                          | What ships                                                                                                                             | Est. core lines |
 | --- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | --------------- |
 | 1   | AC-1, AC-2, AC-3, AC-4, AC-5 | Walking skeleton: the site online with its headers and privacy page. They stay together so that the site is never public without them. | 380             |
-| 2   | AC-6, AC-7, AC-8, AC-9       | The export guide, and clear words about which maps there are.                                                                          | 320             |
+| 2   | AC-7, AC-8, AC-9             | The export guide, and clear words about which maps there are.                                                                          | 320             |
 
 AC-4 covers the privacy page in slice 1. Slice 2 adds the guide to the same test.
 
@@ -100,6 +100,7 @@ Product-owner decisions, dated.
 - 2026-12-29: Sam chose the public launch as the next piece, knowing that visitors can replay only Utah and Japan travel.
 - 2026-12-30: spec approved by Sam as written, at `travel-map.samuelbush.me`, with the default answers to the other questions: Cloudflare's static files, and a GitHub workflow that publishes after each merge.
 - 2026-12-30: Web Analytics stays on for the zone, because chin-up counts its visits with it. Claude's correction, told to Sam in the project thread. The aim is unchanged: `_headers` keeps the script out of our pages.
+- 2026-12-30 (the building session, not Sam): AC-6 is struck through and out of slice 2. It follows the approved [worldwide-map](worldwide-map.md) spec, which replaces it: the front page is the world map, so no page says that only Utah and Japan can be shown.
 
 ## Dependencies
 

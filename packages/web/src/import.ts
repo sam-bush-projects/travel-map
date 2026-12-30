@@ -58,12 +58,12 @@ export function fileChooser(
     if (!days) {
       const elsewhere = REGIONS.filter((r) => r !== region && travelIn(found.journey, r).days);
       const names = elsewhere.map((r) => `the ${r.name} map`).join(" and ");
-      const why = region.map
-        ? "Your file has no travel that the world map can show."
-        : names
-          ? `Your file has no travel on the ${region.name} map, but has some on ${names}. Choose it again there.`
-          : `Your file has no travel on either map: ${REGIONS.map((r) => r.name).join(" or ")}.`;
-      return refuse(why, region.map ? "no-travel" : "other-places");
+      return names
+        ? refuse(
+            `Your file has no travel on the ${region.name} map, but has some on ${names}. Choose it again there.`,
+            "other-places",
+          )
+        : refuse("Your file has no travel that the maps can show.", "no-travel");
     }
     const paced = chosen(journey);
     const trips = `${paced?.trips} ${paced?.trips === 1 ? "trip" : "trips"}`;
