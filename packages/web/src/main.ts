@@ -1,6 +1,7 @@
 import { Map, setWorkerUrl, type MapOptions } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import workerFile from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
+import { keepAwake } from "./awake.js";
 import { replayControls } from "./controls.js";
 import { camera, fitted } from "./domain/camera.js";
 import { parseJourney } from "./domain/journey.js";
@@ -98,6 +99,8 @@ async function load() {
 const steps = document.querySelector<HTMLDialogElement>("#steps")!;
 document.querySelector("#how")!.addEventListener("click", () => steps.showModal());
 steps.querySelector("button")!.addEventListener("click", () => steps.close());
+// Before anything is awaited too: a tap while the page loads counts for the screen's lock.
+const awake = keepAwake();
 
 // Asked for with the journey, but the map doesn't wait for it.
 const landmarks = region.files.includes("landmarks") ? loadLandmarks() : Promise.resolve([]);
@@ -147,6 +150,7 @@ player = replayControls(
     map.triggerRepaint();
   },
   follow.resume,
+  awake,
 );
 const replay = { position: positionAt(timeline, player.second()) };
 Object.assign(globalThis, { travelMap: { map, replay } });

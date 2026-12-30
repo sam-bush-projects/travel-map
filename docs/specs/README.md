@@ -86,6 +86,7 @@ Too small:
 | [pre-push-review](pre-push-review.md) | harness | root, harness | implemented |
 | [public-launch](public-launch.md) | product | web, harness | approved (AC-5, AC-9 pending after merge) |
 | [refactor-step](refactor-step.md) | harness | root, harness | implemented |
+| [replay-awake](replay-awake.md) | product | web | approved (AC-5 pending after merge) |
 | [replay-prototype](replay-prototype.md) | product | web | implemented |
 | [replay-zoom](replay-zoom.md) | product | web | implemented |
 | [retro-collect-accuracy](retro-collect-accuracy.md) | harness | root, harness | implemented |
@@ -101,3 +102,4 @@ Too small:
 | [timeline-import](timeline-import.md) | product | web | implemented |
 | [usage-handoff](usage-handoff.md) | harness | root, harness | approved (AC-6 pending after merge) |
 | [vertical-slices](vertical-slices.md) | harness | root, harness | implemented (AC-12 failed: slice 1 over budget) |
+| [worldwide-map](worldwide-map.md) | product | web | approved (AC-13 pending after merge) |
