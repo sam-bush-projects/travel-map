@@ -292,8 +292,9 @@ function reviewRounds(body) {
   );
   const verdict = /^[ \t]*(?:[-*+] +)?Reviewer \(in session\):[ \t]*(.*)/m.exec(text)?.[1] ?? "";
   if (/^not run\b/.test(verdict)) return "0";
-  const rounds = [...verdict.matchAll(/\bround (\d+)|\b(\d+) rounds?\b/g)].map((match) =>
-    Number(match[1] ?? match[2]),
+  // Only `1` counts before the singular, and not in `slice 1 round 2`, where `round 2` counts.
+  const rounds = [...verdict.matchAll(/\bround (\d+)|\b(\d+) rounds\b|\b(1) round\b(?! \d)/g)].map(
+    (match) => Number(match[1] ?? match[2] ?? match[3]),
   );
   return rounds.length > 0 ? String(Math.max(...rounds)) : "?";
 }

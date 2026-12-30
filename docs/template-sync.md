@@ -54,4 +54,5 @@ Since: 2026-12-25
 | #146        | adapted | #107 | Counts `1 round` and reads past double backticks. Code, fixture and tests unchanged; own dated approval. |
 | #147        | adapted | #100 | Newline rule only: `docs/setup.md` already has the Node 26 fix. The template's handoff note is left out. |
 | #148        | adapted | #105 | Slice 4 of `cross-pr-conflicts`. Workflow, test and script unchanged; own cancelled count and handoff.   |
-| #149        | adapted |      | Handoff edit before the review in `open-pr`. Skill and tests unchanged. Bootstrap prompt left out.       |
+| #149        | adapted | #109 | Handoff edit before the review in `open-pr`. Skill and tests unchanged. Bootstrap prompt left out.       |
+| #150        | adapted |      | Follow-up to #146. Script, fixture and tests unchanged; no handoff note, since the spec is finished.     |
