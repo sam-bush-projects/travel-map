@@ -64,6 +64,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/learning-loop.md` → `test/retro.test.ts`, `test/retro-collect.test.ts` (also proves vertical-slices AC-10), `test/retro-collect.e2e.test.ts` (script: `scripts/retro-collect.mjs`)
 - `docs/specs/agent-commits.md` → `test/retro-collect.test.ts`, `test/skills.test.ts`
 - `docs/specs/retro-collect-accuracy.md` → `test/retro-collect.test.ts` (script: `scripts/retro-collect.mjs`)
+- `docs/specs/retro-collect-week.md` → `test/retro-collect.test.ts`, `test/retro.test.ts` (script: `scripts/retro-collect.mjs`; workflow: `.github/workflows/retro.yml`; skill: `retro`)
 - `docs/specs/setup-check.md` → `test/setup-check.test.ts` (script: `scripts/setup-check.mjs`)
 - `docs/specs/vertical-slices.md` → `test/vertical-slices.test.ts`, `test/slice-size.test.ts`, `test/golden-slice.test.ts` (checker: `src/specs.ts`; scripts: `scripts/slice-size.mjs`, `scripts/core-lines.mjs`)
 - `docs/specs/slice-sizing.md` → `test/slice-size.test.ts`, `test/slice-sizing.test.ts` (scripts: `scripts/slice-size.mjs`, `scripts/core-lines.mjs`)

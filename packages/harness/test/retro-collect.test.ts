@@ -309,3 +309,47 @@ describe("commit-conventions", () => {
     expect(result.stdout, detail(result)).toContain("2 flagged.");
   });
 });
+
+describe("retro-collect-week", () => {
+  const input = (name: string) => ["--input", fixture(name)];
+  const week = ["--since", SINCE, "--until", "2026-12-13"];
+
+  it("AC-1: --until keeps the PRs merged up to the end of that UTC date, in the rows, totals and heading", () => {
+    const result = collect([...week, ...input("until.json")]);
+    expect(result.status, detail(result)).toBe(0);
+    expect(result.stdout).toMatch(/^## Retro data: 2026-12-07 to 2026-12-13$/m);
+    expect(table(result.stdout).rows.map((r) => r.PR)).toEqual(["#501"]);
+    expect(result.stdout).toContain(
+      "Totals: 1 PRs, 1 agent commits, 0 human commits, 1 CI runs, 0 red runs, 0 bot comments, 0 flagged.",
+    );
+    const open = collectOk("until.json");
+    expect(table(open.stdout).rows.map((r) => r.PR)).toEqual(["#501", "#502"]);
+  });
+
+  it("AC-1: no PR in the range prints `No PRs merged from <since> to <until>.` and exits 0", () => {
+    const result = collect([...week, ...input("empty-week.json")]);
+    expect(result.status, detail(result)).toBe(0);
+    expect(result.stdout).toContain("No PRs merged from 2026-12-07 to 2026-12-13.");
+    expect(table(result.stdout).rows).toHaveLength(0);
+  });
+
+  it("AC-1: an --until equal to --since keeps that one day", () => {
+    const args = ["--since", "2026-12-13", "--until", "2026-12-13", ...input("until.json")];
+    const result = collect(args);
+    expect(result.status, detail(result)).toBe(0);
+    expect(table(result.stdout).rows.map((r) => r.PR)).toEqual(["#501"]);
+  });
+
+  it.each([
+    ["no value, last", [...input("until.json"), "--since", SINCE, "--until"]],
+    ["no value, before a flag", ["--since", SINCE, "--until", ...input("until.json")]],
+    ["not a real date", ["--since", SINCE, "--until", "2026-13-40", ...input("until.json")]],
+    ["before --since", ["--since", SINCE, "--until", "2026-12-06", ...input("until.json")]],
+  ])("AC-2: --until %s exits 1 with one retro-collect: line about it", (_, args) => {
+    const result = collect(args);
+    expectError(result);
+    expect(result.stderr, detail(result)).toContain("--until");
+    // Not the refusal every unknown flag already gets.
+    expect(result.stderr, detail(result)).not.toContain("unknown argument");
+  });
+});
