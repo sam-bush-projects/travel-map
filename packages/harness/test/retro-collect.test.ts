@@ -352,4 +352,21 @@ describe("retro-collect-week", () => {
     // Not the refusal every unknown flag already gets.
     expect(result.stderr, detail(result)).not.toContain("unknown argument");
   });
+
+  it.each([
+    [601, "a comment mark in inline code above `pass, round 2 of 2`", "2"],
+    [602, "`pass, 3 rounds` in a CRLF body", "3"],
+    [603, "`no blocking findings in round 1 or round 2`", "2"],
+    [604, "`3 rounds, the finding from round 1 is fixed`", "3"],
+    [605, "`not run: only Markdown` with no bullet", "0"],
+    [606, "`not run` on a line with a round number", "0"],
+    [607, "a sentence that only mentions the line", "?"],
+    [608, "a real comment around the line", "?"],
+    [609, "no reviewer line", "?"],
+    [610, "a higher round before a lower one", "2"],
+    [611, "`pass, round 2 of 2` with `not run` later on the line", "2"],
+  ])("AC-4: #%i, %s, shows %s review rounds", (pr, _, rounds) => {
+    const result = collectOk("review-rounds.json");
+    expect(row(result.stdout, pr)?.["Review rounds"], detail(result)).toBe(rounds);
+  });
 });
