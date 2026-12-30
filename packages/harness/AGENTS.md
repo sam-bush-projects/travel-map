@@ -87,3 +87,4 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - Every child process that runs git or repo scripts gets `cleanEnv()` from `@ai-bootstrap/test-utils`. Under `git commit`, git exports `GIT_INDEX_FILE` and friends; without the cleanup a temp repo acts on the real one.
 - Fixture files in drills must already be Prettier-formatted, or the format step fails before the step under test.
 - The drills' `tmp-x` package has no `node_modules`, so its `vitest.config.ts` loads the guard by relative path (`../test-utils/src/network-guard.ts`).
+- `fetchData()` in `scripts/retro-collect.mjs` has no offline test, because the tests use `--input`. After changing it, run `pnpm retro:collect` for one week where `gh` is signed in. That takes a few minutes, so run it in the background.
