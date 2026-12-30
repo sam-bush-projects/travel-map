@@ -65,13 +65,24 @@
       #import .refused {
         display: block;
         margin-bottom: 4px;
-        padding: 8px 12px;
+        padding: 6px 12px;
         border-radius: 8px;
         background: #ffa93d;
         color: #080b18;
         font-size: 16px;
       }
       #import .refused + br {
+        display: none;
+      }
+      #import .refused a {
+        margin-left: -8px; /* in line with the words when it starts a row */
+        color: #080b18;
+      }
+      #import .refused a:focus-visible {
+        outline-color: #080b18;
+      }
+      /* For before a file is chosen: a refusal needs the room. */
+      #import .refused ~ .regions {
         display: none;
       }
       #controls {
@@ -121,7 +132,8 @@
       }
       #controls :focus-visible,
       #import :focus-visible,
-      #steps button:focus-visible {
+      #steps button:focus-visible,
+      #steps a:focus-visible {
         outline: 2px solid #fff5e0;
         outline-offset: 2px;
       }
@@ -149,6 +161,11 @@
         font:
           16px/1.5 system-ui,
           sans-serif;
+      }
+      #steps a {
+        display: inline-block;
+        padding: 10px 0;
+        color: #ffa93d;
       }
       #steps::backdrop {
         background: rgb(8 11 24 / 0.7);
@@ -205,6 +222,7 @@
     <div id="import">
       <p>
         <span role="status">This journey is made up.</span><br />
+        <span class="regions">Only travel in Utah and Japan can be shown.</span>
         Your file stays on this device. Reloading or changing map forgets it.
         <a href="./privacy.html" target="_blank">Privacy</a>
       </p>
@@ -236,6 +254,7 @@
         <li>Tap Save to Files. The file is called location-history.json.</li>
       </ol>
       <p>Then close this and tap "Use my Timeline".</p>
+      <p><a href="./guide.html" target="_blank">Full guide</a></p>
       <button type="button">Close</button>
     </dialog>
     <fieldset id="controls" disabled>

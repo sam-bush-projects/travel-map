@@ -24,6 +24,14 @@ Reviewed 2026-12-30 by the main session. W is `packages/web/`. Tests: `W/test/pu
 - **AC-7:** `W/public/guide.html`, with an `id` for each kind of refusal.
 - **AC-8:** `timeline-file.ts` gives each refusal a fixed help id; `import.ts` adds the link with DOM calls, never `innerHTML`. Follow each link in the test.
 - **AC-4:** add the guide to the same test. The dialog keeps exactly two lists.
+- **Contract, added 2026-12-30** (so that tests and source agree):
+  - Help ids in `guide.html`, each on a heading with its help under it: `not-json`, `takeout`, `empty`, `no-travel` (nothing in it can be read), `unopened` and `other-places` (travel, but on neither map or only on the other one).
+  - Every refusal of a file ends with a link in the status box, `./guide.html#<help id>`, `target="_blank"`, named "Help with this file". The refusal's own words stay as they are. A host never sees the part after `#`, so it can't learn which refusal it was.
+  - In the export steps, a link named "Full guide" to `./guide.html`, in a new tab.
+  - The panel says "Only travel in Utah and Japan can be shown." on both maps, before a file is chosen. worldwide-map slice 5 replaces it.
+  - The guide's date and phones: iPhone, 28 December 2026 (Sam). Android: Sam checks it before merge; until then the page holds the build date, and the PR waits for Sam.
+  - The guide also covers: Timeline must have been on, deleted travel can't be exported, finding the file again (Downloads on Android, the Files app on iPhone), and moving it to a computer without a public link (a cable, or a direct phone-to-computer transfer).
+  - `/guide` gets its `no-transform` rule in `_headers`, which makes this a security-reviewed change.
 
 **Answers**
 
@@ -33,17 +41,17 @@ Reviewed 2026-12-30 by the main session. W is `packages/web/`. Tests: `W/test/pu
 
 ## Slices
 
-| #   | State       | Branch                         | PR  |
-| --- | ----------- | ------------------------------ | --- |
-| 1   | merged      | `claude/project-thread-07qkb9` | #88 |
-| 2   | not started |                                |     |
+| #   | State     | Branch                         | PR       |
+| --- | --------- | ------------------------------ | -------- |
+| 1   | merged    | `claude/project-thread-07qkb9` | #88, #94 |
+| 2   | in review | `claude/project-thread-nm0owm` |          |
 
 ## Next session
 
-Start line: `Build slice 2 of docs/specs/public-launch.md`, in a new session from latest main.
+Start line: `Close docs/specs/public-launch.md`, in a new session from latest main, after slice 2 merges.
 
-Now: slice 1 is merged and online. Branch `claude/project-thread-07qkb9` stops Cloudflare adding its scripts to the pages (AC-5), nothing uncommitted. Next action: after it publishes, run the AC-5 row's `curl` in `docs/setup.md`, record it in the spec, and have Sam confirm that the `production` environment allows only `main` (its row there).
+Now: slice 2 is in review on `claude/project-thread-nm0owm`, nothing uncommitted. Next action: before it merges, Sam tries the Android steps on their phone (AC-9), and the date in `guide.html` is made true. Then record AC-9 in the spec and `docs/setup.md`. After the merge, check that the live `/guide` has no Cloudflare scripts, mark slice 2 merged, set the spec to `implemented`, and delete this file. Open follow-up: Sam confirms that the `production` environment allows only `main` (its row in `docs/setup.md`).
 
 Read: the spec and this plan.
 
-Lessons: files in `W/public/` need no Vite change. Every new page needs its own rule in `W/public/_headers` (`/guide`), or the harness test fails. Run the browser suite in parts: it takes several minutes.
+Lessons: files in `W/public/` need no Vite change. Every new page needs its own rule in `W/public/_headers`, or the harness test fails. Run the browser suite in parts: it takes several minutes. At 360 x 640 an empty export's refusal leaves the map about 6 px above its limit.

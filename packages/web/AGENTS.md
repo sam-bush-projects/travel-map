@@ -26,7 +26,7 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 | `index.html`      | The page's frame, styles, export steps and the link to the other region (`main.ts` turns it round on Japan).                          |
 | `public/data/`    | Each region's journey and map data, generated (its `README.md`).                                                                      |
 | `fetch/`          | Scripts run by hand to download region data. A sensitive path.                                                                        |
-| `public/`         | Copied to the site as is: `privacy.html`, `pages.css` and `_headers`, a sensitive path.                                               |
+| `public/`         | Copied to the site as is: `privacy.html`, `guide.html` (the export guide), `pages.css` and `_headers`, a sensitive path.              |
 | `wrangler.json`   | Publishes `dist/` to Cloudflare (`.github/workflows/publish.yml`). A sensitive path.                                                  |
 
 ## Gotchas
@@ -53,6 +53,7 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - Overture gives Takamatsu, Marugame and Sakaide the same population, so the last two names are drawn too large. The data is left as it is.
 - A chosen file must cause no request. The button waits for the map and the landmarks. Never add a Worker file or a dynamic `import()`: each is a request.
 - Errors from `readTimeline()` are fixed words. Never show or log an error that could quote the file.
+- Each refusal has a help id, a heading in `public/guide.html`. The guide's export steps repeat those in `index.html`, with the date they were checked. Change both.
 - A failure while putting a file's travel on the map goes to `show()`, never to the file's words. `show()` turns the file button off for good.
 - MapLibre keeps a custom layer whose `onAdd` threw, so the overlay's other methods do nothing until its setup has finished.
 - After work that holds the page up, call `restartClock()`. Chrome may stamp the next frame with a time from before the work ended.
