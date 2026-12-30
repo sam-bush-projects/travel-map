@@ -1,5 +1,5 @@
 ---
-status: approved # draft | approved | implemented | superseded
+status: implemented # draft | approved | implemented | superseded
 phase: product
 packages: [web]
 evidence-date: 2026-12-30
@@ -106,4 +106,7 @@ Product-owner decisions, dated.
 
 ## Live procedure results
 
-Filled in after merge.
+- **AC-13:** done 2026-12-30 (Sam's local date), after [PR 116](https://github.com/sam-bush-projects/travel-map/pull/116) was published. Pass.
+  - Sam was asked to open the live front page with `?fps=1` on their phone, turn on airplane mode, choose their file, and say whether all their travel replays and what the counter reads. Sam: "yes it replays and counter says 60" (goal: 30 or more).
+  - Before it, in Chrome with a phone-sized window, offline, a made-up file replayed on the live front page. No request left after the file was chosen.
+- **Dates abroad** (not a criterion): right in the owner's own file. Sam, 2026-12-30: "dates are okay too".

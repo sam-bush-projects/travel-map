@@ -42,7 +42,7 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - The overlay draws the clearing in screen space in every frame, into a texture made smaller as the clearing gets wider on screen. It stores a straight ramp, not the curve: only a ramp survives being enlarged. Each pixel takes the km at its own latitude.
 - On the world map the clearing is never under `LEAST_CLEAR_PX` to each side, so zoomed far out it is wider than `clearnessAt()` says.
 - On the world map `setTransformConstrain()` replaces all of MapLibre's limits, so that a phone can zoom out to the whole world. It keeps the view inside the world north and south, or the world inside the view. It reads the zoom limits when called: `follow.ts` moves the least one. It brings a centre past 180° back round.
-- A journey's longitudes may be up to 540: `unrolled()` (`domain/unroll.ts`) cuts the world at the travel's widest gap, so that travel across the date line is in one piece. Compare places with `kmBetween()`, or take the copy of a place nearest the map's middle.
+- A journey's longitudes may be up to 540: `unrolled()` (`domain/unroll.ts`) cuts the world at the travel's widest gap, so that travel across the date line is in one piece. `camera()` and `fitted()` are right across the line only for a journey that has been through it. Compare places with `kmBetween()`, or take the copy of a place nearest the map's middle.
 - Only the world map repeats sideways. The overlay draws the path once for each copy of the world with the path on screen or near it, and its dark covers the screen.
 - The jump and cut rules are in `legsOf()` in `replay.ts`: clearing, landmarks and the overlay all use it.
 - The world's made-up journey never crosses the date line. One that did would need `unrolled()` in `load()` in `main.ts`.
@@ -60,7 +60,7 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - Overture gives Takamatsu, Marugame and Sakaide the same population, so the last two names are drawn too large. The data is left as it is.
 - The world map is downloaded whole before the file button turns on. Never ask for it in pieces: that would tell the host where a visitor has been.
 - Dates and days are read with `clockOf()`. The world has no `timeZone`: each point has the offset its file wrote. A time with none is read as UTC, not in the browser's zone.
-- An iPhone writes a path in UTC, so `readTimeline()` gives its points the offset of the nearest point in time that has one.
+- An iPhone writes a path in UTC, so `readTimeline()` gives its points the offset of the nearest point in time that has one. The dates are right in the owner's own file. If one is wrong abroad, look at Android's `startTimeTimezoneUtcOffsetMinutes` first.
 - On the world map the view is `tour()`, and the clearing is fitted to the largest of `areasOf()`. Utah and Japan keep `camera()` and one area: their travel can have gaps longer than `AREA_KM`.
 - `tour()` moves between views frozen at the move's start and end, centred on the time the path changes area. For up to half a second each side, the path's head can be out of view.
 - A chosen file must cause no request. The button waits for the map and the landmarks. Never add a Worker file or a dynamic `import()`: each is a request.
@@ -81,3 +81,8 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - The map moves in every frame of a playing replay. A browser test takes hold of it first (`held()`, `wholeRegion()`), and `drawn()` looks right after a `render` event: between frames the map never counts as loaded.
 - MapLibre keeps a name where it last fitted. A test of a name's place hides and shows the icons after it moves the map.
 - Safari gives a wake lock only after one request made during a tap. Keep that request synchronous in `awake.ts`: an `await` before it loses the tap. The tests only model this rule.
+- `pace()` puts a trip's rest at the same second as the next trip's first point. Tell areas apart by the order of the points, never by their seconds.
+- Every leg of the clearing is drawn again in each frame. Eight made-up years came to 3,700 legs, and the owner's phone and file run at 60 fps. If another phone is slow, draw the clearing at 6 to 12 texels, or leave out legs that repeat an earlier one.
+- At 360 x 640, the refusal of an empty export leaves the map only about 6 px above half the height. Longer words in the panel break `timeline-import` AC-6.
+- In browser tests, `site.damage()` serves one file badly (missing, broken off, short or held halfway), and `projected()` finds a place on the world map, where it can be on screen more than once.
+- A cloud machine draws at most two real Chrome pages well at once.

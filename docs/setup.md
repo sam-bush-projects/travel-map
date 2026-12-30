@@ -147,7 +147,7 @@ These rows came with the template. They prove the harness itself, and `sam-bush-
 | public-launch          | AC-9        | The owner's Android phone follows the steps at `/guide`, then the file replays; the owner lists what differs, and `guide.html` gets that date.                                                                                                 | done 2026-12-30 before publishing (Pixel 11 Pro)     |
 | replay-awake           | AC-5        | The published site after merge, and a phone with a 30 second screen timeout and low power mode off (the owner)                                                                                                                                 | done 2026-12-30 (Google Pixel)                       |
 | worldwide-map          | AC-13       | Speed only, early: after slice 2 is published, the owner's phone and own file on the Utah page with `?fps=1`: a median of 30 or more                                                                                                           | done 2026-12-30 (60 fps)                             |
-| worldwide-map          | AC-13       | The full check, after slice 6 is published: the owner opens the front page with `?fps=1` on their phone, turns on airplane mode and chooses their file. All their travel replays, with a median of 30 or more                                  | pending                                              |
+| worldwide-map          | AC-13       | The full check, after slice 6 is published: the owner opens the front page with `?fps=1` on their phone, turns on airplane mode and chooses their file. All their travel replays, with a median of 30 or more                                  | done 2026-12-30 (60 fps)                             |
 | retro-collect-week     | AC-5        | `pnpm retro:collect --since 2026-12-21 --until 2026-12-27` after merge                                                                                                                                                                         | done 2026-12-30                                      |
 
 ## Private preview page
@@ -156,7 +156,7 @@ For trying a change on the owner's phone. Its link is not kept in the repo. The 
 
 Making the preview (an agent, from a copy of `packages/web`, never committed):
 
-1. Hide the links to the other region, the privacy page and the guide: the preview is one page only.
+1. Hide the links to the other maps, the privacy page and the guide: the preview is one page only.
 2. Force `wantsFps` to `true` in `src/controls.ts`.
 3. Build with `base: "./"` and fixed asset names.
 4. Publish `dist/` as a private page.
