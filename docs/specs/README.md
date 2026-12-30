@@ -72,7 +72,7 @@ Too small:
 | [cross-pr-conflicts](cross-pr-conflicts.md) | harness | root, harness | approved (AC-6, AC-8 pending after merge) |
 | [evidence-based-recommendations](evidence-based-recommendations.md) | harness | root, harness | implemented |
 | [fast-feedback](fast-feedback.md) | harness | root, harness | implemented |
-| [grill-me](grill-me.md) | harness | root, harness | approved (AC-5 pending after merge) |
+| [grill-me](grill-me.md) | harness | root, harness | approved (AC-5, AC-9 pending after merge) |
 | [guardrails](guardrails.md) | harness | root, harness | approved (AC-9 step 8, AC-14 pending after merge; AC-14 passed before merge) |
 | [harness-foundation](harness-foundation.md) | harness | root | implemented |
 | [hooks](hooks.md) | harness | root, harness | implemented |
