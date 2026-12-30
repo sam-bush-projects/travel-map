@@ -89,6 +89,7 @@ Product-owner decisions, dated.
 - 2026-12-17: the maintainer asked for sessions spun up only for specific tasks, not long-running, with this template's harness updated to match.
 - 2026-12-26 (`approval-rules`): "the plan is approved once" now means the main session reviews it once; no human approval is needed. A slice that needs something the plan doesn't cover updates the plan, and stops to ask only if that changes the approved spec or breaks a rule. See `docs/specs/approval-rules.md`.
 - 2026-12-27 (`usage-handoff`): Sam chose "Use the updated rules" on a decision card, so a handoff is deleted once its spec is `implemented` or `superseded`; git history keeps it. This replaces "the handoff stays after the spec is implemented" from 2026-12-17. Slice 4 of `docs/specs/usage-handoff.md` adds the check that enforces it. AC-1's test needs this spec's own handoff to exist, so that part of AC-1 and its test must change before this spec becomes `implemented`.
+- 2026-12-30: `open-pr` updates the handoff before the review, not only before the commit, because `review-gate` denies a push of content changed after it. Ported from ai-bootstrap PR 149, where Sam agreed to the fix. No criterion changes.
 
 ## Dependencies
 

@@ -226,7 +226,7 @@ describe("session-per-slice", () => {
     }
   });
 
-  it("AC-5: open-pr updates the handoff before the commit, ends the session at hand-over with the PR link and CI state, and never watches CI", () => {
+  it("AC-5: open-pr updates the handoff before the review and the commit, ends the session at hand-over with the PR link and CI state, and never watches CI", () => {
     const skill = read(".claude/skills/open-pr/SKILL.md");
     expect(skill, "open-pr SKILL.md exists").not.toBe("");
     const steps = numberedSteps(sectionText(skill, "Steps"));
@@ -239,6 +239,19 @@ describe("session-per-slice", () => {
     );
     expect(handoffStep, "a step updates the handoff row and branch").toBeGreaterThanOrEqual(0);
     expect(handoffStep, "the handoff step comes before the commit").toBeLessThan(commit);
+    // A later edit changes the reviewed content, and `review-gate` then denies the push.
+    const text = steps.join("\n");
+    const review = text.indexOf("Run the `reviewer` subagent");
+    expect(review, "a step runs the reviewer").toBeGreaterThan(-1);
+    expect(text.indexOf("the slice's row to `in review`"), "the row is set").toBeGreaterThan(-1);
+    expect(text.lastIndexOf("the slice's row to `in review`"), "before the review").toBeLessThan(
+      review,
+    );
+    const fix = steps.find((s) => s.includes("note the round in the handoff")) ?? "";
+    expect(fix.indexOf("note the round in the handoff"), "a fix round too").toBeGreaterThan(-1);
+    expect(fix.indexOf("note the round in the handoff")).toBeLessThan(
+      fix.indexOf("run a new review round"),
+    );
 
     const handOver = steps.find(
       (s) =>
