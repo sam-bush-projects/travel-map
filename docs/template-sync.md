@@ -47,4 +47,6 @@ Since: 2026-12-25
 | #134        | skipped |      | Slice 2 of `harness-eval`, part 1: same reason as #131.                                                  |
 | #135        | adapted | #64  | Follow-up to #133. Replaces our own tag fix from #63; script as in the template. Own handoff note.       |
 | #136        | skipped |      | Slice 2 of `harness-eval`, part 2: same reason as #131.                                                  |
-| #138        | adapted |      | Rules only: retro, prompt, README and handoff notes left out. `retro-collect-week` comes once built.     |
+| #138        | adapted | #87  | Rules only: retro, prompt, README and handoff notes left out. `retro-collect-week` comes once built.     |
+| #140        | adapted | #91  | Slice 1 of `retro-collect-week`. Its spec came first, in #89. Own AC-5 and handoff; rest as is.          |
+| #141        | adapted |      | Slice 2 of `retro-collect-week`. Script, fixture and tests unchanged; own AC-5 row and handoff.          |

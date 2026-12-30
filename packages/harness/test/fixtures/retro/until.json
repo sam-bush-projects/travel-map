@@ -1,0 +1,68 @@
+{
+  "pulls": [
+    {
+      "number": 501,
+      "title": "Last minute of the week",
+      "body": "",
+      "merged_at": "2026-12-13T23:59:00Z"
+    },
+    {
+      "number": 502,
+      "title": "First minute of the next",
+      "body": "",
+      "merged_at": "2026-12-14T00:00:00Z"
+    }
+  ],
+  "commits": {
+    "501": [
+      {
+        "sha": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "commit": {
+          "message": "Work\n\nCo-Authored-By: Claude <noreply@anthropic.com>"
+        }
+      }
+    ],
+    "502": [
+      {
+        "sha": "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2",
+        "commit": {
+          "message": "Work\n\nCo-Authored-By: Claude <noreply@anthropic.com>"
+        }
+      },
+      {
+        "sha": "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+        "commit": {
+          "message": "Work\n\nCo-Authored-By: Claude <noreply@anthropic.com>"
+        }
+      }
+    ]
+  },
+  "checkRuns": {
+    "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ],
+    "b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2": [
+      {
+        "name": "check",
+        "conclusion": "failure"
+      },
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ],
+    "c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3": [
+      {
+        "name": "check",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "comments": {
+    "501": [],
+    "502": []
+  }
+}

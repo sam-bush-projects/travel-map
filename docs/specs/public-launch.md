@@ -99,12 +99,13 @@ Product-owner decisions, dated.
 - 2026-12-25: a free public website, with everything processed on the visitor's device, no upload and no accounts (from `replay-prototype`).
 - 2026-12-29: Sam chose the public launch as the next piece, knowing that visitors can replay only Utah and Japan travel.
 - 2026-12-30: spec approved by Sam as written, at `travel-map.samuelbush.me`, with the default answers to the other questions: Cloudflare's static files, and a GitHub workflow that publishes after each merge.
+- 2026-12-30: Web Analytics stays on for the zone, because chin-up counts its visits with it. Claude's correction, told to Sam in the project thread. The aim is unchanged: `_headers` keeps the script out of our pages.
 
 ## Dependencies
 
 - [timeline-import](timeline-import.md): reading the file, its messages and the export steps.
 - Sam's steps before slice 1 merges. The pull request adds them to `docs/setup.md`:
-  1. In Cloudflare, make an API token from the "Edit Cloudflare Workers" template, limited to this account and the `samuelbush.me` zone.
+  1. In Cloudflare, make an API token with Workers Scripts edit on the whole account and Workers Routes edit on `samuelbush.me` only. (Corrected 2026-12-30: a token limited to the domain made chin-up's publish fail.)
   2. In a terminal where `gh` is signed in, make an environment that only `main` can use, and store the token there. The last two commands ask for the account ID and the token, so the token is never in a file or a chat:
 
      ```sh
@@ -115,10 +116,15 @@ Product-owner decisions, dated.
      gh secret set CLOUDFLARE_API_TOKEN --env production -R sam-bush-projects/travel-map
      ```
 
-  3. In Cloudflare, turn off Network Error Logging and automatic Web Analytics for the zone, if they are on.
+  3. In Cloudflare, turn off Network Error Logging for the zone, if it is on. (Corrected 2026-12-30: Web Analytics stays on, because chin-up uses it. `_headers` keeps its script out of our pages.)
 
 - Google publishes no full export steps that we could find, so AC-9 checks them on a phone.
 
 ## Live procedure results
 
-Filled in after merge.
+**AC-5**, 2026-12-30, after the first publish:
+
+- `curl -sI https://travel-map.samuelbush.me/` showed `HTTP/2 200` and `content-security-policy`, and no `set-cookie`, `nel` or `report-to`.
+- In Chrome with a phone-sized window, offline, a made-up file replayed on the live Utah and Japan maps. No request left after the file was chosen.
+- Cloudflare added two scripts of its own to the pages: Web Analytics and a bot check. The content security policy blocked both. `no-transform` in `_headers` asks Cloudflare not to add them; check it after the next publish.
+- The owner's phone, in airplane mode: "Works well offline" (Sam).

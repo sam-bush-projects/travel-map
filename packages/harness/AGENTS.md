@@ -64,6 +64,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/learning-loop.md` → `test/retro.test.ts`, `test/retro-collect.test.ts` (also proves vertical-slices AC-10), `test/retro-collect.e2e.test.ts` (script: `scripts/retro-collect.mjs`)
 - `docs/specs/agent-commits.md` → `test/retro-collect.test.ts`, `test/skills.test.ts`
 - `docs/specs/retro-collect-accuracy.md` → `test/retro-collect.test.ts` (script: `scripts/retro-collect.mjs`)
+- `docs/specs/retro-collect-week.md` → `test/retro-collect.test.ts`, `test/retro.test.ts` (script: `scripts/retro-collect.mjs`; workflow: `.github/workflows/retro.yml`; skill: `retro`)
 - `docs/specs/setup-check.md` → `test/setup-check.test.ts` (script: `scripts/setup-check.mjs`)
 - `docs/specs/vertical-slices.md` → `test/vertical-slices.test.ts`, `test/slice-size.test.ts`, `test/golden-slice.test.ts` (checker: `src/specs.ts`; scripts: `scripts/slice-size.mjs`, `scripts/core-lines.mjs`)
 - `docs/specs/slice-sizing.md` → `test/slice-size.test.ts`, `test/slice-sizing.test.ts` (scripts: `scripts/slice-size.mjs`, `scripts/core-lines.mjs`)
@@ -74,7 +75,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/context-budget.md` → `test/context-budget.test.ts` (checkers: `src/context-budget.ts`, `src/guardrails.ts`)
 - `docs/specs/commit-conventions.md` → `test/commit-subject.test.ts`, `test/skills.test.ts`, `test/retro-collect.test.ts`, `test/pr-title-workflow.test.ts` (script: `scripts/commit-subject.mjs`; hook: `commit-msg` in `package.json`; skill: `open-pr`; workflow: `.github/workflows/pr-title.yml`)
 - `docs/specs/usage-handoff.md` → `test/usage-watch.test.ts`, `test/handoffs.test.ts`, `test/handoffs-cli.test.ts`, `test/skills.test.ts` (checker: `src/handoffs.ts`; script: `scripts/handoffs.mjs`; hooks: `usage-watch`, `statusline`; skill: `resume`)
-- `docs/specs/public-launch.md` → `test/public-launch.test.ts` (workflow: `.github/workflows/publish.yml`; file: `packages/web/wrangler.json`)
+- `docs/specs/public-launch.md` → `test/public-launch.test.ts` (workflow: `.github/workflows/publish.yml`; file: `packages/web/wrangler.json`, `packages/web/public/_headers`)
 - `docs/specs/test-pyramid.md` → `test/testing-doc.test.ts`, `test/test-config.test.ts`, `test/ci.test.ts`
 - `docs/specs/evidence-based-recommendations.md` → `test/evidence.test.ts` (checker: `src/specs.ts`; files: `docs/evidence.md`, `docs/retros/_template.md`; skills: `write-spec`, `implement-spec`, `retro`; agents: `planner`, `reviewer`)
 
