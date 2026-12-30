@@ -279,13 +279,19 @@ function mergedIn(pr, { since, until }) {
 }
 
 /**
- * The review round from the PR body's `Reviewer (in session): … round N` line, or `?`.
- * HTML comments are stripped first, so the template's placeholder does not count.
+ * The review rounds from the PR body's `Reviewer (in session):` line: `0` for `not run`, else the
+ * highest of `round <n>` and `<n> rounds`, or `?`. HTML comments are stripped first, so the
+ * template's placeholder does not count; a comment mark in inline code is text.
  * @param {string | null | undefined} body
  */
 function reviewRounds(body) {
-  const text = (body ?? "").replace(/<!--[\s\S]*?-->/g, "");
-  return /Reviewer \(in session\):.*\bround (\d+)/.exec(text)?.[1] ?? "?";
+  const text = (body ?? "").replace(/(`[^`\r\n]*`)|<!--[\s\S]*?-->/g, (_, code) => code ?? "");
+  const verdict = /^[ \t]*(?:[-*+] +)?Reviewer \(in session\):[ \t]*(.*)/m.exec(text)?.[1] ?? "";
+  if (/^not run\b/.test(verdict)) return "0";
+  const rounds = [...verdict.matchAll(/\bround (\d+)|\b(\d+) rounds\b/g)].map((match) =>
+    Number(match[1] ?? match[2]),
+  );
+  return rounds.length > 0 ? String(Math.max(...rounds)) : "?";
 }
 
 /**

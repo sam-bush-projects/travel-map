@@ -140,6 +140,7 @@ These rows came with the template. They prove the harness itself, and `sam-bush-
 | usage-handoff          | AC-6        | Trusted local Pro or Max session, after merge; `check` fails at 1: restore   | pending                                             |
 | timeline-import        | AC-12       | The owner's phone and the private preview, after merge                       | done 2026-12-28 (iPhone, 59 fps)                    |
 | public-launch          | AC-5        | The merged site, the rows under Publishing the site, and the owner's phone   | pending                                             |
+| retro-collect-week     | AC-5        | `pnpm retro:collect --since 2026-12-21 --until 2026-12-27` after merge       | pending                                             |
 
 ## Private preview page
 
