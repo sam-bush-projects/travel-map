@@ -365,6 +365,8 @@ describe("retro-collect-week", () => {
     [609, "no reviewer line", "?"],
     [610, "a higher round before a lower one", "2"],
     [611, "`pass, round 2 of 2` with `not run` later on the line", "2"],
+    [612, "`pass, 1 round`", "1"],
+    [613, "a comment mark in double backticks above `pass, round 2 of 2`", "2"],
   ])("AC-4: #%i, %s, shows %s review rounds", (pr, _, rounds) => {
     const result = collectOk("review-rounds.json");
     expect(row(result.stdout, pr)?.["Review rounds"], detail(result)).toBe(rounds);
