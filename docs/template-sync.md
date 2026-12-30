@@ -55,4 +55,5 @@ Since: 2026-12-25
 | #147        | adapted | #100 | Newline rule only: `docs/setup.md` already has the Node 26 fix. The template's handoff note is left out. |
 | #148        | adapted | #105 | Slice 4 of `cross-pr-conflicts`. Workflow, test and script unchanged; own cancelled count and handoff.   |
 | #149        | adapted | #109 | Handoff edit before the review in `open-pr`. Skill and tests unchanged. Bootstrap prompt left out.       |
-| #150        | adapted |      | Follow-up to #146. Script, fixture and tests unchanged; no handoff note, since the spec is finished.     |
+| #150        | adapted | #111 | Follow-up to #146. Script, fixture and tests unchanged; no handoff note, since the spec is finished.     |
+| #152        | adapted |      | Slice 2 of `grill-me`. Skills and tests unchanged; own counts and handoff. Prompt version left at 2.5.   |

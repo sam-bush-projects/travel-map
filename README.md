@@ -14,7 +14,7 @@ Status: an early prototype in `packages/web`, published at [travel-map.samuelbus
 
 1. Install and check: `pnpm install`, then `pnpm check`.
 2. Do the human setup in [`docs/setup.md`](docs/setup.md) **before** the first feature. Verify each row and set its state.
-3. Start your first feature with the `write-spec` skill. If the idea is still rough, run the `grill-me` skill first to agree a brief.
+3. Start your first feature by describing it. A new idea starts with the `grill-me` interview, unless you say skip, and `write-spec` then drafts the spec from the agreed brief.
 4. When a feature adds a sensitive folder, such as one that reads location files, add its path to `.github/security-paths.txt`. A change to a listed path needs a security review before the push.
 
 ## Keep it improving

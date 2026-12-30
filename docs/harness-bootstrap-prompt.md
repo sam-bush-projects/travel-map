@@ -180,8 +180,8 @@ Build them roughly in this order. Each layer below lists its **purpose**, **what
 
 **Build:**
 - One skill per repeatable task, each with a `description` that says when to use it. Good first skills:
-  - `grill-me`: an interview in rounds, each question with a recommended answer, ending in a one-page brief the human agrees to. It is optional, and a brief is not an approved spec.
-  - `write-spec`: a draft spec from the template, starting from an agreed brief when there is one; a human approves it.
+  - `grill-me`: an interview in rounds, each question with a recommended answer, ending in a one-page brief the human agrees to. A new idea starts with it, unless the human says skip. A brief is not an approved spec.
+  - `write-spec`: a draft spec from the template, starting from an agreed brief when there is one. For a new idea with no brief, it runs `grill-me` before it writes the spec. A human approves the spec.
   - `open-pr`:
     1. Run the check and the in-session reviewer (spec path and base ref only); fix blocking findings. Fix should-fix findings too, or list each one left under the PR's Risks with a reason.
     2. Add any new human step to the setup ledger.

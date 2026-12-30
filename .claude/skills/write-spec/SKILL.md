@@ -20,7 +20,13 @@ Every change starts as a spec. You draft it; a human approves it. Nothing is bui
 
 ## Steps
 
-1. Check that no spec already covers the request: read the index in `docs/specs/README.md`. If one exists and is `draft`, continue it. If it is `approved` or `implemented`, ask the human whether to change it or write a new one. Then look for a brief on the topic in `docs/briefs/`: use it only when it says `status: agreed`, and don't ask again what it settles. With no agreed brief, work from the request; if it is too vague to write a Problem section, suggest `grill-me` once.
+1. Check that no spec already covers the request: read the index in `docs/specs/README.md`. If one exists and is `draft`, continue it. If it is `approved` or `implemented`, ask the human whether to change it or write a new one. Then look for a brief on the topic in `docs/briefs/`: use it only when it says `status: agreed`, and don't ask again what it settles. With no agreed brief, work from the request unless it is a new idea.
+   - A new idea is something that doesn't exist yet, such as a new app, feature or harness layer, that no agreed brief, spec or dated decision describes.
+   - These are not new ideas: a fix, a change to something an existing spec covers, a template port, or a lesson from a retro.
+   - When you can't tell, treat the request as a new idea.
+   - For a new idea, say in one line that you start with a few questions, then run `grill-me` before you create the spec file.
+   - When the brief is agreed, carry on from it here; the spec's PR holds the brief too.
+   - Only the person can skip the interview, by saying so. After a skip, work from the request, and each guess you make becomes an open question.
 2. Pick a kebab-case slug. It becomes the file name and the test `describe('<slug>')`.
 3. Copy the template:
 

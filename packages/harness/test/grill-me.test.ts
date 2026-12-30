@@ -114,4 +114,110 @@ describe("grill-me", () => {
     const skills = prompt.slice(start).split(/\n##+ /)[0] ?? "";
     expect(skills, "bootstrap prompt's skill list names grill-me").toMatch(/^\s*- `grill-me`/m);
   });
+
+  it("AC-6: write-spec Steps run grill-me before the spec file for a new idea with no agreed brief", () => {
+    const steps = sectionText(read(".claude/skills/write-spec/SKILL.md"), "Steps");
+    const rules: Array<[string, RegExp[]]> = [
+      [
+        "with no agreed brief, decide whether the request is a new idea",
+        [/\b(no|without)( an)? agreed brief\b/i, /\bnew idea\b/i],
+      ],
+      [
+        "for a new idea, run grill-me before writing the spec file",
+        [/\bnew idea\b/i, /\bruns?\b/i, /grill-me/, /\bbefore\b/i, /\bspec\b/i],
+      ],
+      [
+        "say in one line that it starts with a few questions",
+        [/\bone line\b/i, /\bfew questions\b/i],
+      ],
+      [
+        "an unclear case is a new idea",
+        [/\b(unclear|can't tell|cannot tell|in doubt)\b/i, /\bnew\b/i],
+      ],
+      ["only the person can skip the interview", [/\bonly\b/i, /\b(person|human)\b/i, /\bskip/i]],
+      ["after a skip, each guess becomes an open question", [/\bguess/i, /\bopen questions?\b/i]],
+    ];
+    for (const [rule, patterns] of rules) {
+      expect(sentenceWith(steps, ...patterns), `Steps say: ${rule}`).toBe(true);
+    }
+  });
+
+  it("AC-6: write-spec Steps name the requests that are not new ideas", () => {
+    const steps = sectionText(read(".claude/skills/write-spec/SKILL.md"), "Steps");
+    const notNew = [/\bnew ideas?\b/i, /\b(not|isn't|aren't)\b/i];
+    const kinds: Array<[string, RegExp[]]> = [
+      ["a fix", [/\bfix(es)?\b/i]],
+      ["a change to something a spec covers", [/\bchanges?\b/i, /\bspec\b/i, /\bcover/i]],
+      ["a template port", [/\btemplate ports?\b/i]],
+      ["a lesson from a retro", [/\bretro\b/i, /\blessons?\b/i]],
+    ];
+    for (const [kind, patterns] of kinds) {
+      expect(sentenceWith(steps, ...notNew, ...patterns), `not a new idea: ${kind}`).toBe(true);
+    }
+  });
+
+  it("AC-6: write-spec Steps no longer only suggest grill-me once", () => {
+    const steps = sectionText(read(".claude/skills/write-spec/SKILL.md"), "Steps");
+    expect(steps, "write-spec has Steps").not.toBe("");
+    expect(steps).not.toMatch(/\bsuggest\b[^.\n]*grill-me[^.\n]*\bonce\b/i);
+  });
+
+  it("AC-7: grill-me's description says to use it when a human brings a new idea", () => {
+    const { data } = parseFrontmatter(read(GRILL_ME));
+    expect(
+      sentenceWith(String(data.description), /\buse\b/i, /\b(human|person)\b/i, /\bnew idea\b/i),
+      "description names a human with a new idea",
+    ).toBe(true);
+  });
+
+  it("AC-7: grill-me Steps keep the restatement and the final yes when the idea is clear", () => {
+    const steps = sectionText(read(GRILL_ME), "Steps");
+    const evenWhenClear = [/\bclear\b/i, /\b(always|even|still|never skip)\b/i];
+    expect(
+      sentenceWith(steps, ...evenWhenClear, /\brestat/i),
+      "a clear idea is still restated",
+    ).toBe(true);
+    expect(
+      sentenceWith(steps, ...evenWhenClear, /\bfinal (yes|question)\b|what you want to build/i),
+      "a clear idea still gets the final yes",
+    ).toBe(true);
+  });
+
+  it("AC-7: grill-me Steps go back to write-spec with the agreed brief when it started the interview", () => {
+    const steps = sectionText(read(GRILL_ME), "Steps");
+    const startedByWriteSpec = [/write-spec/, /\b(started|began)\b/i];
+    expect(
+      sentenceWith(steps, ...startedByWriteSpec, /\b(back|return)/i, /\bagreed brief\b/i),
+      "go back to write-spec with the agreed brief",
+    ).toBe(true);
+    expect(
+      sentenceWith(steps, ...startedByWriteSpec, /\bwithout asking\b/i),
+      "go back without asking whether to go on",
+    ).toBe(true);
+  });
+
+  it("AC-8: the AGENTS.md Skills row for grill-me says a new idea starts with it", () => {
+    const row = /^\| `grill-me`\s*\|.*$/m.exec(read("AGENTS.md"))?.[0] ?? "";
+    expect(row, "AGENTS.md has a grill-me row").not.toBe("");
+    expect(row).toMatch(/\bnew idea\b/i);
+  });
+
+  it("AC-8: the README first-feature step says a new idea starts with grill-me", () => {
+    const step = /^\d+\. .*\bstart\b.*first feature.*$/im.exec(read("README.md"))?.[0] ?? "";
+    expect(step, "README has a first-feature step").not.toBe("");
+    expect(
+      sentenceWith(step, /\bnew idea\b/i, /grill-me/, /\b(starts?|begins?|first)\b/i),
+      "a new idea starts with grill-me",
+    ).toBe(true);
+  });
+
+  it("AC-8: the bootstrap prompt's grill-me entry says a new idea starts with it, not optional", () => {
+    const entry = /^\s*- `grill-me`.*$/m.exec(read("docs/harness-bootstrap-prompt.md"))?.[0] ?? "";
+    expect(entry, "bootstrap prompt's skill list has grill-me").not.toBe("");
+    expect(
+      sentenceWith(entry, /\bnew idea\b/i, /\b(starts?|begins?|first)\b/i),
+      "a new idea starts with grill-me",
+    ).toBe(true);
+    expect(entry).not.toMatch(/\boptional\b/i);
+  });
 });
