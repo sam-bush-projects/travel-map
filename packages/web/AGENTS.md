@@ -60,7 +60,7 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - Overture gives Takamatsu, Marugame and Sakaide the same population, so the last two names are drawn too large. The data is left as it is.
 - The world map is downloaded whole before the file button turns on. Never ask for it in pieces: that would tell the host where a visitor has been.
 - Dates and days are read with `clockOf()`. The world has no `timeZone`: each point has the offset its file wrote. A time with none is read as UTC, not in the browser's zone.
-- An iPhone writes a path in UTC, so `readTimeline()` gives its points the offset of the nearest point in time that has one.
+- An iPhone writes a path in UTC, so `readTimeline()` gives its points the offset of the nearest point in time that has one. The dates are right in the owner's own file. If one is wrong abroad, look at Android's `startTimeTimezoneUtcOffsetMinutes` first.
 - On the world map the view is `tour()`, and the clearing is fitted to the largest of `areasOf()`. Utah and Japan keep `camera()` and one area: their travel can have gaps longer than `AREA_KM`.
 - `tour()` moves between views frozen at the move's start and end, centred on the time the path changes area. For up to half a second each side, the path's head can be out of view.
 - A chosen file must cause no request. The button waits for the map and the landmarks. Never add a Worker file or a dynamic `import()`: each is a request.
