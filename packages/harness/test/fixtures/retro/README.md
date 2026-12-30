@@ -13,7 +13,7 @@ Hand-written `--input` files for `scripts/retro-collect.mjs`. Written on 2026-12
 | `accuracy.json`             | Six PRs: merge, cancelled and bot cases, and a title with a backslash and a pipe | retro-collect-accuracy AC-1 to AC-4     |
 | `follow-up.json`            | Three PRs whose titles name `record` at the start, after a prefix and mid-title  | commit-conventions AC-8                 |
 | `until.json`                | Two PRs, merged one minute apart on either side of midnight UTC, 2026-12-14      | retro-collect-week AC-1, AC-2           |
-| `review-rounds.json`        | Thirteen PRs whose bodies differ in the `Reviewer (in session)` line             | retro-collect-week AC-4                 |
+| `review-rounds.json`        | Seventeen PRs whose bodies differ in the `Reviewer (in session)` line            | retro-collect-week AC-4                 |
 
 ## Shape of the JSON files
 
