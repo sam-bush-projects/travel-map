@@ -33,7 +33,7 @@ You take a finished, checked change to an open pull request. An approved spec th
 
    If the change needs a new human setup step or leaves a live procedure for after merge, add its row to `docs/setup.md` now, so it outlives the PR's Risks section.
 
-2. Review in session. Run the `reviewer` subagent with only the spec path and the base ref (for example `docs/specs/<slug>.md` and origin/main); never pass it a summary or your reasoning. If `implement-spec` already ran it and the diff has not changed since its last round, reuse that round. If it reports blocking findings, stop: fix them through `implement-spec` (at most 2 review rounds), or ask the human. Keep its verdict and the round count for the PR body's Commands run section. Fix its should-fix findings now, or list each one you leave under the PR's Risks with a reason or a follow-up: findings that are only in a session were merged unread. The CI reviewer (`.github/workflows/ai-review.yml`) runs only when the human adds the `ai-review` label.
+2. Review in session. Run the `reviewer` subagent with only the spec path and the base ref (for example `docs/specs/<slug>.md` and origin/main); never pass it a summary or your reasoning. If `implement-spec` already ran it and the diff has not changed since its last round, reuse that round. If it reports blocking findings, stop: fix them through `implement-spec` (at most 2 review rounds), or ask the human. Keep its verdict and the round count for the PR body's Commands run section. Fix its should-fix findings now, or list each one you leave under the PR's Risks with a reason or a follow-up: findings that are only in a session were merged unread. Also name a follow-up that nobody starts now in the `Now:` line of a handoff, the spec's own or a new one with `spec: none`, with the detail under Lessons: that line is all `pnpm handoffs` shows of it, and follow-ups written only in a PR were lost after the merge. Write the ones you already know before the review runs: a handoff edit after it changes the reviewed content and needs a new round. The CI reviewer (`.github/workflows/ai-review.yml`) runs only when the human adds the `ai-review` label.
 
 3. Get a branch based on current main:
 
@@ -44,7 +44,7 @@ You take a finished, checked change to an open pull request. An approved spec th
 
    `--no-track` matters: the sandbox makes the repository's git config read-only, so a tracking branch fails halfway. Uncommitted changes move with you. If the session must keep its own branch name and that branch's previous PR is merged, first check that `git log --oneline origin/main..HEAD` prints nothing, then reset that branch to main with `git switch --no-track -C <session-branch> origin/main`. If it prints commits, stop and ask the human.
 
-4. If the change builds a slice and `docs/handoffs/<slug>.md` exists, update it before the commit: set the slice's row to `in review` with this branch (the PR cell stays empty until step 8), and write `Next session` with the start line for the next slice or task and the `Now:` line (branch, uncommitted files, last `pnpm check` result, next action). Stage it with the change.
+4. If the change builds a slice and `docs/handoffs/<slug>.md` exists, update it before the commit: set the slice's row to `in review` with this branch (the PR cell stays empty until step 8), and write `Next session` with the start line for the next slice or task and the `Now:` line (branch, uncommitted files, last `pnpm check` result, next action, and any open follow-up it already named). Stage it with the change.
 
    Stage the files by name. Never stage everything:
 
@@ -186,6 +186,8 @@ You take a finished, checked change to an open pull request. An approved spec th
    ```
 
    The title follows the same format as a commit subject, at most 100 characters. For a slice, end it with the spec and slice, for example `feat(harness): check PR titles (commit-conventions 2/2)`.
+
+   Never write a closing word (`fix`, `close`, `resolve` or a form of it) right before `#<n>`, in the description or a commit message, unless the merge should close that issue or PR: GitHub closes it, and one job-alerts description closed a PR by mistake.
 
    The response's `html_url` is the PR link.
 

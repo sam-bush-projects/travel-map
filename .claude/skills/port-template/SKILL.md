@@ -41,18 +41,19 @@ One `template-sync` issue names one merged template PR. You port it, adapted to 
    | #42         | adapted | #55  | `master` instead of `main`. |
    ```
 
-   `Status` is `ported` (applied as is), `adapted` (say what changed in Notes), `skipped` (the reason goes in Notes) or `pending` (the issue is open and the port is not merged, for example only its spec is). `Port` is the port PR; leave it empty until step 9.
+   `Status` is `ported` (applied as is), `adapted` (say what changed in Notes), `skipped` (the reason goes in Notes) or `pending` (the issue is open and the port is not merged, for example only its spec is). `Port` is the port PR, filled in by the next port (step 9).
 
 7. A skip changes no code, but its row still needs a reviewed PR: its own, or the next port's.
 8. Keep one template PR per port PR; a skip's row may ride along. Open the PR with `open-pr`: without asking when an approved spec covers the port, otherwise when the human asks. Its body says `Closes #<issue>` and `Template: <upstream>#<n>`, plus `Closes #` for a skip riding along. A PR that leaves the row `pending` leaves out `Closes #`, so the issue stays open.
-9. Once the PR has a number, put it in the row's `Port` cell with a second commit on the same branch, following `open-pr` for the review and push. A skip leaves `Port` empty.
+9. Leave `Port` empty in this PR: its number doesn't exist yet, and a second commit costs another push, CI run and review. In the same commit as this PR's own row, fill in the empty `Port` cell of each earlier port that has merged (its description has the line `Template: <upstream>#<n>`). A skip's stays empty, and so does the last port's until another port comes: no script reads the cell.
+10. A gap you find in the template's own code is not fixed only here. Tell the human or the coordinator which template file and what input. The template fixes one script's gaps in one PR, after every open port of that script has reported: one script fixed after each port cost six fix PRs and 26 port PRs in two days.
 
 ## Never
 
 - Never merge, approve or push to the default branch. `open-pr` step 13 says when a PR is queued.
 - Never copy the template's files over the project's without reading both, or apply its patch blindly.
 - Never port more than one template PR in a port PR.
-- Never change the template repository, `Since:`, or another PR's ledger row.
+- Never change the template repository, `Since:`, or another PR's ledger row, except its empty `Port` cell (step 9).
 
 ## Stop and report if
 
