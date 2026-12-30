@@ -1,5 +1,5 @@
 ---
-status: approved # draft | approved | implemented | superseded
+status: implemented # draft | approved | implemented | superseded
 phase: product
 packages: [web]
 evidence-date: 2026-12-30
@@ -68,4 +68,4 @@ Product-owner decisions, dated.
 
 ## Live procedure results
 
-AC-5: pending.
+- 2026-12-30: **AC-5 passed.** Sam, on a Google Pixel, with the published site after PR 96 merged: "it stayed on until the replay ended", then "turned off after 30 seconds after replay". No iPhone was tried.
