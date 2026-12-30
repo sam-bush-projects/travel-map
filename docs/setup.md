@@ -45,6 +45,23 @@ Merge queue notes:
 - Don't apply `ruleset-merge-queue.json` while the queue is on. It sets a 15-minute check timeout, the same as the CI job timeout, so a slow or late-starting run can drop a PR from the queue. If the queue is off and you want to turn it on with the file, consider raising the timeout first.
 - To turn the queue off, remove the `merge_queue` rule from the `main` ruleset, for example with the `PUT` in the ruleset row above. If it was applied from `ruleset-merge-queue.json` instead, delete that ruleset: `gh api -X DELETE repos/{owner}/{repo}/rulesets/<id>`.
 
+## Publishing the site
+
+Spec: `docs/specs/public-launch.md`. Do both rows **before** slice 1 merges. First, in Cloudflare, make an API token from the "Edit Cloudflare Workers" template, limited to this account and the `samuelbush.me` zone.
+
+| Step                                                                                                               | Command (human)                                                   | Verify (anyone)                                                                                                                                                                                                                                                                | State   |
+| ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
+| `production` environment, only for `main`, with variable `CLOUDFLARE_ACCOUNT_ID` and secret `CLOUDFLARE_API_TOKEN` | Run the commands under this table. The last two ask for the value | `gh api repos/sam-bush-projects/travel-map/environments/production/deployment-branch-policies --jq '.branch_policies[].name'` prints `main`; `gh variable list --env production` and `gh secret list --env production` (each with `-R sam-bush-projects/travel-map`) name them | pending |
+| Network Error Logging and automatic Web Analytics off for the `samuelbush.me` zone                                 | In Cloudflare, turn each off if it is on                          | The `public-launch` AC-5 `curl` shows no `nel` or `report-to`; `curl -s https://travel-map.samuelbush.me/` has no `cloudflareinsights`                                                                                                                                         | pending |
+
+```sh
+R=repos/sam-bush-projects/travel-map/environments/production
+echo '{"deployment_branch_policy":{"protected_branches":false,"custom_branch_policies":true}}' | gh api -X PUT "$R" --input -
+gh api -X POST "$R/deployment-branch-policies" -f name=main
+gh variable set CLOUDFLARE_ACCOUNT_ID --env production -R sam-bush-projects/travel-map
+gh secret set CLOUDFLARE_API_TOKEN --env production -R sam-bush-projects/travel-map
+```
+
 ## Machines and sessions
 
 | Step                                               | Command (human)                                                                                                                                                                | Verify                                                                         | State                                                                              |
@@ -122,6 +139,7 @@ These rows came with the template. They prove the harness itself, and `sam-bush-
 | commit-conventions     | AC-7        | `pr-title` required (row above); a human opens a draft PR with a bad title   | pending                                             |
 | usage-handoff          | AC-6        | Trusted local Pro or Max session, after merge; `check` fails at 1: restore   | pending                                             |
 | timeline-import        | AC-12       | The owner's phone and the private preview, after merge                       | done 2026-12-28 (iPhone, 59 fps)                    |
+| public-launch          | AC-5        | The merged site, the rows under Publishing the site, and the owner's phone   | pending                                             |
 
 ## Private preview page
 
@@ -129,7 +147,7 @@ For trying a change on the owner's phone. Its link is not kept in the repo. The 
 
 Making the preview (an agent, from a copy of `packages/web`, never committed):
 
-1. Hide the link to the other region: the preview is one page only.
+1. Hide the links to the other region and the privacy page: the preview is one page only.
 2. Force `wantsFps` to `true` in `src/controls.ts`.
 3. Build with `base: "./"` and fixed asset names.
 4. Publish `dist/` as a private page.

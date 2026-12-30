@@ -16,3 +16,4 @@ coverage/
 # Google Timeline exports hold real location history, never committed.
 Timeline*.json
 location-history*.json
+.wrangler/

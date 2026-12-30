@@ -53,6 +53,14 @@
         flex: 1 1 20em; /* on a phone, a row of its own above the buttons */
         margin: 0;
       }
+      /* A 44 px target that adds no height, and reaches up, away from the buttons. */
+      #import a {
+        position: relative;
+        display: inline-block;
+        margin: -21px 0 -4px;
+        padding: 21px 8px 4px;
+        color: #ffa93d;
+      }
       /* Why a file isn't replayed: easy to miss in the small type beside it. */
       #import .refused {
         display: block;
@@ -198,6 +206,7 @@
       <p>
         <span role="status">This journey is made up.</span><br />
         Your file stays on this device. Reloading or changing map forgets it.
+        <a href="./privacy.html" target="_blank">Privacy</a>
       </p>
       <button type="button" disabled>Use my Timeline</button>
       <button type="button" id="how">How to get the file</button>
