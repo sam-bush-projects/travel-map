@@ -86,6 +86,7 @@ Too small:
 | [pre-push-review](pre-push-review.md) | harness | root, harness | implemented |
 | [public-launch](public-launch.md) | product | web, harness | approved (AC-5, AC-9 pending after merge) |
 | [refactor-step](refactor-step.md) | harness | root, harness | implemented |
+| [replay-awake](replay-awake.md) | product | web | approved (AC-5 pending after merge) |
 | [replay-prototype](replay-prototype.md) | product | web | implemented |
 | [replay-zoom](replay-zoom.md) | product | web | implemented |
 | [retro-collect-accuracy](retro-collect-accuracy.md) | harness | root, harness | implemented |
