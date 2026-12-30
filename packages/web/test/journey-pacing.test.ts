@@ -8,7 +8,7 @@ import { travelIn } from "../src/domain/travel.js";
 import { HOME_UTAH as HOME } from "./made-up-timeline.js";
 import { HOUR } from "./page.js";
 
-const paced = async (points: Point[], search = "") =>
+const paced = async (points: Point[], search = "?region=utah") =>
   (await import("../src/domain/pace.js")).pace({ points, stops: [] }, regionFrom(search));
 
 /** A place this many km east and north of another. */
@@ -221,7 +221,7 @@ describe("journey-pacing", () => {
       { start: left - 6 * HOUR, end: left, ...HOME, label: "Home" },
       { start: arrived, end: arrived + 6 * HOUR, ...away, label: "Away" },
     ];
-    const region = regionFrom("");
+    const region = regionFrom("?region=utah");
     const { pace } = await import("../src/domain/pace.js");
     const timeline = pace(travelIn({ points, stops }, region).journey, region);
     expect(shown(timeline, left, arrived), "the drive clears ground").toBe(true);

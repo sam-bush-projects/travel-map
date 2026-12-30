@@ -15,7 +15,7 @@ const fixture = await readFile(new URL("fixtures/timeline/android.json", import.
 // Imported in the test, so that AC-3 runs whatever becomes of the reader.
 const reader = () => import("../src/domain/timeline-file.js");
 const travel = () => import("../src/domain/travel.js");
-const [utah, japan] = [regionFrom(""), regionFrom("?region=japan")];
+const [utah, japan] = [regionFrom("?region=utah"), regionFrom("?region=japan")];
 const at = (iso: string, place: { lon: number; lat: number }) => ({
   time: Date.parse(iso),
   ...place,

@@ -27,7 +27,7 @@ describe("journey-pacing", () => {
 
   it("AC-4: a chosen file replays its two trips, without the routine days between", async () => {
     const page = await site.browser.newPage();
-    await page.goto(site.url);
+    await page.goto(`${site.url}?region=utah`);
     const button = page.getByRole("button", { name: "Use my Timeline", exact: true });
     await button.click({ trial: true, timeout: 30_000 });
     const chooser = page.waitForEvent("filechooser");

@@ -155,7 +155,7 @@ describe("replay-prototype", () => {
   ] as const) {
     it(`AC-9: at ${width} px, plays, pauses, follows a drag and resumes`, async () => {
       const page = await newPage({ viewport: { width, height } });
-      await page.goto(site.url);
+      await page.goto(`${site.url}?region=utah`);
       await expectPlayingFrom(page, 0);
       await drawn(page);
       await expectFits(page, width, height);
@@ -217,7 +217,7 @@ describe("replay-prototype", () => {
     const stops = [{ ...points[8]!, start: 8 * HOUR, end: 9 * HOUR, label: "Made-up stop" }];
     const page = await newPage();
     await routed(page, { points, stops }, [{ name: "Made-up Peak", lon: -111.95, lat: 39.8 }]);
-    await page.goto(site.url);
+    await page.goto(`${site.url}?region=utah`);
     await button(page, "Pause").click();
     await drawn(page);
     const icons = () =>
@@ -258,7 +258,7 @@ describe("replay-prototype", () => {
         if (!hidden) held.splice(0).forEach(frame);
       };
     });
-    await page.goto(site.url);
+    await page.goto(`${site.url}?region=utah`);
     await expectPlayingFrom(page, 0);
     await drawn(page);
     const before = await second(page);
@@ -275,7 +275,7 @@ describe("replay-prototype", () => {
   it("AC-9: the controls are disabled when the journey is refused", async () => {
     const page = await newPage();
     await routed(page, { points: [{ time: 0, lon: -112, lat: 91 }], stops: [] });
-    await page.goto(site.url);
+    await page.goto(`${site.url}?region=utah`);
     await page.getByRole("alert").waitFor();
     expect(await button(page, "Play").or(button(page, "Pause")).isDisabled()).toBe(true);
     expect(await slider(page).isDisabled()).toBe(true);
@@ -288,7 +288,7 @@ describe("replay-prototype", () => {
     const timeline = buildTimeline({ points, stops: [] });
     const page = await newPage({ reducedMotion: "reduce" });
     await routed(page, { points, stops: [] });
-    await page.goto(site.url);
+    await page.goto(`${site.url}?region=utah`);
     await page.waitForFunction(() => (globalThis as Handle).travelMap);
     const first = await page.evaluate(() => (globalThis as Handle).travelMap!.replay.position);
     expect(first.time, "from the start").toBe(points.at(-1)!.time);
@@ -312,9 +312,9 @@ describe("replay-prototype", () => {
 
   it("AC-11: shows a frame counter only with ?fps=1", async () => {
     const page = await newPage({ viewport: { width: 360, height: 640 } });
-    await page.goto(`${site.url}?fps=1`);
+    await page.goto(`${site.url}?region=utah&fps=1`);
     await page.getByText(/^Median \d+ fps$/).waitFor();
-    await page.goto(site.url);
+    await page.goto(`${site.url}?region=utah`);
     await expectPlayingFrom(page, 0);
     expect(await page.getByText(/fps/i).count()).toBe(0);
     await page.close();

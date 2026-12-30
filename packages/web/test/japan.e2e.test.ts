@@ -169,7 +169,7 @@ describe("japan-replay", () => {
 
   it("AC-4: makes icons smaller below zoom 6, on Japan's page only", async () => {
     const page = await site.browser.newPage();
-    await page.goto(site.url);
+    await page.goto(`${site.url}?region=utah`);
     expect(await iconSize(page), "Utah's icons stay as they are").toBeUndefined();
     await page.goto(`${site.url}?region=japan`);
     expect(await iconSize(page), "Japan's icons").toEqual([
@@ -238,12 +238,12 @@ describe("japan-replay", () => {
         expect(page.url().startsWith(site.url), page.url()).toBe(true);
       }
 
-      await page.goto(site.url);
-      await opened("");
+      await page.goto(`${site.url}?region=utah`);
+      await opened("?region=utah");
       await follow("Japan");
       await opened("?region=japan");
       await follow("Utah");
-      await opened("");
+      await opened("?region=utah");
       await drawn(page);
       expect(await scrollWidth()).toBe(width);
       await page.close();

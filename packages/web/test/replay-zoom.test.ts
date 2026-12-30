@@ -42,7 +42,7 @@ function edges([southWest, northEast]: [[number, number], [number, number]]) {
 
 describe("replay-zoom", () => {
   it.each([
-    ["Utah", "", HOME_UTAH],
+    ["Utah", "?region=utah", HOME_UTAH],
     ["Japan", "?region=japan", HOME_JAPAN],
   ])("AC-1: in %s, the view holds the path, only widens and never jumps", async (_, at, home) => {
     const { camera, fitted } = await rules();

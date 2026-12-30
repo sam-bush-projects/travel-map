@@ -173,7 +173,7 @@ describe("timeline-import", () => {
 
   it("AC-2: a lost graphics context brings back the icons and asks the network for nothing", async () => {
     const page = await site.browser.newPage();
-    await page.goto(site.url);
+    await page.goto(`${site.url}?region=utah`);
     await drawn(page);
     // The landmarks are in once the map has an icon that isn't a stop.
     await page.waitForFunction(async () => {
@@ -213,7 +213,7 @@ describe("timeline-import", () => {
     const page = await site.browser.newPage();
     const problems: string[] = [];
     page.on("pageerror", (error) => problems.push(error.message));
-    await page.goto(site.url);
+    await page.goto(`${site.url}?region=utah`);
     const button = page.getByRole("button", { name: "Use my Timeline", exact: true });
     await button.click({ trial: true, timeout: 30_000 }); // waits until it is enabled
     // Not getByRole: the date's <output> has that role too.
@@ -292,7 +292,7 @@ describe("timeline-import", () => {
 
   it("AC-2: a file chosen while the graphics are lost replays once they are back", async () => {
     const page = await site.browser.newPage();
-    await page.goto(site.url);
+    await page.goto(`${site.url}?region=utah`);
     const button = page.getByRole("button", { name: "Use my Timeline", exact: true });
     await button.click({ trial: true, timeout: 30_000 });
 
@@ -345,7 +345,10 @@ describe("timeline-import", () => {
       const page = await site.browser.newPage({ viewport: { width, height } });
       const problems: string[] = [];
       page.on("pageerror", (error) => problems.push(error.message));
-      const { choose, refused, standsOut, fits, time } = await visit(page, site.url);
+      const { choose, refused, standsOut, fits, time } = await visit(
+        page,
+        `${site.url}?region=utah`,
+      );
       expect(await standsOut(), "before a file is chosen").toBe(false);
 
       const why: string[] = [];
@@ -405,7 +408,7 @@ describe("timeline-import", () => {
     const page = await site.browser.newPage();
     const problems: string[] = [];
     page.on("pageerror", (error) => problems.push(error.message));
-    const { button, status } = await visit(page, site.url);
+    const { button, status } = await visit(page, `${site.url}?region=utah`);
     await drawn(page);
     // From now on no new drawing program can be made.
     await page.evaluate(() => {
@@ -440,7 +443,7 @@ describe("timeline-import", () => {
 
   it("AC-8: clearing built in small steps looks like one seek, and going back darkens", async () => {
     const page = await site.browser.newPage();
-    await page.goto(site.url);
+    await page.goto(`${site.url}?region=utah`);
     await drawn(page);
     await hideNames(page);
     const slider = page.getByRole("slider", { name: "Replay position" });
@@ -469,7 +472,7 @@ describe("timeline-import", () => {
 
   it("AC-9: shows Home and a long visit's icon, and no path at a GPS error", async () => {
     const page = await site.browser.newPage();
-    const { choose } = await visit(page, site.url);
+    const { choose } = await visit(page, `${site.url}?region=utah`);
     const north = (lat: number) => ({ lon: -112, lat });
     const error = { lon: -110.5, lat: 40.5 };
     const drive = [north(39.1), north(39.12), error, north(39.14), north(39.16)];
@@ -553,7 +556,7 @@ describe("timeline-import", () => {
     [1280, 720],
   ])("AC-11: at %i px wide, shows the export steps for both phones", async (width, height) => {
     const page = await site.browser.newPage({ viewport: { width, height } });
-    await page.goto(site.url);
+    await page.goto(`${site.url}?region=utah`);
     await page
       .getByRole("button", { name: "Use my Timeline", exact: true })
       .click({ trial: true, timeout: 30_000 }); // no request is left in flight
@@ -616,7 +619,7 @@ describe("timeline-import", () => {
           HTMLCanvasElement.prototype.getContext = () => null;
         });
       }
-      await page.goto(site.url, { waitUntil: "domcontentloaded" });
+      await page.goto(`${site.url}?region=utah`, { waitUntil: "domcontentloaded" });
       if (!when.startsWith("before"))
         await expect.poll(() => page.getByRole("alert").isVisible()).toBe(true);
       await page

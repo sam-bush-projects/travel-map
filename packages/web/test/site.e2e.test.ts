@@ -118,7 +118,7 @@ describe("replay-prototype", () => {
         await new Promise<void>((release) => held.push(release));
       await route.continue();
     });
-    await page.goto(site.url);
+    await page.goto(`${site.url}?region=utah`);
     await expect.poll(() => held.length, { timeout: 10_000 }).toBeGreaterThan(0);
     await page.waitForTimeout(1_000);
     const seen = [(await brightness(page, away)).max];
@@ -130,7 +130,7 @@ describe("replay-prototype", () => {
 
   it("AC-4: the drawn map is lit 10 km from the path, dark 30 km away, with its edge at 15 to 25 km", async () => {
     const page = await site.browser.newPage();
-    await replayed(page, site.url, leg, [-112, 39.3], 9);
+    await replayed(page, `${site.url}?region=utah`, leg, [-112, 39.3], 9);
     for (const distance of [10, 14.2])
       expect((await brightness(page, offLeg(distance))).min, `${distance} km`).toBeGreaterThan(LIT);
     for (const distance of [25.8, 30])
@@ -140,7 +140,7 @@ describe("replay-prototype", () => {
 
   it("AC-7: the dark comes back after the browser drops the graphics", async () => {
     const page = await site.browser.newPage();
-    await replayed(page, site.url, leg, [-112, 39.3], 9);
+    await replayed(page, `${site.url}?region=utah`, leg, [-112, 39.3], 9);
     await page.evaluate(async () => {
       const canvas = document.querySelector("canvas")!;
       const loss = canvas.getContext("webgl2")!.getExtension("WEBGL_lose_context")!;
@@ -171,7 +171,7 @@ describe("replay-prototype", () => {
     });
     page.on("response", (r) => r.status() >= 400 && problems.push(`${r.status()} ${r.url()}`));
     const opened = Date.now();
-    await page.goto(site.url);
+    await page.goto(`${site.url}?region=utah`);
     const position = () =>
       page.evaluate(() => JSON.stringify((globalThis as Handle).travelMap?.replay.position));
     await page.waitForFunction(() => (globalThis as Handle).travelMap?.replay.position);
@@ -197,7 +197,7 @@ describe("replay-prototype", () => {
     const page = await site.browser.newPage();
     // A 122 km flight.
     const [from, to] = [38.2, 39.3].map((lat) => ({ lon: -112, lat }));
-    await replayed(page, site.url, hopped(from!, to!), [-112, 38.75], 8);
+    await replayed(page, `${site.url}?region=utah`, hopped(from!, to!), [-112, 38.75], 8);
     expect((await brightness(page, [...around(from!), ...around(to!)])).min).toBeGreaterThan(LIT);
     const midway = [38.7, 38.75, 38.8].flatMap((lat) => around({ lon: -112, lat }));
     expect((await brightness(page, midway)).max).toBeLessThan(DARK);
@@ -219,7 +219,7 @@ describe("replay-prototype", () => {
   ) {
     const page = await site.browser.newPage();
     await breakIt(page);
-    await page.goto(site.url);
+    await page.goto(`${site.url}?region=utah`);
     const alert = page.getByRole("alert");
     await alert.waitFor({ state: "visible", timeout: 10_000 });
     const text = await alert.innerText();
@@ -241,7 +241,7 @@ describe("replay-prototype", () => {
     const far = { name: "Far Peak", lon: -111.5, lat: 39.5 }; // 43 km from the path
     const stops = [{ ...stop, start: made[12]!.time, end: made[14]!.time, label: "Made-up stop" }];
     await routed(page, { points: made, stops }, [near, far]);
-    await page.goto(site.url);
+    await page.goto(`${site.url}?region=utah`);
     await held(page, { center: [-111.8, 39.5], zoom: 9 });
     await drawn(page);
     const { order, names } = await page.evaluate(() => {
@@ -282,7 +282,7 @@ describe("replay-prototype", () => {
         viewport: { width, height },
         reducedMotion: "reduce",
       });
-      await page.goto(site.url);
+      await page.goto(`${site.url}?region=utah`);
       await drawn(page);
       /** A name's columns, from what MapLibre placed. Its icon is 11 px to each side. */
       const columns = (name: string) =>
@@ -368,7 +368,7 @@ describe("replay-prototype", () => {
 
   it("AC-8: draws the state border, water, parks, roads and town names, all under the dark", async () => {
     const page = await site.browser.newPage();
-    await page.goto(site.url);
+    await page.goto(`${site.url}?region=utah`);
     await wholeRegion(page);
     await drawn(page);
     const { order, layers } = await page.evaluate(() => {
@@ -392,7 +392,7 @@ describe("replay-prototype", () => {
   it("AC-8: shows the map data credits on narrow and wide screens", async () => {
     for (const width of [360, 1280]) {
       const page = await site.browser.newPage({ viewport: { width, height: 720 } });
-      await page.goto(site.url);
+      await page.goto(`${site.url}?region=utah`);
       await page.waitForFunction(() => (globalThis as Handle).travelMap);
       await drawn(page);
       for (const name of CREDITS) {
