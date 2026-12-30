@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
@@ -52,5 +52,26 @@ describe("public-launch", () => {
       devDependencies: Record<string, string>;
     };
     expect(web.devDependencies.wrangler, "pinned").toMatch(/^\d+\.\d+\.\d+$/);
+  });
+
+  it("AC-5: tells Cloudflare to add no script to any page, and leaves the other files compressed", () => {
+    const rules = new Map<string, string[]>();
+    let lines: string[] = [];
+    for (const line of read("packages/web/public/_headers").split("\n")) {
+      if (/^\s*(#|$)/.test(line)) continue;
+      if (/^\s/.test(line)) lines.push(line.trim());
+      else rules.set(line.trim(), (lines = []));
+    }
+    const pages = readdirSync(join(repoRoot, "packages/web/public"))
+      .filter((file) => file.endsWith(".html"))
+      .map((file) => `/${file.replace(/\.html$/, "")}`); // the address Cloudflare serves it at
+    expect(pages).toContain("/privacy");
+    const untouched = [...rules].filter(([, headers]) =>
+      headers.includes("Cache-Control: public, max-age=0, must-revalidate, no-transform"),
+    );
+    expect(untouched.map(([path]) => path).sort()).toEqual(["/", ...pages].sort());
+    expect(read("packages/web/public/_headers").match(/^\s+Cache-Control:/gm)).toHaveLength(
+      untouched.length,
+    );
   });
 });
