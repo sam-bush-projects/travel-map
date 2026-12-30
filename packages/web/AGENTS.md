@@ -66,3 +66,5 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - The follower jumps the camera in every frame, which swallows a wheel's zoom: `follow.ts` hears the wheel itself, in the capture phase.
 - The map's minimum zoom may be below the region's, so that statewide travel fits a small phone.
 - `_headers` lets a page load from its own host only, and every browser test runs under it. Never add `unsafe-eval` or another host. Cloudflare reads the file; it is never served.
+- The map moves in every frame of a playing replay. A browser test takes hold of it first (`held()`, `wholeRegion()`), and `drawn()` looks right after a `render` event: between frames the map never counts as loaded.
+- MapLibre keeps a name where it last fitted. A test of a name's place hides and shows the icons after it moves the map.
