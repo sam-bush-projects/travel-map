@@ -1,5 +1,8 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { delimiter, join } from "node:path";
+import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { headings, parseFrontmatter, sectionText, tableUnder } from "../src/markdown.js";
@@ -186,5 +189,72 @@ describe("learning-loop", () => {
       block.split("\n").some((l) => l.trim().startsWith("pnpm retro:collect")),
       "Commands block lists pnpm retro:collect",
     ).toBe(true);
+  });
+});
+
+/**
+ * A `date` whose clock reads $FAKE_NOW: without -d, or with a relative one, it starts
+ * from then. The real `date` does the rest.
+ */
+const DATE_STUB = `#!${process.execPath}
+const args = process.argv.slice(2).map((a) => a.replace(/^--date=/, "-d"));
+let at = args.findIndex((a) => a.startsWith("-d"));
+if (at === -1) args.unshift("-d", process.env.FAKE_NOW), (at = 0);
+else {
+  const value = args[at] === "-d" ? args[at + 1] : args[at].slice(2);
+  const absolute = /^(@|\\d{4}-)/.test(value);
+  args.splice(at, args[at] === "-d" ? 2 : 1, "-d", absolute ? value : process.env.FAKE_NOW + " " + value);
+}
+const r = require("node:child_process").spawnSync("/bin/date", args, { stdio: "inherit" });
+process.exit(r.status ?? 1);
+`;
+/** Logs its arguments, one per line, to <name>.log. */
+const logStub = (name: string) => `#!/bin/sh\nprintf '%s\\n' "$@" >> ${name}.log\n`;
+
+/** Runs the workflow step that calls the collector, at a fixed time, with `node` and `gh` stubbed. */
+function runRetroStep(now: string) {
+  const { jobs } = parse(read(WORKFLOW)) as Workflow;
+  const step = Object.values(jobs)
+    .flatMap((job) => job.steps)
+    .find((s) => s.run?.includes("scripts/retro-collect.mjs"));
+  const dir = mkdtempSync(join(tmpdir(), "retro-step-"));
+  try {
+    const stubs = { date: DATE_STUB, node: logStub("node"), gh: logStub("gh") };
+    for (const [name, text] of Object.entries(stubs))
+      writeFileSync(join(dir, name), text, { mode: 0o755 });
+    const r = spawnSync("bash", ["-e", "-c", step?.run ?? "exit 99"], {
+      cwd: dir,
+      encoding: "utf8",
+      env: {
+        ...cleanEnv(),
+        PATH: [dir, process.env.PATH].join(delimiter),
+        TZ: "UTC",
+        FAKE_NOW: now,
+      },
+    });
+    expect(r.status, r.stderr).toBe(0);
+    const args = (name: string) => readFileSync(join(dir, `${name}.log`), "utf8").split("\n");
+    return { node: args("node"), gh: args("gh") };
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+describe("retro-collect-week", () => {
+  it.each([
+    ["Monday", "2026-12-28 15:00:00 UTC"],
+    ["Tuesday", "2026-12-29 00:05:00 UTC"],
+    ["Sunday", "2027-01-03 23:59:00 UTC"],
+  ])("AC-3: run on %s (%s), retro.yml collects and names the week of 2026-12-21", (_, now) => {
+    const { node, gh } = runRetroStep(now);
+    const value = (flag: string) => (node.includes(flag) ? node[node.indexOf(flag) + 1] : null);
+    expect([value("--since"), value("--until")]).toEqual(["2026-12-21", "2026-12-27"]);
+    expect(gh[gh.indexOf("--title") + 1]).toMatch(/^Retro: week of .*2026-12-21$/);
+  });
+
+  it("AC-3: the retro skill's step 1 runs the collector with both dates", () => {
+    const steps = sectionText(read(SKILL), "Steps");
+    const first = steps.slice(steps.search(/^1\. /m), steps.search(/^2\. /m));
+    expect(first).toMatch(/`pnpm retro:collect [^`]*--since [^`]*--until [^`]*`/);
   });
 });

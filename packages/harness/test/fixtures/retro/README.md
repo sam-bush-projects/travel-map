@@ -6,12 +6,13 @@ Hand-written `--input` files for `scripts/retro-collect.mjs`. Written on 2026-12
 | --------------------------- | -------------------------------------------------------------------------------- | --------------------------------------- |
 | `week.json`                 | Four PRs merged since 2026-12-07, plus one closed unmerged and one merged older  | AC-1, AC-3, AC-4; vertical-slices AC-10 |
 | `shared-branch.json`        | Two PRs on one branch name, different SHAs; one SHA has a re-run check           | AC-2                                    |
-| `empty-week.json`           | One PR, merged 2026-12-05, before the window                                     | AC-5                                    |
+| `empty-week.json`           | One PR, merged 2026-12-05, before the window                                     | AC-5; retro-collect-week AC-1           |
 | `template-placeholder.json` | One PR whose body still has the PR template's `Reviewer (in session)` comment    | AC-4                                    |
 | `not-json.txt`              | Plain text, for the invalid-JSON error                                           | AC-6                                    |
 | `agent-author.json`         | Four PRs whose commits differ by author email and trailer                        | agent-commits AC-1 to AC-3              |
 | `accuracy.json`             | Six PRs: merge, cancelled and bot cases, and a title with a backslash and a pipe | retro-collect-accuracy AC-1 to AC-4     |
 | `follow-up.json`            | Three PRs whose titles name `record` at the start, after a prefix and mid-title  | commit-conventions AC-8                 |
+| `until.json`                | Two PRs, merged one minute apart on either side of midnight UTC, 2026-12-14      | retro-collect-week AC-1, AC-2           |
 
 ## Shape of the JSON files
 

@@ -1,16 +1,19 @@
-// Weekly retro data: `pnpm retro:collect --since YYYY-MM-DD [--repo owner/name] [--input <file.json>]`.
-// Read-only. Reads the PRs merged on or after --since, their commits, the check
-// runs on those commits and their issue comments through `gh api` (REST), and
-// prints a Markdown summary. `--input` reads the same data from a JSON file and
-// never calls the network. Node built-ins only, so it runs before `pnpm install`.
+// Weekly retro data: `pnpm retro:collect --since YYYY-MM-DD [--until YYYY-MM-DD]
+// [--repo owner/name] [--input <file.json>]`. Read-only. Reads the PRs merged from
+// --since to --until (UTC dates, both included), their commits, the check runs on
+// those commits and their issue comments through `gh api` (REST), and prints a
+// Markdown summary. `--input` reads the same data from a JSON file and never
+// calls the network. Node built-ins only, so it runs before `pnpm install`.
 // Spec: docs/specs/learning-loop.md; agent commits: docs/specs/agent-commits.md;
-// what counts as a hand fix or a red run: docs/specs/retro-collect-accuracy.md.
+// what counts as a hand fix or a red run: docs/specs/retro-collect-accuracy.md;
+// --until: docs/specs/retro-collect-week.md.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { TYPE_PREFIX } from "./commit-subject.mjs";
 import { isCoreFile } from "./core-lines.mjs";
 
 /**
+ * @typedef {{ since: string, until?: string }} Range
  * @typedef {{ number: number, title: string, body?: string | null, merged_at?: string | null }} Pull
  * @typedef {{
  *   sha: string,
@@ -61,35 +64,35 @@ function isUncounted({ parents, commit }) {
 /**
  * Parses the command line.
  * @param {string[]} argv
- * @returns {{ since?: string, repo?: string, input?: string }}
+ * @returns {{ since?: string, until?: string, repo?: string, input?: string }}
  */
 function parseArgs(argv) {
-  /** @type {{ since?: string, repo?: string, input?: string }} */
+  /** @type {{ since?: string, until?: string, repo?: string, input?: string }} */
   const args = {};
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
-    if (flag !== "--since" && flag !== "--repo" && flag !== "--input") {
+    if (!["--since", "--until", "--repo", "--input"].includes(flag ?? "")) {
       throw new RetroError(`unknown argument ${JSON.stringify(flag)}`);
     }
     const value = argv[i + 1];
     if (value === undefined || value.startsWith("--")) {
       throw new RetroError(`${flag} needs a value`);
     }
-    args[/** @type {"since" | "repo" | "input"} */ (flag.slice(2))] = value;
+    args[/** @type {"since" | "until" | "repo" | "input"} */ (flag.slice(2))] = value;
     i++;
   }
   return args;
 }
 
 /**
- * Checks that `since` is a real calendar date written YYYY-MM-DD.
- * @param {string | undefined} since
+ * Checks that the value of `flag` is a real calendar date written YYYY-MM-DD.
+ * @param {"--since" | "--until"} flag
+ * @param {string} value
  * @returns {string}
  */
-function validateSince(since) {
-  if (since === undefined) throw new RetroError("--since YYYY-MM-DD is required");
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(since);
-  if (!match) throw new RetroError(`--since ${JSON.stringify(since)} is not YYYY-MM-DD`);
+function validateDate(flag, value) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (!match) throw new RetroError(`${flag} ${JSON.stringify(value)} is not YYYY-MM-DD`);
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])];
   const date = new Date(Date.UTC(year, month - 1, day));
   if (
@@ -97,9 +100,23 @@ function validateSince(since) {
     date.getUTCMonth() !== month - 1 ||
     date.getUTCDate() !== day
   ) {
-    throw new RetroError(`--since ${since} is not a real date`);
+    throw new RetroError(`${flag} ${value} is not a real date`);
   }
-  return since;
+  return value;
+}
+
+/**
+ * The dates asked for: --since is required, --until is optional and not before it.
+ * @param {{ since?: string, until?: string }} args
+ * @returns {Range}
+ */
+function validateRange(args) {
+  if (args.since === undefined) throw new RetroError("--since YYYY-MM-DD is required");
+  const since = validateDate("--since", args.since);
+  if (args.until === undefined) return { since };
+  const until = validateDate("--until", args.until);
+  if (until < since) throw new RetroError(`--until ${until} is before --since ${since}`);
+  return { since, until };
 }
 
 /**
@@ -189,15 +206,15 @@ function ghApi(path, paginate = false) {
 }
 
 /**
- * Fetches the data from GitHub for the PRs merged on or after `since`.
+ * Fetches the data from GitHub for the PRs merged in the range.
  * @param {string} repo
- * @param {string} since
+ * @param {Range} range
  * @returns {RetroData}
  */
-function fetchData(repo, since) {
+function fetchData(repo, range) {
   /** @type {Pull[]} */
   const pulls = ghApi(`repos/${repo}/pulls?state=closed&per_page=100`, true).filter(
-    (/** @type {Pull} */ pr) => mergedSince(pr, since),
+    (/** @type {Pull} */ pr) => mergedIn(pr, range),
   );
   /** @type {RetroData} */
   const data = { pulls, commits: {}, checkRuns: {}, comments: {}, files: {} };
@@ -250,12 +267,15 @@ function coreLines(files) {
 }
 
 /**
- * True when the PR was merged on or after `since` (a UTC date).
+ * True when the PR was merged from `since` to `until` (UTC dates, both included).
+ * Without `until`, the range has no end.
  * @param {Pull} pr
- * @param {string} since
+ * @param {Range} range
  */
-function mergedSince(pr, since) {
-  return typeof pr.merged_at === "string" && pr.merged_at.slice(0, 10) >= since;
+function mergedIn(pr, { since, until }) {
+  if (typeof pr.merged_at !== "string") return false;
+  const day = pr.merged_at.slice(0, 10);
+  return day >= since && (until === undefined || day <= until);
 }
 
 /**
@@ -279,14 +299,16 @@ function cell(text) {
 /**
  * Builds the Markdown summary.
  * @param {RetroData} data
- * @param {string} since
+ * @param {Range} range
  * @param {string} today
  */
-function render(data, since, today) {
-  const pulls = data.pulls.filter((pr) => mergedSince(pr, since));
-  const lines = [`## Retro data: ${since} to ${today}`, ""];
+function render(data, range, today) {
+  const { since, until } = range;
+  const pulls = data.pulls.filter((pr) => mergedIn(pr, range));
+  const lines = [`## Retro data: ${since} to ${until ?? today}`, ""];
   if (pulls.length === 0) {
-    lines.push(`No PRs merged since ${since}.`);
+    const span = until === undefined ? `since ${since}` : `from ${since} to ${until}`;
+    lines.push(`No PRs merged ${span}.`);
     return lines.join("\n");
   }
 
@@ -358,10 +380,10 @@ function message(error) {
 
 try {
   const args = parseArgs(process.argv.slice(2));
-  const since = validateSince(args.since);
-  const data = args.input ? readInput(args.input) : fetchData(resolveRepo(args.repo), since);
+  const range = validateRange(args);
+  const data = args.input ? readInput(args.input) : fetchData(resolveRepo(args.repo), range);
   const today = new Date().toISOString().slice(0, 10);
-  console.log(render(data, since, today));
+  console.log(render(data, range, today));
 } catch (error) {
   const text = error instanceof RetroError ? error.message : `unexpected error: ${message(error)}`;
   console.error(`retro-collect: ${text.split(/\r?\n/)[0]}`);

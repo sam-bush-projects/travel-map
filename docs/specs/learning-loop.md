@@ -57,7 +57,7 @@ The harness has rules, skills, hooks and checks, but nothing turns its own mista
 
 - Triggers: `schedule` on Mondays at 15:00 UTC (8 AM in Denver during winter), and `workflow_dispatch`.
 - Permissions exactly: `contents: read`, `issues: write`, `pull-requests: read`, `actions: read`, `checks: read` (amended 2026-12-11: the check-runs API needs `checks: read`). Job timeout: 10 minutes.
-- Steps: check out with `actions/checkout@v7`, set up Node from `.nvmrc`, run the collector with `--since` set to 7 days ago, and open an issue titled `Retro: week of <since>` with the output as its body, labelled `retro`. It uses only `GITHUB_TOKEN`: no other secret, and no `anthropics/` action.
+- Steps: check out with `actions/checkout@v7`, set up Node from `.nvmrc`, run the collector with `--since` and `--until` set to the last full Monday to Sunday (UTC, `docs/specs/retro-collect-week.md`), and open an issue titled `Retro: week of <since>` with the output as its body, labelled `retro`. It uses only `GITHUB_TOKEN`: no other secret, and no `anthropics/` action.
 - If the collector fails, the job fails and no issue is opened.
 
 **`retro` skill**, with the five sections every skill has (Read first, Steps, Never, Stop and report if, Report). Steps:
