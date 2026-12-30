@@ -73,5 +73,13 @@ export const VIEW_TIMES = 8;
 export const SPREAD_PART = 1 / 25;
 /** and at least this, and at most the region's own. */
 export const LEAST_CLEAR_KM = 1;
+/** Points in a row further apart than this are in two areas, which the world's view visits in turn. */
+export const AREA_KM = 300;
+/** A view of the world map is held at least this many replay seconds, */
+export const HOLD_SECONDS = 3;
+/** a move from one view to the next takes this many, */
+export const MOVE_SECONDS = 1;
+/** and the view of all the travel is held this many at the end. */
+export const END_SECONDS = 3;
 /** On the world map, the drawn clearing is never narrower than this to each side, in pixels. */
 export const LEAST_CLEAR_PX = 10;
