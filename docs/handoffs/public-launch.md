@@ -29,7 +29,7 @@ Reviewed 2026-12-30 by the main session. W is `packages/web/`. Tests: `W/test/pu
   - Every refusal of a file ends with a link in the status box, `./guide.html#<help id>`, `target="_blank"`, named "Help with this file". The refusal's own words stay as they are. A host never sees the part after `#`, so it can't learn which refusal it was.
   - In the export steps, a link named "Full guide" to `./guide.html`, in a new tab.
   - The panel says "Only travel in Utah and Japan can be shown." on both maps, before a file is chosen. worldwide-map slice 5 replaces it.
-  - The guide's date and phones: iPhone, 28 December 2026 (Sam). Android: Sam checks it before merge; until then the page holds the build date, and the PR waits for Sam.
+  - The guide's date and phones: iPhone, 28 December 2026 (Sam). Android, 30 December 2026, a Google Pixel 11 Pro (Sam).
   - The guide also covers: Timeline must have been on, deleted travel can't be exported, finding the file again (Downloads on Android, the Files app on iPhone), and moving it to a computer without a public link (a cable, or a direct phone-to-computer transfer).
   - `/guide` gets its `no-transform` rule in `_headers`, which makes this a security-reviewed change.
 
@@ -50,7 +50,7 @@ Reviewed 2026-12-30 by the main session. W is `packages/web/`. Tests: `W/test/pu
 
 Start line: `Close docs/specs/public-launch.md`, in a new session from latest main, after slice 2 merges.
 
-Now: slice 2 is in review on `claude/project-thread-nm0owm`, nothing uncommitted. Next action: before it merges, Sam tries the Android steps on their phone (AC-9), and the date in `guide.html` is made true. Then record AC-9 in the spec and `docs/setup.md`. After the merge, check that the live `/guide` has no Cloudflare scripts, mark slice 2 merged, set the spec to `implemented`, and delete this file. Open follow-up: Sam confirms that the `production` environment allows only `main` (its row in `docs/setup.md`).
+Now: slice 2 is in review on `claude/project-thread-nm0owm`, nothing uncommitted. Every live procedure is recorded. Next action: after the merge, check that the live `/guide` has no Cloudflare scripts, mark slice 2 merged, set the spec to `implemented`, and delete this file. Open follow-up: Sam confirms that the `production` environment allows only `main` (its row in `docs/setup.md`).
 
 Read: the spec and this plan.
 

@@ -51,8 +51,8 @@ export function fileChooser(
       found = readTimeline(text);
     } catch (error) {
       // These words are fixed: the page never quotes the file.
-      const { message, help } = error as ReturnType<typeof refusal>;
-      return refuse(message, help);
+      const refused = error as ReturnType<typeof refusal>;
+      return refuse(refused.message, refused.help);
     }
     const { journey, days, allDays } = travelIn(found.journey, region);
     if (!days) {
