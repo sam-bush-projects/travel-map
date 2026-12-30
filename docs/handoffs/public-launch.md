@@ -35,15 +35,15 @@ Reviewed 2026-12-30 by the main session. W is `packages/web/`. Tests: `W/test/pu
 
 | #   | State       | Branch                         | PR  |
 | --- | ----------- | ------------------------------ | --- |
-| 1   | in review   | `claude/project-thread-07qkb9` |     |
+| 1   | merged      | `claude/project-thread-07qkb9` | #88 |
 | 2   | not started |                                |     |
 
 ## Next session
 
 Start line: `Build slice 2 of docs/specs/public-launch.md`, in a new session from latest main.
 
-Now: slice 1 is built on branch `claude/project-thread-07qkb9`, `pnpm check` and all browser tests pass, nothing uncommitted. Next action: Sam does the rows under Publishing the site in `docs/setup.md`, then slice 1 merges.
+Now: slice 1 is merged and online. Branch `claude/project-thread-07qkb9` stops Cloudflare adding its scripts to the pages (AC-5), nothing uncommitted. Next action: after it publishes, run the AC-5 row's `curl` in `docs/setup.md`, record it in the spec, and have Sam confirm that the `production` environment allows only `main` (its row there).
 
 Read: the spec and this plan.
 
-Lessons: files in `W/public/` need no Vite change. Run the browser suite in parts: it takes several minutes.
+Lessons: files in `W/public/` need no Vite change. Every new page needs its own rule in `W/public/_headers` (`/guide`), or the harness test fails. Run the browser suite in parts: it takes several minutes.
