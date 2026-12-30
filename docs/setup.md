@@ -141,7 +141,8 @@ These rows came with the template. They prove the harness itself, and `sam-bush-
 | commit-conventions     | AC-7        | `pr-title` required (row above); a human opens a draft PR with a bad title                                                                                                                                                                     | pending                                              |
 | usage-handoff          | AC-6        | Trusted local Pro or Max session, after merge; `check` fails at 1: restore                                                                                                                                                                     | pending                                              |
 | timeline-import        | AC-12       | The owner's phone and the private preview, after merge                                                                                                                                                                                         | done 2026-12-28 (iPhone, 59 fps)                     |
-| public-launch          | AC-5        | After the next publish, `curl -s -A 'Mozilla/5.0 Chrome/140' -H 'Accept: text/html' https://travel-map.samuelbush.me/`, and the same for `/privacy`, has no `cloudflareinsights` or `cdn-cgi` (without the browser name, Cloudflare adds less) | headers and phone passed 2026-12-30; scripts pending |
+| public-launch          | AC-5        | After each publish, `curl -s -A 'Mozilla/5.0 Chrome/140' -H 'Accept: text/html' https://travel-map.samuelbush.me/`, and for `/privacy` and `/guide`, has no `cloudflareinsights` or `cdn-cgi` (without the browser name, Cloudflare adds less) | passed 2026-12-30; `/guide` pending until it is live |
+| public-launch          | AC-9        | The owner's Android phone follows the steps at `/guide`, then the file replays; the owner lists what differs, and `guide.html` gets that date.                                                                                                 | done 2026-12-30 before publishing (Pixel 11 Pro)     |
 | replay-awake           | AC-5        | The published site after merge, and a phone with a 30 second screen timeout and low power mode off (the owner)                                                                                                                                 | pending                                              |
 | retro-collect-week     | AC-5        | `pnpm retro:collect --since 2026-12-21 --until 2026-12-27` after merge                                                                                                                                                                         | done 2026-12-30                                      |
 
@@ -151,7 +152,7 @@ For trying a change on the owner's phone. Its link is not kept in the repo. The 
 
 Making the preview (an agent, from a copy of `packages/web`, never committed):
 
-1. Hide the links to the other region and the privacy page: the preview is one page only.
+1. Hide the links to the other region, the privacy page and the guide: the preview is one page only.
 2. Force `wantsFps` to `true` in `src/controls.ts`.
 3. Build with `base: "./"` and fixed asset names.
 4. Publish `dist/` as a private page.

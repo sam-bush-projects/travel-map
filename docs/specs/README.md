@@ -84,7 +84,7 @@ Too small:
 | [model-selection](model-selection.md) | harness | root, harness | approved (AC-5 pending after merge) |
 | [pr-loop](pr-loop.md) | harness | root, harness | approved (AC-8 case 4 pending after merge) |
 | [pre-push-review](pre-push-review.md) | harness | root, harness | implemented |
-| [public-launch](public-launch.md) | product | web, harness | approved (AC-5, AC-9 pending after merge) |
+| [public-launch](public-launch.md) | product | web, harness | approved (AC-5 pending after merge) |
 | [refactor-step](refactor-step.md) | harness | root, harness | implemented |
 | [replay-awake](replay-awake.md) | product | web | approved (AC-5 pending after merge) |
 | [replay-prototype](replay-prototype.md) | product | web | implemented |
