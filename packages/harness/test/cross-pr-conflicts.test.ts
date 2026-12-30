@@ -1,6 +1,17 @@
-import { existsSync, readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { cleanEnv } from "@ai-bootstrap/test-utils";
+import { afterEach, describe, expect, it } from "vitest";
 import { parse } from "yaml";
 import { sectionText, tableUnder } from "../src/markdown.js";
 import { repoRoot } from "../src/repo.js";
@@ -26,7 +37,173 @@ const MERGE = "git merge --no-edit origin/main";
 const PUSH = "git push origin <branch>";
 const ORDER = [MERGE, "gh api", "refs/pull/<n>/head", "pnpm pr:conflicts"];
 
+// AC-9: the workflow's two shell steps, run with stubs. `jq` is the real one.
+
+interface Scenario {
+  /** Open PR numbers, as `gh api .../pulls` lists them. */
+  open: number[];
+  /** How many times `git fetch` of a PR's ref fails before it works. */
+  fetchFailures?: Record<number, number>;
+  /** PRs that already have a `<!-- pr-conflicts -->` comment. */
+  commented?: number[];
+  /** What the script reports, for the refs it is given. */
+  mainConflicts?: number[];
+  conflicting?: number[];
+}
+
+/** The comment id the `gh` stub gives a PR's marker comment. */
+const commentId = (pr: number) => pr * 1000 + 1;
+
+/** Shared head of each stub: it reads the scenario and logs its arguments. */
+const STUB_HEAD = `#!${process.execPath}
+const fs = require("node:fs");
+const path = require("node:path");
+const root = path.dirname(__dirname);
+const args = process.argv.slice(2);
+const scenario = JSON.parse(fs.readFileSync(path.join(root, "scenario.json"), "utf8"));
+const log = (name, entry) => fs.appendFileSync(path.join(root, name + ".log"), JSON.stringify(entry) + "\\n");
+const fail = (message, code) => { process.stderr.write(message + "\\n"); process.exit(code); };
+`;
+
+const STUBS: Record<string, string> = {
+  gh: `
+const url = args.find((a) => a.startsWith("repos/")) ?? "";
+const flag = args.findIndex((a) => a === "-X" || a === "--method");
+const fields = args.filter((a, i) => ["-f", "-F", "--field", "--raw-field"].includes(args[i - 1]));
+const method = flag >= 0 ? args[flag + 1] : fields.length || args.includes("--input") ? "POST" : "GET";
+if (method !== "GET") {
+  log("writes", { method, url, body: (fields.find((f) => f.startsWith("body=")) ?? "").slice(5) });
+} else if (/\\/pulls\\?/.test(url)) {
+  for (const n of scenario.open) console.log(n);
+} else {
+  const n = Number((/\\/issues\\/(\\d+)\\/comments/.exec(url) ?? fail("gh stub: " + args.join(" "), 1))[1]);
+  if ((scenario.commented ?? []).includes(n)) console.log(n * 1000 + 1);
+}
+`,
+  git: `
+if (!args.includes("fetch")) process.exit(0);
+const file = path.join(root, "attempts.json");
+const attempts = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : {};
+let missing;
+for (const arg of args) {
+  const n = /refs\\/pull\\/(\\d+)\\/head/.exec(arg)?.[1];
+  if (!n) continue;
+  attempts[n] = (attempts[n] ?? 0) + 1;
+  if (attempts[n] <= (scenario.fetchFailures?.[n] ?? 0)) missing ??= n;
+}
+fs.writeFileSync(file, JSON.stringify(attempts));
+if (missing) fail("fatal: couldn't find remote ref refs/pull/" + missing + "/head", 128);
+`,
+  node: `
+log("node", args);
+const given = args.map((a) => /^origin\\/pr\\/(\\d+)$/.exec(a)?.[1]).filter(Boolean);
+const comments = {};
+for (const n of given) {
+  if ((scenario.conflicting ?? []).includes(Number(n))) comments[n] = "<!-- pr-conflicts -->\\nconflict of " + n;
+}
+const mainConflicts = given.filter((n) => (scenario.mainConflicts ?? []).includes(Number(n)));
+console.log(JSON.stringify({ mainConflicts, comments }));
+`,
+  sleep: `
+log("sleep", args);
+`,
+};
+
+const temps: string[] = [];
+
+/** Runs the find step, then, if it passed, the comment step, in one temp working directory. */
+function runSteps(scenario: Scenario) {
+  const wf = parse(read(".github/workflows/pr-conflicts.yml")) as {
+    jobs: Record<string, { steps: { run?: string }[] }>;
+  };
+  const runs = Object.values(wf.jobs).flatMap((job) => job.steps.map((s) => s.run ?? ""));
+  const find = runs.find((r) => r.includes("scripts/pr-conflicts.mjs"));
+  const comment = runs.find((r) => r.includes("<!-- pr-conflicts -->"));
+  if (!find || !comment) throw new Error("pr-conflicts.yml: a shell step is missing");
+
+  const root = mkdtempSync(join(tmpdir(), "pr-conflicts-steps-"));
+  temps.push(root);
+  const bin = join(root, "bin");
+  const work = join(root, "work");
+  mkdirSync(bin);
+  mkdirSync(work);
+  writeFileSync(join(root, "scenario.json"), JSON.stringify(scenario));
+  for (const [name, body] of Object.entries(STUBS)) {
+    writeFileSync(join(bin, name), STUB_HEAD + body);
+    chmodSync(join(bin, name), 0o755);
+  }
+  const summary = join(root, "summary.md");
+  writeFileSync(summary, "");
+
+  const step = (name: string, script: string) => {
+    const file = join(root, `${name}.sh`);
+    writeFileSync(file, script);
+    // GitHub's default shell for a `run` step is `bash -e`.
+    return spawnSync("bash", ["-e", file], {
+      cwd: work,
+      encoding: "utf8",
+      env: {
+        ...cleanEnv(),
+        PATH: `${bin}:${process.env.PATH}`,
+        GH_TOKEN: "stub",
+        GITHUB_REPOSITORY: "owner/repo",
+        GITHUB_STEP_SUMMARY: summary,
+        RUNNER_TEMP: work,
+      },
+    });
+  };
+  const logged = <T>(name: string): T[] => {
+    const file = join(root, `${name}.log`);
+    if (!existsSync(file)) return [];
+    return readFileSync(file, "utf8")
+      .split("\n")
+      .filter(Boolean)
+      .map((line) => JSON.parse(line) as T);
+  };
+
+  const found = step("find", find);
+  const commented = found.status === 0 ? step("comment", comment) : undefined;
+  const writes = logged<{ method: string; url: string; body: string }>("writes");
+  const attempts = join(root, "attempts.json");
+
+  return {
+    found,
+    commented,
+    summary: readFileSync(summary, "utf8"),
+    sleeps: logged<string[]>("sleep"),
+    scriptCalls: logged<string[]>("node"),
+    attempts: existsSync(attempts)
+      ? (JSON.parse(readFileSync(attempts, "utf8")) as Record<string, number>)
+      : {},
+    /** The writes to one PR's comments: a new comment, or an edit of its marker comment. */
+    writesFor: (pr: number) =>
+      writes.filter(
+        (w) =>
+          w.url.endsWith(`/issues/${pr}/comments`) ||
+          w.url.endsWith(`/issues/comments/${commentId(pr)}`),
+      ),
+  };
+}
+
+function expectPassed(result: ReturnType<typeof runSteps>) {
+  expect(result.found.status, `find step: ${result.found.stderr}`).toBe(0);
+  expect(result.commented?.status, `comment step: ${result.commented?.stderr}`).toBe(0);
+}
+
+/** The PR refs the script was run with. It is run once. */
+function checkedRefs(result: ReturnType<typeof runSteps>): string[] {
+  expect(result.scriptCalls).toHaveLength(1);
+  const args = result.scriptCalls[0]!;
+  expect(args.slice(0, 3)).toEqual(["scripts/pr-conflicts.mjs", "--all", "--json"]);
+  return args.slice(3).sort();
+}
+
+const NO_CONFLICTS = "<!-- pr-conflicts -->\n\nNo conflicts with other open PRs.";
+
 describe("cross-pr-conflicts", () => {
+  afterEach(() => {
+    for (const dir of temps.splice(0)) rmSync(dir, { recursive: true, force: true });
+  });
   it("AC-3: open-pr steps 7 and 11 merge main, list PRs with gh api, fetch refs/pull/<n>/head and run pnpm pr:conflicts, in that order, before the push", () => {
     const steps = numberedSteps(sectionText(read(".claude/skills/open-pr/SKILL.md"), "Steps"));
     for (const n of [7, 11]) {
@@ -75,7 +252,7 @@ describe("cross-pr-conflicts", () => {
     }
     const wf = parse(read(".github/workflows/pr-conflicts.yml")) as {
       on: { pull_request: { types: string[]; branches: string[] } };
-      concurrency: { group: string; "cancel-in-progress": boolean };
+      concurrency: { group: string; queue?: string; "cancel-in-progress"?: boolean };
       jobs: Record<
         string,
         { "timeout-minutes": number; permissions: Record<string, string>; steps: Step[] }
@@ -85,8 +262,8 @@ describe("cross-pr-conflicts", () => {
       ["closed", "opened", "ready_for_review", "reopened", "synchronize"].sort(),
     );
     expect(wf.on.pull_request.branches).toEqual(["main"]);
-    expect(wf.concurrency.group).toBe("pr-conflicts");
-    expect(wf.concurrency["cancel-in-progress"]).toBe(true);
+    // Exactly these two keys: runs wait in line, and `cancel-in-progress` is not set.
+    expect(wf.concurrency).toEqual({ group: "pr-conflicts", queue: "max" });
     const jobs = Object.values(wf.jobs);
     expect(jobs).toHaveLength(1);
     const job = jobs[0]!;
@@ -183,5 +360,57 @@ describe("cross-pr-conflicts", () => {
       .find((l) => l.includes("docs/github/ruleset-merge-queue.json"));
     expect(line, "a pr.md line naming the merge queue ruleset").toBeDefined();
     expect(line).toMatch(/only.*(org-owned|owned by an organization)/i);
+  });
+
+  it("AC-9: a PR whose ref fetch fails once is fetched again and checked", () => {
+    const result = runSteps({ open: [11, 12], fetchFailures: { 12: 1 }, conflicting: [11, 12] });
+
+    expectPassed(result);
+    expect(checkedRefs(result)).toEqual(["origin/pr/11", "origin/pr/12"]);
+    expect(result.sleeps).toEqual([["5"]]);
+    expect(result.writesFor(12)).toEqual([
+      expect.objectContaining({ method: "POST", body: "<!-- pr-conflicts -->\nconflict of 12" }),
+    ]);
+  });
+
+  it("AC-9: a PR whose ref fetch fails three times is left out, named in the job summary, and keeps its comment", () => {
+    // 47 is part of 4712, so a loose match on the left-out list would skip 47 too.
+    const result = runSteps({
+      open: [47, 4712, 13],
+      fetchFailures: { 4712: 3 },
+      commented: [47, 4712],
+      conflicting: [13],
+    });
+
+    expectPassed(result);
+    expect(result.attempts["4712"], "tries of the missing ref").toBe(3);
+    expect(result.sleeps).toEqual([["5"], ["5"]]);
+    expect(checkedRefs(result)).toEqual(["origin/pr/13", "origin/pr/47"]);
+    expect(result.summary).toMatch(/\b4712\b/);
+    expect(result.writesFor(4712), "writes for the left-out PR").toEqual([]);
+    // Checked PRs are still written: an old comment is cleared, a new conflict is posted.
+    expect(result.writesFor(47)).toEqual([
+      expect.objectContaining({ method: "PATCH", body: NO_CONFLICTS }),
+    ]);
+    expect(result.writesFor(13)).toEqual([expect.objectContaining({ method: "POST" })]);
+  });
+
+  it("AC-9: a PR in mainConflicts gets no comment write, and a checked PR's old comment is still edited", () => {
+    const result = runSteps({
+      open: [21, 22, 23, 24],
+      commented: [21, 23, 24],
+      mainConflicts: [21, 22],
+      conflicting: [24],
+    });
+
+    expectPassed(result);
+    expect(result.writesFor(21), "in mainConflicts, with a comment").toEqual([]);
+    expect(result.writesFor(22), "in mainConflicts, without a comment").toEqual([]);
+    expect(result.writesFor(23)).toEqual([
+      expect.objectContaining({ method: "PATCH", body: NO_CONFLICTS }),
+    ]);
+    expect(result.writesFor(24)).toEqual([
+      expect.objectContaining({ method: "PATCH", body: "<!-- pr-conflicts -->\nconflict of 24" }),
+    ]);
   });
 });

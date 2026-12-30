@@ -106,8 +106,8 @@ function approvalsRequired(pr, rules) {
  */
 function checkReasons(pr, rules, runs, statuses) {
   // A red run does not block once a newer run of the same check by the same app succeeded, so an
-  // edited PR description can clear `review-verdicts`. `pr-conflicts.yml` cancels runs across PRs,
-  // so for a cancelled run any newer passing one will do.
+  // edited PR description can clear `review-verdicts`. A cancelled run judged nothing (stopped by
+  // hand, or more than 100 `pr-conflicts` runs were waiting), so any newer passing one will do.
   const replaced = (/** @type {any} */ run) =>
     runs.some(
       (other) =>
