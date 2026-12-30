@@ -72,14 +72,14 @@ Reviewed 2026-12-30 by the main session. W is `packages/web/`. Unit tests: `W/te
 | 2   | merged      | `claude/project-thread-mq32kq` | 102 |
 | 3   | merged      | `claude/project-thread-mvqfdi` | 103 |
 | 4   | merged      | `claude/project-thread-mn162l` | 110 |
-| 5   | in review   | `claude/project-thread-ckjm2q` |     |
+| 5   | merged      | `claude/project-thread-ckjm2q` | 112 |
 | 6   | not started |                                |     |
 
 ## Next session
 
 Start line: `Build slice 6 of docs/specs/worldwide-map.md`, in a new session from latest main.
 
-Now: slice 5 is built on branch `claude/project-thread-ckjm2q`, `pnpm check` and the browser tests pass, all committed. Next action: merge slice 5, then the small tests-only PR that moves Utah's tests to `?region=utah` (Answers, 1), then slice 6. Open: Sam has been asked whether the dates abroad are right in a real file, with no answer yet.
+Now: slices 1 to 5 are merged. Utah's tests ask for `?region=utah` (Answers, 1), in a small PR from `claude/project-thread-5ztxw2`. Next action: merge that PR, then build slice 6. Open: Sam has been asked whether the dates abroad are right in a real file, with no answer yet.
 
 Read: the spec, this plan and the Gotchas in `packages/web/AGENTS.md`.
 
@@ -97,3 +97,4 @@ Lessons:
 - Slice 6: the world map can be dragged until half the screen is empty. MapLibre's own limits, which stopped that, also stopped a phone zooming out.
 - `index.html` says that only Utah and Japan can be shown, and `main.ts` hides those words on the world map. `public/guide.html` says it twice more. Slice 6 changes all of these, and the help under `other-places`.
 - At 360 x 640, the refusal of an empty export leaves the map only about 6 px above half the height. Longer words in the panel break `timeline-import` AC-6.
+- Slice 6: with the world tried as the front page, every Utah test passes but `japan-replay` AC-5: Japan's link to Utah leads to `./`, in `main.ts`. Make it `?region=utah`.

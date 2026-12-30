@@ -144,7 +144,7 @@ describe("replay-awake", () => {
     const problems: string[] = [];
     page.on("pageerror", (error) => problems.push(error.message));
     await page.addInitScript(standIn, mode);
-    await page.goto(site.url);
+    await page.goto(`${site.url}?region=utah`);
     await button(page, "Pause").waitFor({ timeout: 30_000 });
     return { page, problems };
   }

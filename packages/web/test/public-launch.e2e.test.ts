@@ -8,7 +8,7 @@ import { CREDITS, mapBox, type Handle } from "./page.js";
 
 const ISSUES = "https://github.com/sam-bush-projects/travel-map/issues";
 const maps = [
-  { query: "", day: path("2019-03-01T10:00:00-07:00", HOME_UTAH) },
+  { query: "?region=utah", day: path("2019-03-01T10:00:00-07:00", HOME_UTAH) },
   { query: "?region=japan", day: path("2019-03-10T10:00:00+09:00", HOME_JAPAN) },
 ];
 
@@ -161,7 +161,7 @@ describe("public-launch", () => {
       // The control: the same three do arrive when the headers are ignored.
       const context = await site.browser.newContext({ bypassCSP: true });
       const page = await context.newPage();
-      await page.goto(site.url);
+      await page.goto(`${site.url}?region=utah`);
       await reach(page, other);
       expect([...hits].sort()).toEqual(["/img", "/request", "/script"]);
       await context.close();
@@ -205,12 +205,12 @@ describe("public-launch", () => {
   it("AC-4: the privacy page and the guide open in new tabs, and the replay is still there", async () => {
     const context = await site.browser.newContext();
     const page = await context.newPage();
-    await page.goto(site.url);
+    await page.goto(`${site.url}?region=utah`);
     const { day } = maps[0]!;
     await replays(page, day);
     async function stillReplaying() {
       await page.bringToFront();
-      expect(page.url()).toBe(site.url);
+      expect(page.url()).toBe(`${site.url}?region=utah`);
       expect(await page.locator('[role="status"]').innerText()).toMatch(/your travel/i);
       const time = await page.evaluate(
         () => (globalThis as Handle).travelMap!.replay.position.time,
@@ -320,7 +320,7 @@ describe("public-launch", () => {
   );
 
   it("AC-8: each refused file links to its help in the guide, and no message quotes it", async () => {
-    for (const { id, text, says, query = "", unreadable } of refusals) {
+    for (const { id, text, says, query = "?region=utah", unreadable } of refusals) {
       const context = await site.browser.newContext();
       const page = await context.newPage();
       const messages: string[] = [];

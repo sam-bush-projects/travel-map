@@ -166,10 +166,10 @@ describe("replay-zoom", () => {
   afterAll(() => site?.close());
 
   it.each([
-    ["50 km in Utah", 360, 640, "", short(HOME_UTAH), "-06:00"],
-    ["50 km in Utah", 1280, 720, "", short(HOME_UTAH), "-06:00"],
+    ["50 km in Utah", 360, 640, "?region=utah", short(HOME_UTAH), "-06:00"],
+    ["50 km in Utah", 1280, 720, "?region=utah", short(HOME_UTAH), "-06:00"],
     ["50 km in Japan", 360, 640, "?region=japan", short(HOME_JAPAN), "+09:00"],
-    ["travel across Utah", 360, 640, "", statewide, "-06:00"],
+    ["travel across Utah", 360, 640, "?region=utah", statewide, "-06:00"],
   ])("AC-3: %s at %ix%i starts close and ends wide", async (_, width, height, at, places, zone) => {
     const page = await site.browser.newPage({ viewport: { width, height } });
     const region = await open(page, site.url + at);
@@ -192,7 +192,7 @@ describe("replay-zoom", () => {
   it("AC-4: after a drag, wheel, key or pinch the view stays put until play", async () => {
     const size = { width: 360, height: 640 };
     const page = await site.browser.newPage({ viewport: size, hasTouch: true });
-    await open(page, site.url);
+    await open(page, `${site.url}?region=utah`);
     await choose(page, UTAH_FILE);
     const followed = await seek(page, 30);
     for (const [name, hand] of Object.entries(hands)) {
@@ -237,7 +237,7 @@ describe("replay-zoom", () => {
       await held;
       await route.continue();
     });
-    await page.goto(site.url);
+    await page.goto(`${site.url}?region=utah`);
     await page.waitForFunction(() => (globalThis as Handle).travelMap);
     const before = await view(page);
     const map = await mapBox(page);
@@ -256,7 +256,7 @@ describe("replay-zoom", () => {
 
   it("AC-5: with less motion, the view fits all the travel and does not move", async () => {
     const page = await site.browser.newPage({ reducedMotion: "reduce" });
-    const region = await open(page, site.url);
+    const region = await open(page, `${site.url}?region=utah`);
     await choose(page, UTAH_FILE);
     const first = await seek(page, 0);
     expect(first.zoom, "closer than the region").toBeGreaterThan(region + 0.5);
@@ -268,7 +268,7 @@ describe("replay-zoom", () => {
   });
 
   const madeUp = [
-    ["Utah", "", "data/journey.json"],
+    ["Utah", "?region=utah", "data/journey.json"],
     ["Japan", "?region=japan", "data/japan/journey.json"],
   ] as const;
   const madeUpPath = async (file: string) =>
