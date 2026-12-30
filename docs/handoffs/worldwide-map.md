@@ -65,4 +65,5 @@ Lessons:
 - Two real Chrome pages at once is the most a cloud machine draws well.
 - `site.damage()` in `test/browser.ts` serves one file badly: missing, broken off, short or held halfway.
 - The clearing is blocky when travel is worldwide, and a phone can't zoom out to the whole world, until slice 2.
-- public-launch slice 2 puts a sentence about Utah and Japan in `index.html`, which the world page shares. It must not show there.
+- public-launch slice 2 puts a sentence about Utah and Japan in `index.html`, which the world page shares. It must not show there. `public/guide.html` says it twice more: slice 5 changes those too, and the help under `other-places`.
+- At 360 x 640, the refusal of an empty export leaves the map only about 6 px above half the height. Longer words in the panel break `timeline-import` AC-6.
