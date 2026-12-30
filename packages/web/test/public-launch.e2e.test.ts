@@ -286,7 +286,7 @@ describe("public-launch", () => {
         /location-history\.json/,
         /Location (&|and) Privacy/i,
         /search/i,
-        // When the steps were checked, and on which phones. Sam checks Android's before merge.
+        // When the steps were checked, and on which phones.
         /iPhone[^.]*28 December 2026|28 December 2026[^.]*iPhone/,
         new RegExp(`Android[^.]*${date.source}|${date.source}[^.]*Android`),
         /Timeline (has to|had to|must|needs to)[^.]*\bon\b|(if|unless|when) Timeline was[^.]*\b(on|off)\b/i,
