@@ -1,6 +1,6 @@
 # packages/web
 
-The static site: a dark map that clears as a made-up path replays, of Utah, or of Japan at `?region=japan`, or a visitor's own Timeline file does. A plain map of the whole world is at `?region=world`, with no link to it yet. Published at `travel-map.samuelbush.me`. Specs: `docs/specs/public-launch.md`, `replay-prototype.md`, `japan-replay.md`, `worldwide-map.md`, `timeline-import.md`, `journey-pacing.md`, `replay-zoom.md`.
+The static site: a dark map that clears as a made-up path replays, of Utah, or of Japan at `?region=japan`, or a visitor's own Timeline file does. A plain map of the whole world is at `?region=world`, with no link to it yet. Published at `travel-map.samuelbush.me`. Specs: `docs/specs/public-launch.md`, `replay-prototype.md`, `japan-replay.md`, `worldwide-map.md`, `timeline-import.md`, `journey-pacing.md`, `replay-zoom.md`, `replay-awake.md`.
 
 ## Commands
 
@@ -18,6 +18,7 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 | `src/domain/`     | Regions, constants, journey checks, cleaning, travel in a region, timing, pace, clearing, icons and views. No DOM, MapLibre or clock. |
 | `src/overlay.ts`  | One MapLibre custom WebGL2 layer: the dark, the clearing and the trail.                                                               |
 | `src/icons.ts`    | Stop and landmark icons: one symbol layer above the dark, reset when one lights.                                                      |
+| `src/awake.ts`    | Keeps the screen on while a replay plays (Screen Wake Lock).                                                                          |
 | `src/follow.ts`   | Moves the map with the journey on screen, until the visitor moves it.                                                                 |
 | `src/controls.ts` | The replay clock and frame loop, the button, slider and date, and the `?fps=1` counter.                                               |
 | `src/import.ts`   | The button that reads a Timeline file, and the words about it.                                                                        |
@@ -70,3 +71,4 @@ pnpm --filter @ai-bootstrap/web test:e2e   # real Chrome (CHROME_PATH, or /usr/b
 - `_headers` lets a page load from its own host only, and every browser test runs under it. Never add `unsafe-eval` or another host. Cloudflare reads the file; it is never served. A new page also needs its own `no-transform` rule there, or Cloudflare adds its scripts to it.
 - The map moves in every frame of a playing replay. A browser test takes hold of it first (`held()`, `wholeRegion()`), and `drawn()` looks right after a `render` event: between frames the map never counts as loaded.
 - MapLibre keeps a name where it last fitted. A test of a name's place hides and shows the icons after it moves the map.
+- Safari gives a wake lock only after one request made during a tap. Keep that request synchronous in `awake.ts`: an `await` before it loses the tap. The tests only model this rule.
