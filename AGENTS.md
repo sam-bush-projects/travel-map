@@ -147,7 +147,7 @@ Eight skills in `.claude/skills/<name>/SKILL.md`. Spec: `docs/specs/skills.md` (
 | `open-pr`        | A slice is built, or the human asks to commit, push, open or queue a PR.    |
 | `retro`          | The weekly `Retro:` issue opens, or the human asks for a retro.             |
 | `port-template`  | Porting a `template-sync` issue.                                            |
-| `grill-me`       | A human wants to plan or think through an idea before a spec.               |
+| `grill-me`       | A human brings a new idea, or wants to think one through before a spec.     |
 | `resume`         | A session starts from a handoff start line, or with no task named.          |
 
 ## Hooks
