@@ -50,4 +50,5 @@ Since: 2026-12-25
 | #138        | adapted | #87  | Rules only: retro, prompt, README and handoff notes left out. `retro-collect-week` comes once built.     |
 | #140        | adapted | #91  | Slice 1 of `retro-collect-week`. Its spec came first, in #89. Own AC-5 and handoff; rest as is.          |
 | #141        | adapted | #95  | Slice 2 of `retro-collect-week`. Script, fixture and tests unchanged; own AC-5 row and handoff.          |
-| #145        | adapted |      | Closes `retro-collect-week`. Own AC-5 result; the options row and the Portfolio note do not apply here.  |
+| #145        | adapted | #97  | Closes `retro-collect-week`. Own AC-5 result; the options row and the Portfolio note do not apply here.  |
+| #147        | adapted |      | Newline rule only: `docs/setup.md` already has the Node 26 fix. The template's handoff note is left out. |
