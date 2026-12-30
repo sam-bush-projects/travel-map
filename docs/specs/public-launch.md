@@ -1,5 +1,5 @@
 ---
-status: approved # draft | approved | implemented | superseded
+status: implemented # draft | approved | implemented | superseded
 phase: product
 packages: [web, harness]
 evidence-date: 2026-12-29
@@ -128,6 +128,7 @@ Product-owner decisions, dated.
 - In Chrome with a phone-sized window, offline, a made-up file replayed on the live Utah and Japan maps. No request left after the file was chosen.
 - Cloudflare added two scripts of its own to the pages: Web Analytics and a bot check. The content security policy blocked both. `no-transform` in `_headers` asks Cloudflare not to add them; check it after the next publish.
 - Checked again after [PR 94](https://github.com/sam-bush-projects/travel-map/pull/94) published: no Cloudflare scripts on `/`, `/?region=japan` or `/privacy`. Both live maps replay offline with no console errors.
+- Checked again after [PR 99](https://github.com/sam-bush-projects/travel-map/pull/99) published: `/`, `/?region=japan`, `/privacy` and `/guide` all show `HTTP/2 200` and `content-security-policy`, with no `set-cookie`, `nel`, `report-to` or Cloudflare scripts. In Chrome, an empty export's link opened its help in the live guide.
 - The owner's phone, in airplane mode: "Works well offline" (Sam).
 
-**AC-9**, 2026-12-30, before slice 2 merged: pass. The owner followed the guide's Android steps, sent to them in the project, on a Google Pixel 11 Pro, and chose the file on the live site: "It worked" (Sam). They named no step that differed.
+**AC-9**, 2026-12-30, before slice 2 merged: pass. The owner followed the guide's Android steps, sent to them in the project, on a Google Pixel 11 Pro, and chose the file on the live site: "It worked" (Sam). They named no step that differed. The live guide has the same steps.
