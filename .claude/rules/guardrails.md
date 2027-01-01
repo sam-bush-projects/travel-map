@@ -34,7 +34,7 @@ Permission rules (`permissions`):
 Worktrees and git (the rules are in `AGENTS.md`; these are the reasons):
 
 - `.claude/worktrees/` is ignored by git, Prettier and ESLint.
-- In a stale checkout, `node_modules` no longer matches `package.json`, so the pre-commit check tries to reinstall and fails in the sandbox.
+- In a stale checkout, `node_modules` no longer matches `package.json`, and pnpm does not reinstall by itself (`verifyDepsBeforeRun: false`). The check runs with the old tools and can pass where CI fails: run `pnpm install`.
 - `git push -u` and a tracking branch both write `.git/config`, which is read-only to sandboxed commands.
 - The sandbox hides an untracked `.env.*` file in the repo, so Prettier's format step can't read it and the pre-commit hook fails.
 

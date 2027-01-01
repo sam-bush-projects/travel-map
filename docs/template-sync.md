@@ -57,4 +57,5 @@ Since: 2026-12-25
 | #149        | adapted | #109 | Handoff edit before the review in `open-pr`. Skill and tests unchanged. Bootstrap prompt left out.       |
 | #150        | adapted | #111 | Follow-up to #146. Script, fixture and tests unchanged; no handoff note, since the spec is finished.     |
 | #152        | adapted | #117 | Slice 2 of `grill-me`. Skills and tests unchanged; own counts and handoff. Prompt version left at 2.5.   |
-| #151        | ported  |      | Follow-up to #149. Both test edits unchanged. No handoff note, since the template has none for it.       |
+| #151        | ported  | #118 | Follow-up to #149. Both test edits unchanged. No handoff note, since the template has none for it.       |
+| #157        | adapted |      | `publish.yml` too; keeps our `esbuild` and `workerd` build blocks and the `ws` override.                 |
