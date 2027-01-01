@@ -7,3 +7,8 @@ ignoredBuiltDependencies:
   - esbuild
   - simple-git-hooks
   - workerd
+
+# miniflare (under wrangler) pins ws 8.23.1, which has security advisories.
+# Remove this once wrangler ships a miniflare that pins 8.23.4 or later.
+overrides:
+  miniflare>ws: 8.23.4
