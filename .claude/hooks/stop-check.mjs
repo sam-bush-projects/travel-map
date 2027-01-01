@@ -17,33 +17,21 @@ const CHECK_TIMEOUT_MS = 270_000;
 const TAIL_LINES = 30;
 
 /**
- * Runs `pnpm check` (or `corepack pnpm check`) with stdout and stderr in one
- * file, so the output keeps its order.
+ * Runs `pnpm check` with stdout and stderr in one file, so the output keeps its
+ * order.
  * @returns {{ status: number | null, output: string, error?: Error }}
  */
 function runCheck() {
   const dir = mkdtempSync(join(tmpdir(), "stop-check-"));
   const logFile = join(dir, "check.log");
   try {
-    /** @type {Error | undefined} */
-    let error;
-    let status = null;
-    for (const [command, args] of /** @type {Array<[string, string[]]>} */ ([
-      ["pnpm", ["check"]],
-      ["corepack", ["pnpm", "check"]],
-    ])) {
-      const fd = openSync(logFile, "w");
-      const result = spawnSync(command, args, {
-        cwd: root,
-        stdio: ["ignore", fd, fd],
-        timeout: CHECK_TIMEOUT_MS,
-      });
-      closeSync(fd);
-      error = result.error;
-      status = result.status;
-      // Only a missing command moves on to the fallback.
-      if (!(error && /** @type {NodeJS.ErrnoException} */ (error).code === "ENOENT")) break;
-    }
+    const fd = openSync(logFile, "w");
+    const { status, error } = spawnSync("pnpm", ["check"], {
+      cwd: root,
+      stdio: ["ignore", fd, fd],
+      timeout: CHECK_TIMEOUT_MS,
+    });
+    closeSync(fd);
     const output = readFileSync(logFile, "utf8");
     return error ? { status, output, error } : { status, output };
   } finally {

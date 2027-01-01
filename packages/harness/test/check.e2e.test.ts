@@ -99,7 +99,7 @@ describe("fast-feedback", () => {
     expect(result.output).toContain("TS2322");
     expect(result.output).not.toContain("check: test");
 
-    // `pnpm -s` must not hide the error: it exports npm_config_reporter=silent.
+    // `pnpm -s` must not hide the error. pnpm 10 passed `-s` on to the nested `pnpm -r run`.
     const silent = repo.run("pnpm", ["-s", "check"]);
     expect(silent.status).not.toBe(0);
     expect(silent.output).toContain("TS2322");

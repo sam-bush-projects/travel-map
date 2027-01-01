@@ -38,8 +38,9 @@ const GIT_CONFIG = [
 
 /**
  * Copies the repo's tracked and untracked-but-not-ignored files into a temp
- * directory, with no `.git`, and links the installed node_modules so tools run
- * without an install. Drills break files here, never in the real checkout.
+ * directory, with no `.git`. Each node_modules in the copy is a real folder of
+ * links to the installed one's entries, so tools run without an install.
+ * Drills break files here, never in the real checkout.
  */
 export function copyRepo(): RepoCopy {
   const dir = mkdtempSync(join(tmpdir(), "harness-repo-"));

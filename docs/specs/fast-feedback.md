@@ -34,7 +34,7 @@ Agents need one cheap way to check a change that works the same in the terminal,
 
 - `pnpm check` runs `format:check` (Prettier), then `lint` (ESLint), then `typecheck` (`tsc -b`), then `test` (Vitest), across all workspaces. It stops at the first failure, exits non-zero, and the output names the failing file.
 - Target: 60 s or less on a warm machine.
-- `pnpm test:harness-e2e` runs the slow drills (AC-2 to AC-7) that create a throwaway package, break it and run the real check. It is not part of `pnpm check`.
+- `pnpm test:e2e` (first `pnpm test:harness-e2e`) runs the slow drills (AC-2 to AC-7) that create a throwaway package, break it and run the real check. It is not part of `pnpm check`.
 - The pre-commit hook runs `pnpm check`.
 - CI installs with `--frozen-lockfile`, reads Node from `.nvmrc`, and uses `actions/checkout` v7 or later (the repo uses SHA-256 object IDs).
 
@@ -50,6 +50,15 @@ Agents need one cheap way to check a change that works the same in the terminal,
 - **AC-8:** Given `.github/workflows/ci.yml`, when parsed, then the `check` job runs on `pull_request` and on `push` to `main`, uses `actions/checkout` v7 or later, reads `node-version-file: .nvmrc`, installs with `--frozen-lockfile`, and has `timeout-minutes` of 15 or less. — `packages/harness/test/ci.test.ts`
 - **AC-9 (live procedure):** After merge, a human runs `gh run list --workflow ci.yml --branch main --limit 1` and sees `completed success`. The run URL and the `check` step's duration are recorded below.
 
+## Slices
+
+Added 2027-01-01, when the spec left `LEGACY_UNSLICED`. Everything was built in one PR, the template's #2, before slices existed, so this is how it would be split today.
+
+| #   | ACs                          | What ships                                                                                                      | Est. core lines |
+| --- | ---------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------- |
+| 1   | AC-1, AC-6, AC-7, AC-8, AC-9 | Walking skeleton: `pnpm check` over every workspace package, run by the pre-commit hook and the CI `check` job. | 400             |
+| 2   | AC-2, AC-3, AC-4, AC-5       | The check stops at the first failing step and names the file, with a drill for each step.                       | 200             |
+
 ## Open questions
 
 None open.
@@ -64,6 +73,8 @@ None open.
 - 2026-12-09 (implementation): `docs/harness-bootstrap-prompt.md` is excluded from Prettier, so the original brief stays verbatim.
 - 2026-12-26: Node 26 replaces Node 22, to match the template and the other projects. Node 26 is the active LTS until 2027-10-20; Node 22 support ends 2027-04-30 ([schedule](https://github.com/nodejs/Release)). No criterion changes. CI still gets pnpm through `corepack enable`, which Node 25 and later do not ship, so it relies on the runner image's own copy.
 - 2027-01-01: pnpm 12 replaces pnpm 10, with the other outdated pins: ESLint, typescript-eslint, Prettier, globals, and `actions/setup-node` v7 in every workflow, `publish.yml` included. Ported from the template's #157, which Sam asked for there. TypeScript stays at 6.0.3: typescript-eslint 8.79 still needs `<6.1.0`. pnpm 11 and later read only registry and auth settings from `.npmrc`, so `saveExact` and `engineStrict` move to `pnpm-workspace.yaml` and `.npmrc` goes. `ci.yml` and `publish.yml` install the `packageManager` version with `npm install -g`, in place of `corepack enable`. `ignoredBuiltDependencies` becomes `allowBuilds`, with the same packages blocked. `verifyDepsBeforeRun` is `false`: pnpm 12 would otherwise install before any script, which the sandbox blocks. `pnpm check` passes `--stream`, so each line still names its package. No criterion changes.
+- 2027-01-01: `scripts/check.mjs` no longer clears `npm_config_reporter` and `npm_config_loglevel` for its steps. pnpm 12 doesn't pass `-s` on to scripts and doesn't read those two names, so the code did nothing. The AC-4 drill still runs `pnpm -s check`. No criterion changes. Ported from the template's #160.
+- 2027-01-01: the `stop-check` hook (`docs/specs/hooks.md`) runs `pnpm check` only, with no `corepack pnpm check` fallback: Node 26 ships no corepack, so the warning blamed a missing corepack when pnpm was missing. Without pnpm on the `PATH`, it warns and allows the stop, even where an older Node's corepack could have run the check. No criterion changes. Ported from the template's #160.
 
 ## Dependencies
 

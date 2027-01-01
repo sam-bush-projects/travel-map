@@ -77,7 +77,6 @@ export function checkSpecIndex(specsDir: string): string[] {
 /** Specs that existed before slices: exempt by name until they are next changed. */
 export const LEGACY_UNSLICED = [
   "harness-foundation",
-  "fast-feedback",
   "test-pyramid",
   "subagents",
   "skills",
