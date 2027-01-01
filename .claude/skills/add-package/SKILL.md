@@ -63,7 +63,7 @@ A new package must have its scripts, network guard and docs in place before its 
 
 5. Add source under `packages/<name>/src/` and at least one test under `packages/<name>/test/` (from the spec's `AC-n:` tests, written by `test-writer`).
 6. Write `packages/<name>/AGENTS.md` with: a one-line purpose, Commands, Map, Specs (spec → test files) and Gotchas. Follow `packages/harness/AGENTS.md`.
-7. Add any third-party dependency at an exact version (`.npmrc` sets save-exact):
+7. Add any third-party dependency at an exact version (`saveExact` in `pnpm-workspace.yaml`):
 
    ```sh
    pnpm --filter @ai-bootstrap/<name> add -D <dep>

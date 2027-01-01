@@ -30,6 +30,7 @@ const stepEnv = { ...process.env };
 delete stepEnv.npm_config_reporter;
 delete stepEnv.npm_config_loglevel;
 
+// `--stream` starts each line of a `-r` step with its package.
 const pnpm =
   (...args) =>
   () =>
@@ -39,8 +40,8 @@ const steps = [
   ["packages", checkPackages],
   ["format", pnpm("run", "--silent", "format:check")],
   ["lint", pnpm("run", "--silent", "lint")],
-  ["typecheck", pnpm("-r", "run", "typecheck")],
-  ["test", pnpm("-r", "run", "test")],
+  ["typecheck", pnpm("-r", "--stream", "run", "typecheck")],
+  ["test", pnpm("-r", "--stream", "run", "test")],
 ];
 
 const timings = [];

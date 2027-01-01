@@ -65,8 +65,14 @@ export function copyRepo(): RepoCopy {
   const packageDirs = readdirSync(join(repoRoot, "packages")).map((p) => join("packages", p));
   for (const rel of [".", ...packageDirs]) {
     const modules = join(repoRoot, rel, "node_modules");
-    if (existsSync(modules) && existsSync(join(dir, rel)))
-      symlinkSync(modules, join(dir, rel, "node_modules"), "dir");
+    if (!existsSync(modules) || !existsSync(join(dir, rel))) continue;
+    // A real folder of links, without pnpm's run state: pnpm refuses either of them linked.
+    const copied = join(dir, rel, "node_modules");
+    mkdirSync(copied);
+    for (const entry of readdirSync(modules)) {
+      if (entry.startsWith(".pnpm-task-run-state")) continue;
+      symlinkSync(join(modules, entry), join(copied, entry));
+    }
   }
 
   const run = (command: string, args: string[]): RunResult => {

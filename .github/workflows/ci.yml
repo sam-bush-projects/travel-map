@@ -20,11 +20,12 @@ jobs:
     steps:
       # v7 or later: this repository uses SHA-256 object IDs.
       - uses: actions/checkout@v7
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - name: Enable pnpm from packageManager
-        run: corepack enable
+      # Node 25 and later don't ship corepack.
+      - name: Install pnpm from packageManager
+        run: npm install -g "$(node -p 'require("./package.json").packageManager')"
       - name: Install
         run: pnpm install --frozen-lockfile
       - name: Check
