@@ -1,5 +1,6 @@
-import { writeFileSync } from "node:fs";
+import { mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { cleanEnv } from "@ai-bootstrap/test-utils";
 import { afterEach, describe, expect, it } from "vitest";
 import { copyRepo, type RepoCopy } from "../src/sandbox.js";
 import { decision, runHook, stdoutJson } from "./hooks-helpers.js";
@@ -83,5 +84,23 @@ describe("hooks", () => {
     const result = stop(repo, false);
     expect(result.status, decision(result).output).toBe(0);
     expect(stdoutJson(result)?.decision, decision(result).output).toBeUndefined();
+  });
+
+  it("with no pnpm on the PATH stop-check allows with a warning that names pnpm", () => {
+    repo = cleanRepo();
+    writeFileSync(join(repo.dir, "docs/tmp-note.md"), NOTE);
+    // Only git and node: a real node folder may hold pnpm too.
+    const bin = join(repo.dir, "node_modules/tmp-bin");
+    mkdirSync(bin);
+    symlinkSync(process.execPath, join(bin, "node"));
+    const result = runHook("stop-check", stopInput(repo.dir, false), {
+      root: repo.dir,
+      cwd: repo.dir,
+      env: { ...cleanEnv(), PATH: `${bin}:/usr/bin:/bin`, HARNESS_NODE: join(bin, "node") },
+    });
+    expect(result.status, decision(result).output).toBe(0);
+    const out = stdoutJson(result);
+    expect(out?.decision, decision(result).output).toBeUndefined();
+    expect(out?.systemMessage).toContain("could not run pnpm check: spawnSync pnpm ENOENT");
   });
 });

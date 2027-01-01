@@ -24,17 +24,11 @@ function checkPackages() {
   return problems.length === 0 ? 0 : 1;
 }
 
-// `pnpm -s check` exports npm_config_reporter=silent, which makes the nested
-// `pnpm -r run` hide the tools' error output. Each step always shows its errors.
-const stepEnv = { ...process.env };
-delete stepEnv.npm_config_reporter;
-delete stepEnv.npm_config_loglevel;
-
 // `--stream` starts each line of a `-r` step with its package.
 const pnpm =
   (...args) =>
   () =>
-    spawnSync("pnpm", args, { cwd: root, env: stepEnv, stdio: "inherit" }).status ?? 1;
+    spawnSync("pnpm", args, { cwd: root, stdio: "inherit" }).status ?? 1;
 
 const steps = [
   ["packages", checkPackages],
