@@ -79,6 +79,7 @@ Too small:
 | [japan-replay](japan-replay.md) | product | web | implemented |
 | [journey-pacing](journey-pacing.md) | product | web | implemented |
 | [learning-loop](learning-loop.md) | harness | root, harness | implemented |
+| [light-route](light-route.md) | harness | root, harness | approved |
 | [mcp](mcp.md) | harness | root, harness | implemented |
 | [merge-main-before-push](merge-main-before-push.md) | harness | root, harness | approved (AC-5 pending after merge) |
 | [model-selection](model-selection.md) | harness | root, harness | approved (AC-5 pending after merge) |
