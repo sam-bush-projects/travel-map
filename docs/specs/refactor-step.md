@@ -105,6 +105,7 @@ Slice 1 ports template PRs 93 and 100. Slice 2 ports PR 95, in its own thread.
 Product-owner decisions, dated.
 
 - 2026-12-26: Sam approved the spec for both slices with every default: template PRs 93 and 100 ship in one PR, the `subagents` AC-1 test goes from four agents to five, and the `refactorer` runs on Sonnet, medium.
+- 2027-01-02 (`light-route`): a slice marked `light` has no `refactorer` run. The main session uses `pnpm refactor:check` to show that its tests didn't change while it wrote the code. See `docs/specs/light-route.md`.
 
 ## Dependencies
 

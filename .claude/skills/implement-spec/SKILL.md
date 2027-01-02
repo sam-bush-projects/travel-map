@@ -1,6 +1,6 @@
 ---
 name: implement-spec
-description: Builds an approved spec by running the five subagents in order, with the main session reviewing the plan. Use when a spec in docs/specs/ has status approved and the human asks to build it.
+description: "Builds an approved spec one slice at a time: with the five subagents in order, or, for a slice marked light, in the main session with one reviewer. Use when a spec in docs/specs/ has status approved and the human asks to build it."
 ---
 
 # implement-spec
@@ -28,9 +28,11 @@ You are the main session. You run the subagents in `.claude/agents/` one after a
    gh api 'repos/{owner}/{repo}/pulls?state=open&per_page=100' --jq '.[] | [.number, .head.ref, .title, ((.body // "") | split("\n") | map(select(test("^(Spec|Slice): "))) | join(" "))] | @tsv'
    ```
 
-2. Look for `docs/handoffs/<slug>.md`. With no handoff, run `planner` with the spec path. It returns a plan with an AC → test map, the files in order, and questions.
-3. **Review the plan yourself** as the main session; don't wait for the human. Check that every criterion of each slice has a test, the files stay within the spec's scope, each slice is within budget, and no rule in `AGENTS.md` is broken. Answer the plan's questions yourself, with the spec's defaults first. Ask the human only if the plan has to change the approved spec or break a rule. When you ask, show the options in the table from `docs/evidence.md`; when the recommended option is `judgment` only, say `No data, guide or survey behind this; it is judgment.` Write `docs/handoffs/<slug>.md` from `docs/handoffs/_template.md`: the reviewed plan and your answers under Plan, every slice `not started`. Later agents read the plan from that file, not from a retelling.
-   With a handoff, read it instead of steps 2 and 3. Build the first slice that is `not started`, with the plan from the file and no new approval. If the slice needs something the plan doesn't cover, update the plan and check it the same way.
+   Then read the slice's `Route` cell in the spec's Slices table. `light`: follow Light route below. `full`, empty or no such column: go on with step 2.
+
+2. Look for `docs/handoffs/<slug>.md`. With no handoff, or one whose Plan says `No plan yet`, run `planner` with the spec path. It returns a plan with an AC → test map, the files in order, and questions.
+3. **Review the plan yourself** as the main session; don't wait for the human. Check that every criterion of each slice has a test, the files stay within the spec's scope, each slice is within budget, and no rule in `AGENTS.md` is broken. Answer the plan's questions yourself, with the spec's defaults first. Ask the human only if the plan has to change the approved spec or break a rule. When you ask, show the options in the table from `docs/evidence.md`; when the recommended option is `judgment` only, say `No data, guide or survey behind this; it is judgment.` Write `docs/handoffs/<slug>.md` from `docs/handoffs/_template.md`: the reviewed plan and your answers under Plan, every slice `not started`. If the handoff exists with `No plan yet`, fill in its Plan and keep its slice rows. Later agents read the plan from that file, not from a retelling.
+   With a handoff that has a plan, read it instead of steps 2 and 3. Build the first slice that is `not started`, with the plan from the file and no new approval. If the slice needs something the plan doesn't cover, update the plan and check it the same way.
 4. A session builds exactly one slice. For each slice, a new session runs steps 5 to 14 once, then ends. Give each agent the slice: its number and its criteria from the spec's Slices table.
 5. Run `test-writer` with the spec path, the slice and the reviewed plan. It writes failing `AC-n:` tests for that slice's criteria and shows why each fails.
 6. Re-run the new tests yourself and confirm they fail for the reason the report gives (a missing module or a missing file, not a typo in the test).
@@ -42,7 +44,7 @@ You are the main session. You run the subagents in `.claude/agents/` one after a
    - `--undo` exits 2 when it can't write a file, as under `.claude/`, which Bash can't change. Restore each file it names with the Write tool (`git show <tree>:<path>` prints its content), then run `--undo` again to confirm. A file the refactor added there can't be deleted: leave it out of the commit and tell the human.
 9. Update the handoff first, so the review covers it: set the slice's row to `in review` with its branch, and write `Next session` (the start line `Build slice <n> of docs/specs/<slug>.md` for the next slice, in a new session from latest main, what to read, and what you learned), with its `Now:` line: branch, uncommitted files, last `pnpm check` result, next action, and any open follow-up it already named. After the last slice, the next action is the one that closes the spec: mark this slice merged, record the live procedures, set the spec to `implemented`, then move the handoff's lessons and follow-ups and delete it (`docs/specs/README.md` step 6).
    Then run `reviewer` with **only** the spec path and the base ref (for example `docs/specs/<slug>.md` and origin/main). Never pass it a summary, the plan, the test report, the refactor report or your reasoning.
-10. Blocking findings about code or docs go back to `implementer`; test gaps go to `test-writer`. Then run `reviewer` again, again with only the spec path and the base ref. After 2 review rounds that still have blocking findings, stop and ask the human.
+10. Blocking findings about code or docs go back to `implementer`; test gaps go to `test-writer`. Then run `reviewer` again, again with only the spec path and the base ref. After 2 review rounds that still have blocking findings, stop and ask the human. On the light route you fix them yourself.
 11. When an agent hits its maxTurns (see Limits in `AGENTS.md`), its output is partial. Tell the human what is done and ask before going on. The `refactorer` is the exception: step 8 says to undo it and go on.
 12. Verify it yourself. A report is a claim, not proof:
 
@@ -52,18 +54,38 @@ You are the main session. You run the subagents in `.claude/agents/` one after a
     git diff
     ```
 
-    Read the whole diff. Check that no test, fixture or spec was edited after the test-writer's run, by the `implementer` or the `refactorer`, every criterion of the slice has its `AC-n:` test (`grep -rn "AC-n:" packages`), and the docs the change affects are updated.
+    Read the whole diff. Check that no test, fixture or spec was edited after the test-writer's run, by the `implementer` or the `refactorer`, every criterion of the slice has its `AC-n:` test (`grep -rn "AC-n:" packages`), and the docs the change affects are updated. On the light route: after its step 3, except a correction named under Risks.
 
-13. Commit the slice through `open-pr`, without asking: the approved spec covers it. Run `open-pr` step 1. The step 9 review counts as `open-pr` step 2 only if nothing changed since its last round, the handoff included; otherwise run the `reviewer` again. Then commit it on a slice branch, never on `main`: for the first slice, get a branch with `open-pr` step 3; for a stacked slice, check out the previous slice's branch named in the handoff's Slices table. Then follow `open-pr` steps 4 to 6 (stage by name, with the handoff, commit, check the commit).
+13. Commit the slice through `open-pr`, without asking: the approved spec covers it. Run `open-pr` step 1. The step 9 review counts as `open-pr` step 2 only if nothing changed since its last round, the handoff included; otherwise run the `reviewer` again. Then commit it on a slice branch, never on `main`: for the first slice, get a branch with `open-pr` step 3; for a stacked slice, check out the previous slice's branch named in the handoff's Slices table. Then follow `open-pr` steps 4 to 6 (stage by name, with the handoff, commit, check the commit). For a light slice, first repeat Light route step 6.
 14. Then open this slice's PR, without asking: follow `open-pr` from step 7. Tell the human the start line and end the session. The next slice starts in a new session.
 15. If the spec has a live-procedure criterion, note it for the human: it is run and recorded after merge.
 
+## Light route
+
+For a slice whose `Route` cell says `light`. The spec is the plan, and you run only the `reviewer`.
+
+1. Do step 1 above: approved spec, fresh main, nobody else building the slice.
+2. Make any edit under `docs/specs/` the slice needs now, because step 5 protects that folder. Write the failing `AC-n:` tests, and confirm each fails for the right reason.
+3. Run `pnpm refactor:check --start` and keep the hash.
+4. Write the code and docs until `pnpm check` passes.
+5. Run `pnpm refactor:check <tree>`. It exits 1 if a test, fixture, spec or package file changed after step 3. You may correct a test that was wrong: say which and why under the PR's Risks, then go back to step 3.
+6. Run `pnpm slice:size --light` (for a stacked slice, add `--base <parent branch>`). Exit 1: see below. Exit 2: stop and report its line.
+7. Go on with step 9 above: the handoff, the `reviewer` with only the spec path and the base ref, the diff, `open-pr`. Always write or update the handoff; with no plan yet, its Plan says `No plan yet`. Fix blocking findings yourself, within the same 2 review rounds. Run step 6 again after the last edit before the commit.
+
+If step 6 exits 1, or you or the `reviewer` find that a condition no longer holds, the slice goes on with the full route:
+
+- First set its `Route` cell to `full`. That needs no approval: it is the stricter route.
+- With no code written yet, go on from the `planner` (step 2). Otherwise go on from the `refactorer` (step 8), then the `reviewer`.
+- Count the review rounds for the slice as a whole: they don't start again.
+- Never the other way: a `full` slice never becomes `light` without the human.
+
 ## Never
 
-- Never start on a spec that is not `approved`, or before you have reviewed the plan.
+- Never start on a spec that is not `approved`. On the full route, never start before you have reviewed the plan; a slice that switched from light after code was written has none.
 - Never give `reviewer` anything but the spec path and the base ref.
 - Never run more than 2 review rounds with blocking findings without asking the human.
-- Never edit tests yourself to make them pass, and never let `implementer` or `refactorer` do it.
+- Never edit a test to make it pass, and never let `implementer` or `refactorer` do it. On the full route you don't edit tests at all; a slice that switched from light keeps the ones you wrote. On the light route you write them, and correct a wrong one only as its step 5 says.
+- Never switch a `full` slice to `light` without the human.
 - Never tell the human the work is done before you ran `pnpm check` and read the diff.
 - Never commit, push or open a PR for work that neither the approved spec nor the human's ask covers.
 - Never start a second slice in the same session, even if the context seems to have room. If it is summarized mid-slice, finish the step, write the handoff and end the session.
@@ -90,4 +112,5 @@ Tell the human:
 - the refactor: its changes, nothing to change, undone (why) or skipped;
 - each review round and its blocking findings, and how they were fixed;
 - the last line of `pnpm check`, from your own run;
-- open items: live procedures after merge, human setup, partial agent runs.
+- open items: live procedures after merge, human setup, partial agent runs;
+- for a light slice: the route, and the last `slice-size:` line.

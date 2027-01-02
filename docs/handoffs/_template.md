@@ -12,6 +12,8 @@ Reviewed YYYY-MM-DD by the main session.
 
 <The planner's plan: AC → test map, files in order, risks, the answers to its questions.>
 
+Only light slices built so far: write `No plan yet` here instead.
+
 ## Slices
 
 | #   | State       | Branch | PR  |

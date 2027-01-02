@@ -78,6 +78,7 @@ pnpm test:e2e                                  # slow drills, from the repo root
 - `docs/specs/public-launch.md` → `test/public-launch.test.ts` (workflow: `.github/workflows/publish.yml`; file: `packages/web/wrangler.json`, `packages/web/public/_headers`)
 - `docs/specs/test-pyramid.md` → `test/testing-doc.test.ts`, `test/test-config.test.ts`, `test/ci.test.ts`
 - `docs/specs/evidence-based-recommendations.md` → `test/evidence.test.ts` (checker: `src/specs.ts`; files: `docs/evidence.md`, `docs/retros/_template.md`; skills: `write-spec`, `implement-spec`, `retro`; agents: `planner`, `reviewer`)
+- `docs/specs/light-route.md` → `test/light-route.test.ts` (checker: `src/specs.ts`; scripts: `scripts/slice-size.mjs`, `scripts/security-paths.mjs`; skills: `implement-spec`, `resume`)
 
 ## Gotchas
 

@@ -87,7 +87,8 @@ export const LEGACY_UNSLICED = [
   "learning-loop",
 ] as const;
 
-// Core lines per slice: 400, Acceptance criteria per slice: 5 (AGENTS.md Limits; the checker reads them from there).
+// Core lines per slice: 400, Core lines per slice, light route: 200, Acceptance criteria per slice: 5
+// (AGENTS.md Limits; the checker reads them from there).
 function budget(agentsMd: string, limit: string): number {
   return readLimit(agentsMd, limit);
 }
@@ -95,6 +96,7 @@ function budget(agentsMd: string, limit: string): number {
 /**
  * Checks each spec's `## Slices` table: every live criterion in exactly one
  * slice, no unknown criteria, each slice within the AGENTS.md Limits budgets,
+ * a known `Route` (`light` within its own limit; empty or no column is `full`),
  * and slice 1 a walking skeleton. Specs in LEGACY_UNSLICED are skipped.
  */
 export function checkSpecSlices(specsDir: string, agentsMd: string): string[] {
@@ -105,6 +107,7 @@ export function checkSpecSlices(specsDir: string, agentsMd: string): string[] {
       "AGENTS.md: Limits has no slice budgets (Core lines per slice, Acceptance criteria per slice)",
     ];
   }
+  const maxLight = budget(agentsMd, "Core lines per slice, light route");
   const legacy = new Set<string>(LEGACY_UNSLICED);
   const errors: string[] = [];
   for (const file of specFiles(specsDir)) {
@@ -135,6 +138,16 @@ export function checkSpecSlices(specsDir: string, agentsMd: string): string[] {
         errors.push(
           `${file}: slice ${n}: ${slice["Est. core lines"]} core lines (budget ${maxLines})`,
         );
+      }
+      const route = slice["Route"] ?? "";
+      if (route === "light") {
+        if (Number.isNaN(maxLight)) {
+          errors.push(`${file}: slice ${n}: AGENTS.md Limits has no light route limit`);
+        } else if (lines > maxLight) {
+          errors.push(`${file}: slice ${n}: ${lines} core lines (light route limit ${maxLight})`);
+        }
+      } else if (route !== "" && route !== "full") {
+        errors.push(`${file}: slice ${n}: unknown route "${route}" (light or full)`);
       }
       if (n === "1" && !(slice["What ships"] ?? "").startsWith("Walking skeleton:")) {
         errors.push(`${file}: slice 1: What ships does not start with "Walking skeleton:"`);

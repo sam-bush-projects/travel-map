@@ -52,7 +52,7 @@ You carry on where an earlier session stopped, from what it wrote down, not from
 ## Never
 
 - Never run `git branch -D`, and never delete a remote branch.
-- Never re-approve a handoff's plan, or plan its slices again.
+- Never re-approve a handoff's plan, or plan its slices again, unless its Plan says `No plan yet` and the slice is full.
 - Never force a worktree removal, or delete the handoff of a spec that is still open.
 - Never remove a worktree or delete a branch without asking first.
 - Never commit, push or open a PR that neither the approved spec nor the human's ask covers.
