@@ -14,6 +14,17 @@ export function parsePatterns(text) {
 }
 
 /**
+ * The globs in the list at a commit; none if the commit has no list.
+ * @param {string} commit
+ * @param {(...args: string[]) => string} git Runs git and returns its stdout.
+ * @returns {string[]}
+ */
+export function patternsAt(commit, git) {
+  const found = git("ls-tree", "--full-tree", "--name-only", commit, LIST);
+  return found === "" ? [] : parsePatterns(git("show", `${commit}:${LIST}`));
+}
+
+/**
  * Turns a glob into a RegExp. Not `path.matchesGlob`: its `**` skips names that start with a dot.
  * @param {string} glob
  * @returns {RegExp}

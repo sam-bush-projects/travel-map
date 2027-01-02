@@ -13,17 +13,17 @@
 
 ```sh
 pnpm install  # deps and git hooks; first in a new worktree and after adding a package
-pnpm check  # packages → format → lint → typecheck → test; stops at first failure
+pnpm check  # packages → format → lint → typecheck → test; stops at a failure
 pnpm handoffs  # open handoffs, next actions, cleanup due
 pnpm format  # Prettier fix
 pnpm test:e2e  # e2e tests; also in CI
 grep -rn "AC-3:" packages # a criterion's test
 pnpm template:sync [--open]  # list (or open issues for) unported template PRs
-pnpm retro:collect --since YYYY-MM-DD [--until YYYY-MM-DD]  # merged-PR data (needs gh)
+pnpm retro:collect --since YYYY-MM-DD [--until YYYY-MM-DD]  # retro data (needs gh)
 pnpm setup:check  # GitHub settings vs docs/setup.md; exit 1 on a fail (needs gh)
 pnpm pr:conflicts origin/pr/<n> ...  # scripts/pr-conflicts.mjs: simulate merging with other open PRs; exit 1 on a conflict
 pnpm conflict:autofix --list < prs.json  # scripts/conflict-autofix.mjs, for conflict-autofix.yml
-pnpm slice:size [--base <ref>]  # core lines and specs touched vs origin/main; exit 1 over cap or >1 spec
+pnpm slice:size [--base <ref>] [--light]  # core lines and specs touched vs origin/main; exit 1 over cap or >1 spec; --light: or not light
 pnpm refactor:check --start | <tree> | --undo <tree>  # guard or undo a refactor
 pnpm review:verdicts [--base <ref>|--check]  # security review? PR verdicts? (.github/security-paths.txt)
 pnpm pr:queue <n>  # queue: your own green PR; others when asked
@@ -58,11 +58,9 @@ The reference slice: new features copy its file structure. Replace it with the f
 - Short sentences and lists. Concrete rules, not prose. Spec first: only implement specs with `status: approved`.
 - Tests are named after criteria: `describe('<spec-slug>')`, `it('AC-n: …')`. Acceptance criteria are never renumbered.
 - One slice per PR. Every spec has a Slices table (`docs/specs/README.md`, Slice rules). Unrelated fixes get their own PR. Commits, PR titles: `<type>(<scope>): <summary>` (`scripts/commit-subject.mjs`).
-- Options shown to a human carry a basis and a source (`docs/evidence.md`).
-- Every package under `packages/` has `typecheck` and `test` scripts. `pnpm check` fails naming the `package.json` if one is missing. Toolchain is pinned: Node in `.nvmrc`, pnpm in `packageManager`, dev dependencies at exact versions (`saveExact` in `pnpm-workspace.yaml`). TypeScript stays below 6.1 until typescript-eslint supports newer.
-- Tests: pick the lowest tier that proves the criterion (`docs/testing.md`). Slow tests are `*.e2e.test.ts` and run in `pnpm test:e2e`, not in `pnpm check`.
-- Every package's `vitest.config.ts` loads `@ai-bootstrap/test-utils/network-guard` in `setupFiles`. Unit tests can reach local hosts only. Never work around the guard; a test that needs a real service belongs in the integration tier. Tests that spawn git or repo scripts pass `env: cleanEnv()` from `@ai-bootstrap/test-utils`.
-- Text written into a Markdown table cell escapes `\` first, then `|`.
+- Options shown to a human carry a basis and a source (`docs/evidence.md`). Text written into a Markdown table cell escapes `\` first, then `|`.
+- Every package under `packages/` has `typecheck` and `test` scripts. `pnpm check` names the `package.json` that lacks one. Toolchain is pinned: Node in `.nvmrc`, pnpm in `packageManager`, dev dependencies exact (`saveExact` in `pnpm-workspace.yaml`). TypeScript stays below 6.1 until typescript-eslint supports newer.
+- Tests: pick the lowest tier that proves the criterion (`docs/testing.md`). Slow tests are `*.e2e.test.ts` and run in `pnpm test:e2e`, not in `pnpm check`. Every package's `vitest.config.ts` loads `@ai-bootstrap/test-utils/network-guard` in `setupFiles`. Unit tests can reach local hosts only. Never work around the guard; a test that needs a real service belongs in the integration tier. Tests that spawn git or repo scripts pass `env: cleanEnv()` from `@ai-bootstrap/test-utils`.
 - This repo uses **SHA-256 object IDs**. Use `actions/checkout` v7 or later. `gh pr update-branch` may fail.
 
 ## Definition of done
@@ -87,29 +85,31 @@ The reference slice: new features copy its file structure. Replace it with the f
 
 Every cap on an agent run lives here. Change it here and where it is set, together.
 
-| Limit                               | Value  | Set in                                                    |
-| ----------------------------------- | ------ | --------------------------------------------------------- |
-| Review rounds before asking a human | 2      | this file (Subagents)                                     |
-| CI fix rounds before asking a human | 2      | `.claude/skills/open-pr/SKILL.md`                         |
-| `planner` maxTurns                  | 30     | `.claude/agents/planner.md`                               |
-| `test-writer` maxTurns              | 40     | `.claude/agents/test-writer.md`                           |
-| `implementer` maxTurns              | 60     | `.claude/agents/implementer.md`                           |
-| `refactorer` maxTurns               | 30     | `.claude/agents/refactorer.md`                            |
-| `reviewer` maxTurns                 | 30     | `.claude/agents/reviewer.md`                              |
-| CI reviewer `--max-turns`           | 30     | `.github/workflows/ai-review.yml`                         |
-| Stop-check blocks per stop          | 1      | `.claude/hooks/stop-check.mjs`                            |
-| `after-edit` hook timeout           | 90 s   | `.claude/settings.json`                                   |
-| `stop-check` hook timeout           | 300 s  | `.claude/settings.json`                                   |
-| CI job timeout                      | 15 min | `.github/workflows/ci.yml`                                |
-| Core lines per slice                | 400    | `packages/harness/src/specs.ts`, `scripts/slice-size.mjs` |
-| Core lines per slice, hard cap      | 600    | `scripts/slice-size.mjs`                                  |
-| Acceptance criteria per slice       | 5      | `packages/harness/src/specs.ts`                           |
-| Conflict autofix `--max-turns`      | 20     | `.github/workflows/conflict-autofix.yml`                  |
-| Conflict autofix job timeout        | 15 min | `.github/workflows/conflict-autofix.yml`                  |
-| Conflict autofix PRs per run        | 5      | `scripts/conflict-autofix.mjs`                            |
-| AGENTS.md size                      | 18000  | `packages/harness/src/context-budget.ts` (bytes)          |
-| Usage handoff threshold             | 85     | `.claude/hooks/usage-watch.mjs` (percent)                 |
-| Trend source max age                | 12     | `packages/harness/src/specs.ts` (months)                  |
+<!-- prettier-ignore -->
+| Limit | Value | Set in |
+| --- | --- | --- |
+| Review rounds before asking a human | 2 | this file (Subagents) |
+| CI fix rounds before asking a human | 2 | `.claude/skills/open-pr/SKILL.md` |
+| `planner` maxTurns | 30 | `.claude/agents/planner.md` |
+| `test-writer` maxTurns | 40 | `.claude/agents/test-writer.md` |
+| `implementer` maxTurns | 60 | `.claude/agents/implementer.md` |
+| `refactorer` maxTurns | 30 | `.claude/agents/refactorer.md` |
+| `reviewer` maxTurns | 30 | `.claude/agents/reviewer.md` |
+| CI reviewer `--max-turns` | 30 | `.github/workflows/ai-review.yml` |
+| Stop-check blocks per stop | 1 | `.claude/hooks/stop-check.mjs` |
+| `after-edit` hook timeout | 90 s | `.claude/settings.json` |
+| `stop-check` hook timeout | 300 s | `.claude/settings.json` |
+| CI job timeout | 15 min | `.github/workflows/ci.yml` |
+| Core lines per slice | 400 | `packages/harness/src/specs.ts`, `scripts/slice-size.mjs` |
+| Core lines per slice, hard cap | 600 | `scripts/slice-size.mjs` |
+| Core lines per slice, light route | 200 | `packages/harness/src/specs.ts`, `scripts/slice-size.mjs` |
+| Acceptance criteria per slice | 5 | `packages/harness/src/specs.ts` |
+| Conflict autofix `--max-turns` | 20 | `.github/workflows/conflict-autofix.yml` |
+| Conflict autofix job timeout | 15 min | `.github/workflows/conflict-autofix.yml` |
+| Conflict autofix PRs per run | 5 | `scripts/conflict-autofix.mjs` |
+| AGENTS.md size | 18000 | `packages/harness/src/context-budget.ts` (bytes) |
+| Usage handoff threshold | 85 | `.claude/hooks/usage-watch.mjs` (percent) |
+| Trend source max age | 12 | `packages/harness/src/specs.ts` (months) |
 
 ## Subagents
 

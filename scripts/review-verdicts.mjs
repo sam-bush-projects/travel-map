@@ -9,7 +9,7 @@
 // on stderr, exit 2.
 import { spawnSync } from "node:child_process";
 import { verdictProblems } from "./pr-verdicts.mjs";
-import { LIST, parsePatterns, sensitivePaths } from "./security-paths.mjs";
+import { LIST, patternsAt, sensitivePaths } from "./security-paths.mjs";
 
 /**
  * Prints one error line and exits 2.
@@ -35,16 +35,6 @@ function git(...args) {
   return r.stdout;
 }
 
-/**
- * The globs in the list at a commit; none if the commit has no list.
- * @param {string} commit
- * @returns {string[]}
- */
-function patternsAt(commit) {
-  const found = git("ls-tree", "--full-tree", "--name-only", commit, LIST);
-  return found === "" ? [] : parsePatterns(git("show", `${commit}:${LIST}`));
-}
-
 const MAIN = "origin/main";
 /** @type {string | undefined} */
 let given;
@@ -68,11 +58,11 @@ if (check && body === undefined)
 if (base === "" || base.startsWith("-")) fail(`bad base ref ${JSON.stringify(base)}`);
 
 const from = git("merge-base", base, "HEAD").trim();
-const own = patternsAt("HEAD");
+const own = patternsAt("HEAD", git);
 if (own.length === 0) fail(`${LIST} is missing or has no paths in HEAD`);
 const changed = git("diff", "--name-only", "--no-renames", "-z", from, "HEAD").split("\0");
-const globs = [...own, ...patternsAt(from)];
-if (base !== MAIN) globs.push(...patternsAt(git("merge-base", MAIN, "HEAD").trim()));
+const globs = [...own, ...patternsAt(from, git)];
+if (base !== MAIN) globs.push(...patternsAt(git("merge-base", MAIN, "HEAD").trim(), git));
 // A file name may hold a newline; each output line stays one line.
 const paths = sensitivePaths(changed, globs).map((path) => path.replace(/\p{Cc}/gu, "?"));
 if (check) {

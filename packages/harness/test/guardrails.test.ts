@@ -106,6 +106,8 @@ const LIMIT_PATTERNS: Record<string, (text: string, n: number) => boolean> = {
   "Core lines per slice": (text, n) => new RegExp(`Core lines per slice: ${n}(?![0-9])`).test(text),
   "Core lines per slice, hard cap": (text, n) =>
     new RegExp(`Core lines per slice, hard cap: ${n}(?![0-9])`).test(text),
+  "Core lines per slice, light route": (text, n) =>
+    new RegExp(`Core lines per slice, light route: ${n}(?![0-9])`).test(text),
   "Acceptance criteria per slice": (text, n) =>
     new RegExp(`Acceptance criteria per slice: ${n}(?![0-9])`).test(text),
   "Conflict autofix `--max-turns`": (text, n) => new RegExp(`--max-turns ${n}(?![0-9])`).test(text),
