@@ -59,4 +59,5 @@ Since: 2026-12-25
 | #152        | adapted | #117 | Slice 2 of `grill-me`. Skills and tests unchanged; own counts and handoff. Prompt version left at 2.5.   |
 | #151        | ported  | #118 | Follow-up to #149. Both test edits unchanged. No handoff note, since the template has none for it.       |
 | #157        | adapted | #127 | `publish.yml` too; keeps our `esbuild` and `workerd` build blocks and the `ws` override.                 |
-| #160        | adapted |      | Follow-up to #157. Code, skill and tests unchanged; spec notes name where the template made them.        |
+| #160        | adapted | #128 | Follow-up to #157. Code, skill and tests unchanged; spec notes name where the template made them.        |
+| #164        | adapted |      | Spec of `light-route`. Behaviour and criteria word for word; the counts are marked as the template's.    |
